@@ -1,0 +1,122 @@
+package httpapi
+
+import (
+	"errors"
+	"io"
+	"mime/multipart"
+	"net/http"
+
+	"github.com/kalfian/cinderseal/internal/app"
+)
+
+// multipartOverhead is room for everything in the body except the blob.
+const multipartOverhead = maxJSONBytes + 8<<10
+
+func (s *Server) seals(w http.ResponseWriter, r *http.Request, u app.User) error {
+	list, err := s.app.Seals(r.Context(), u)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, list)
+}
+
+func (s *Server) seal(w http.ResponseWriter, r *http.Request, u app.User) error {
+	seal, events, err := s.app.Seal(r.Context(), u, r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, obj{"seal": seal, "events": events})
+}
+
+func (s *Server) updateSeal(w http.ResponseWriter, r *http.Request, u app.User) error {
+	var in app.SealPatch
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	seal, err := s.app.UpdateSeal(r.Context(), u, r.PathValue("id"), in)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, obj{"seal": seal})
+}
+
+func (s *Server) burnSeal(w http.ResponseWriter, r *http.Request, u app.User) error {
+	seal, err := s.app.BurnSeal(r.Context(), u, r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, obj{"seal": seal})
+}
+
+func (s *Server) createSeal(w http.ResponseWriter, r *http.Request, u app.User) error {
+	up, err := s.app.StartUpload(r.Context(), u, max(0, r.ContentLength-multipartOverhead))
+	if err != nil {
+		return err
+	}
+	defer up.Close()
+	if err := allowSlowTransfer(w); err != nil {
+		return err
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, up.MaxBlobBytes()+multipartOverhead)
+	form, err := r.MultipartReader()
+	if err != nil {
+		return app.BadRequest("Send a multipart form.")
+	}
+	part, err := nextPart(form, "meta")
+	if err != nil {
+		return err
+	}
+	var meta app.SealMeta
+	if err := decodeJSON(http.MaxBytesReader(w, part, maxJSONBytes), &meta); err != nil {
+		return err
+	}
+	if part, err = nextPart(form, "blob"); err != nil {
+		return err
+	}
+	seal, err := up.Finish(r.Context(), meta, &lastPart{form, part})
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusCreated, obj{"seal": seal})
+}
+
+func nextPart(form *multipart.Reader, name string) (*multipart.Part, error) {
+	part, err := form.NextRawPart()
+	if err != nil {
+		return nil, uploadErr(err)
+	}
+	if part.FormName() != name {
+		return nil, uploadErr(nil)
+	}
+	return part, nil
+}
+
+// uploadErr turns a failure to read the body into a client error.
+func uploadErr(err error) error {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		return app.ErrTooLarge
+	}
+	return app.BadRequest(`The upload must have exactly the parts "meta" and "blob", in this order.`)
+}
+
+// lastPart reads a part and fails at its end unless the form ends there too,
+// so an incomplete or malformed upload never counts as a complete blob.
+type lastPart struct {
+	form *multipart.Reader
+	part *multipart.Part
+}
+
+func (l *lastPart) Read(p []byte) (int, error) {
+	n, err := l.part.Read(p)
+	if err == nil {
+		return n, nil
+	}
+	if err == io.EOF {
+		// Not errors.Is: a body cut off here gives a wrapped io.EOF.
+		if _, err = l.form.NextRawPart(); err == io.EOF {
+			return n, io.EOF
+		}
+	}
+	return n, uploadErr(err)
+}

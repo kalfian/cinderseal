@@ -67,6 +67,8 @@ A seal whose views are used up is `burned` with reason `views` immediately, even
 
 `meta = {cryptoVersion: 1, label, access, maxViews: 1..100 or null, expiresInSeconds: 300..2592000, salt, linkProofHash, openTokenHash}`. Label is at most 100 characters.
 
+`maxViews` must be present in `meta`; null means no limit. At most 2 uploads per user and 16 overall run at once, otherwise 429.
+
 `PATCH`: `maxViews` must be greater than `viewCount`, or null. `expiresAt` must be in the future and at most 30 days after `createdAt`.
 
 `SealEvent = {at, type: "created"|"opened"|"updated"|"locked"|"burned"|"admin_access_changed"|"admin_burned", detail: string}`. For access changes, `detail` is the new access mode.
@@ -82,6 +84,8 @@ Unknown, burned and expired seals, and a wrong `linkProof`, all return the same 
 | GET `/api/open/{id}/blob` | header `X-Seal-Ticket` | `application/octet-stream` ciphertext. Repeatable until the ticket expires |
 
 `unlock` errors: 401 `login_required` (login-only without a usable session, checked before the password), 403 `wrong_password` with `attemptsRemaining`, 423 `seal_locked` with `lockedUntil`. The tenth wrong attempt locks the seal for 15 minutes and resets the counter; so does a correct one.
+
+The tenth wrong attempt itself returns 403 with `attemptsRemaining: 0`; 423 starts with the next one. While the visitor's own password change is pending, login-only seals return `password_change_required` and `info` reports `loginRequired: true`. An invalid or expired ticket returns `seal_unavailable`. A malformed proof or token returns 422.
 
 Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, an admin or expiry removes data and tickets at once. When views run out, data stays only until the last ticket expires. Login-only seals also need a session on `blob`.
 

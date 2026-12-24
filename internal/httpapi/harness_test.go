@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/kalfian/cinderseal/internal/app"
+	"github.com/kalfian/cinderseal/internal/blob"
 	"github.com/kalfian/cinderseal/internal/config"
 	"github.com/kalfian/cinderseal/internal/store"
 )
@@ -33,10 +34,6 @@ type clock struct {
 
 func (c *clock) Now() time.Time          { c.mu.Lock(); defer c.mu.Unlock(); return c.t }
 func (c *clock) Advance(d time.Duration) { c.mu.Lock(); defer c.mu.Unlock(); c.t = c.t.Add(d) }
-
-type fakeBlobs struct{ removed []string }
-
-func (f *fakeBlobs) Remove(id string) error { f.removed = append(f.removed, id); return nil }
 
 type syncBuffer struct {
 	mu sync.Mutex
@@ -58,7 +55,7 @@ type harness struct {
 	store      *store.Store
 	db         *sql.DB // for rows the API cannot create
 	clock      *clock
-	blobs      *fakeBlobs
+	blobDir    string
 	log        *syncBuffer
 	setupToken string
 }
@@ -76,10 +73,14 @@ func newHarness(t *testing.T, edit ...func(*config.Config)) *harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	h := &harness{t: t, store: st, db: db, blobs: &fakeBlobs{}, log: &syncBuffer{},
+	blobs, err := blob.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &harness{t: t, store: st, db: db, blobDir: filepath.Join(dir, "blobs"), log: &syncBuffer{},
 		clock: &clock{t: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}}
 	log := slog.New(slog.NewTextHandler(h.log, nil))
-	h.app, err = app.New(st, app.Options{Now: h.clock.Now, Log: log, Blobs: h.blobs,
+	h.app, err = app.New(st, app.Options{Now: h.clock.Now, Log: log, Blobs: blobs,
 		Argon: app.ArgonParams{MemoryKiB: 8, Time: 1, Threads: 1}})
 	if err != nil {
 		t.Fatal(err)
@@ -123,6 +124,12 @@ type response struct {
 	body   []byte
 }
 
+// recorder accepts the deadlines that a real connection supports.
+type recorder struct{ *httptest.ResponseRecorder }
+
+func (recorder) SetReadDeadline(time.Time) error  { return nil }
+func (recorder) SetWriteDeadline(time.Time) error { return nil }
+
 // do sends body as is when it is a string or reader, as JSON otherwise.
 func (c *client) do(method, path string, body any) *response {
 	c.h.t.Helper()
@@ -148,7 +155,7 @@ func (c *client) do(method, path string, body any) *response {
 	if c.cookie != nil {
 		r.AddCookie(c.cookie)
 	}
-	w := httptest.NewRecorder()
+	w := recorder{httptest.NewRecorder()}
 	c.h.srv.ServeHTTP(w, r)
 	for _, ck := range w.Result().Cookies() {
 		if ck.MaxAge < 0 {
@@ -211,4 +218,12 @@ func (h *harness) user(admin *client, username, role string) (*client, string) {
 	c.do("POST", "/api/login", creds(username, temp)).ok(200)
 	c.do("POST", "/api/account/password", obj{"currentPassword": temp, "newPassword": userPassword}).ok(200)
 	return c, id
+}
+
+func mustJSON(v any) []byte {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return raw
 }

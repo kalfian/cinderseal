@@ -11,9 +11,7 @@ import (
 
 const (
 	maxFiles             = 10
-	maxExpirySeconds     = 30 * 24 * 60 * 60
 	defaultExpirySeconds = 24 * 60 * 60
-	maxViews             = 100
 )
 
 func (s *Server) cookieName() string {
@@ -114,7 +112,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) error {
 		"user":             user,
 		"limits": obj{
 			"maxSealBytes": set.MaxSealBytes, "userQuotaBytes": set.UserQuotaBytes, "maxFiles": maxFiles,
-			"maxExpirySeconds": maxExpirySeconds, "defaultExpirySeconds": defaultExpirySeconds, "maxViews": maxViews,
+			"maxExpirySeconds": int(app.MaxExpiry.Seconds()), "defaultExpirySeconds": defaultExpirySeconds, "maxViews": app.MaxViews,
 		},
 	})
 }

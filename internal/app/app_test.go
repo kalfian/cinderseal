@@ -9,17 +9,23 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kalfian/cinderseal/internal/blob"
 	"github.com/kalfian/cinderseal/internal/store"
 )
 
 func newApp(t *testing.T) *App {
 	t.Helper()
-	st, err := store.Open(t.Context(), t.TempDir())
+	dir := t.TempDir()
+	st, err := store.Open(t.Context(), dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	a, err := New(st, Options{Argon: ArgonParams{8, 1, 1}})
+	blobs, err := blob.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := New(st, Options{Blobs: blobs, Argon: ArgonParams{8, 1, 1}})
 	if err != nil {
 		t.Fatal(err)
 	}

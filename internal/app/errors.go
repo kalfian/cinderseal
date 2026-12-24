@@ -39,6 +39,12 @@ var (
 	ErrWrongPassword      = &Error{Status: http.StatusForbidden, Code: "wrong_password", Message: "The current password is wrong."}
 	ErrLastAdmin          = &Error{Status: http.StatusConflict, Code: "last_admin", Message: "The last enabled administrator must stay."}
 	ErrModifySelf         = &Error{Status: http.StatusConflict, Code: "cannot_modify_self", Message: "You cannot disable or delete your own account."}
+
+	ErrUserQuota       = &Error{Status: http.StatusConflict, Code: "user_quota_exceeded", Message: "Your storage is full."}
+	ErrServerQuota     = &Error{Status: http.StatusConflict, Code: "server_quota_exceeded", Message: "The storage of this server is full."}
+	ErrSealBurned      = &Error{Status: http.StatusConflict, Code: "seal_burned", Message: "This seal is burned."}
+	ErrSealUnavailable = &Error{Status: http.StatusNotFound, Code: "seal_unavailable", Message: "This seal cannot be opened."}
+	ErrLoginRequired   = &Error{Status: http.StatusUnauthorized, Code: "login_required", Message: "Sign in to open this seal."}
 )
 
 func BadRequest(message string) *Error {

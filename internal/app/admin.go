@@ -264,7 +264,7 @@ func (a *App) DeleteUser(ctx context.Context, actor User, id string) (burned int
 	if err != nil {
 		return 0, err
 	}
-	a.removeBlobs(blobs)
+	a.removeBlobs(ctx, blobs...)
 	return burned, nil
 }
 

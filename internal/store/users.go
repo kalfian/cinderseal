@@ -109,8 +109,7 @@ func (q Queries) UserWithUsage(ctx context.Context, id string, now time.Time) (U
 
 // OwnedBlobs lists the seals of a user whose ciphertext file still exists.
 func (q Queries) OwnedBlobs(ctx context.Context, userID string) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, "SELECT id FROM seals WHERE owner_id = ? AND has_blob = 1", userID)
-	return collect(rows, err, func(s scanner) (id string, err error) { err = s.Scan(&id); return })
+	return q.ids(ctx, "SELECT id FROM seals WHERE owner_id = ? AND has_blob = 1", userID)
 }
 
 func (q Queries) InsertSession(ctx context.Context, tokenHash []byte, userID string, created, expires time.Time) error {

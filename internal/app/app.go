@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kalfian/cinderseal/internal/blob"
 	"github.com/kalfian/cinderseal/internal/store"
 )
 
@@ -15,21 +16,15 @@ const (
 	sessionTTL      = 7 * 24 * time.Hour
 	tempPasswordTTL = 72 * time.Hour
 	auditRetention  = 90 * 24 * time.Hour
+	recordRetention = 30 * 24 * time.Hour
 	cleanupInterval = time.Minute
 )
 
-// BlobRemover deletes the ciphertext file of a seal. Removing a file that does
-// not exist is not an error.
-type BlobRemover interface {
-	Remove(sealID string) error
-}
-
-// Options are the dependencies of App. The zero value is ready for production
-// except for Blobs.
+// Options are the dependencies of App. Only Blobs has no default.
 type Options struct {
 	Now   func() time.Time
 	Log   *slog.Logger
-	Blobs BlobRemover // nil: there are no files to remove
+	Blobs *blob.Store
 	Argon ArgonParams // tests use cheap ones
 }
 
@@ -37,7 +32,7 @@ type App struct {
 	store  *store.Store
 	now    func() time.Time
 	log    *slog.Logger
-	blobs  BlobRemover
+	blobs  *blob.Store
 	hasher *hasher
 	// dummyHash is verified for unknown usernames, so they take as long as
 	// known ones.
@@ -45,6 +40,9 @@ type App struct {
 
 	setupMu   sync.Mutex
 	setupHash []byte // hash of the setup token, nil when there is none
+
+	uploadMu sync.Mutex
+	uploads  map[string]int // running uploads by user ID
 }
 
 func New(st *store.Store, o Options) (*App, error) {
@@ -57,7 +55,8 @@ func New(st *store.Store, o Options) (*App, error) {
 	if o.Argon == (ArgonParams{}) {
 		o.Argon = defaultArgon
 	}
-	a := &App{store: st, now: o.Now, log: o.Log, blobs: o.Blobs, hasher: newHasher(o.Argon)}
+	a := &App{store: st, now: o.Now, log: o.Log, blobs: o.Blobs, hasher: newHasher(o.Argon),
+		uploads: map[string]int{}}
 	var err error
 	a.dummyHash, err = a.hasher.hash(context.Background(), "")
 	return a, err
@@ -73,27 +72,77 @@ func (a *App) audit(ctx context.Context, q store.Queries, actor, action, target,
 	return q.AddAudit(ctx, store.AuditEntry{At: a.now(), Actor: actor, Action: action, Target: target, Detail: detail})
 }
 
-// removeBlobs deletes files after the rows pointing at them are gone. Failures
-// are only logged: the cleanup job removes orphaned files.
-func (a *App) removeBlobs(sealIDs []string) {
-	if a.blobs == nil {
-		return
-	}
+// removeBlobs deletes the files of seals that are already burned or gone in the
+// database. Failures are only logged, because Cleanup retries.
+func (a *App) removeBlobs(ctx context.Context, sealIDs ...string) {
+	ctx = context.WithoutCancel(ctx) // finish even if the client leaves
 	for _, id := range sealIDs {
-		if err := a.blobs.Remove(id); err != nil {
+		err := a.blobs.Remove(id)
+		if err == nil {
+			err = a.store.BlobRemoved(ctx, id)
+		}
+		if err != nil {
 			a.log.Error("removing a blob failed; cleanup will retry", "err", err)
 		}
 	}
 }
 
-// Cleanup deletes data that is past its retention time.
+// Cleanup burns expired seals and deletes data that is no longer needed.
 func (a *App) Cleanup(ctx context.Context) error {
 	now := a.now()
 	return errors.Join(
 		a.store.DeleteExpiredSessions(ctx, now),
 		a.store.DeleteAuditBefore(ctx, now.Add(-auditRetention)),
+		a.burnExpired(ctx),
+		a.store.DeleteExpiredTickets(ctx, now),
+		a.removeUnusedBlobs(ctx),
+		a.store.DeleteSealsBurnedBefore(ctx, now.Add(-recordRetention)),
 		a.store.Checkpoint(ctx),
 	)
+}
+
+func (a *App) burnExpired(ctx context.Context) error {
+	return a.store.Tx(ctx, func(q store.Queries) error {
+		seals, err := q.ExpiredSeals(ctx, a.now())
+		if err != nil {
+			return err
+		}
+		for _, s := range seals {
+			if err := a.expire(ctx, q, s); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// removeUnusedBlobs deletes the files of burned seals without valid tickets,
+// and files without a seal, which a crash can leave behind.
+func (a *App) removeUnusedBlobs(ctx context.Context) error {
+	burned, err := a.store.DisposableBlobs(ctx, a.now())
+	if err != nil {
+		return err
+	}
+	a.removeBlobs(ctx, burned...)
+
+	files, err := a.blobs.Files() // before the query, see there
+	if err != nil {
+		return err
+	}
+	ids, err := a.store.BlobIDs(ctx)
+	if err != nil {
+		return err
+	}
+	wanted := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		wanted[id] = true
+	}
+	for _, id := range files {
+		if !wanted[id] {
+			a.removeBlobs(ctx, id)
+		}
+	}
+	return nil
 }
 
 // RunCleanup runs Cleanup now and then every minute until ctx ends.

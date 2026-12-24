@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/kalfian/cinderseal/internal/app"
+	"github.com/kalfian/cinderseal/internal/blob"
 	"github.com/kalfian/cinderseal/internal/config"
 	"github.com/kalfian/cinderseal/internal/httpapi"
 	"github.com/kalfian/cinderseal/internal/store"
@@ -92,7 +93,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	}
 	defer st.Close()
 	log := slog.New(slog.NewTextHandler(stderr, nil))
-	a, err := app.New(st, app.Options{Log: log})
+	blobs, err := blob.Open(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	a, err := app.New(st, app.Options{Log: log, Blobs: blobs})
 	if err != nil {
 		return err
 	}

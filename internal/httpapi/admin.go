@@ -57,6 +57,34 @@ func (s *Server) adminDeleteUser(w http.ResponseWriter, r *http.Request, admin a
 	return writeJSON(w, http.StatusOK, obj{"burnedSeals": burned})
 }
 
+func (s *Server) adminSeals(w http.ResponseWriter, r *http.Request, _ app.User) error {
+	list, err := s.app.AllSeals(r.Context())
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, list)
+}
+
+func (s *Server) adminUpdateSeal(w http.ResponseWriter, r *http.Request, admin app.User) error {
+	var in struct{ Access string }
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	seal, err := s.app.SetSealAccess(r.Context(), admin, r.PathValue("id"), in.Access)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, obj{"seal": seal})
+}
+
+func (s *Server) adminBurnSeal(w http.ResponseWriter, r *http.Request, admin app.User) error {
+	seal, err := s.app.AdminBurnSeal(r.Context(), admin, r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, obj{"seal": seal})
+}
+
 func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request, _ app.User) error {
 	set, err := s.app.Settings(r.Context())
 	if err != nil {

@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -136,12 +138,18 @@ func TestSealUsageAndUserDeletion(t *testing.T) {
 		size_bytes, created_at, expires_at) VALUES (?, ?, 'x', 'public', 1, x'00', x'00', x'00', ?, ?, ?)`
 	const burned = `INSERT INTO seals (id, owner_id, label, access, crypto_version, size_bytes, has_blob, created_at,
 		expires_at, burned_at, burn_reason) VALUES (?, ?, 'x', 'public', 1, ?, ?, ?, ?, ?, 'views')`
-	h.exec(active, "active", id, 100, now, now+hour)
-	h.exec(active, "expired", id, 10, now-hour, now)
-	h.exec(burned, "draining", id, 1, 1, now, now+hour, now)
-	h.exec(burned, "gone", id, 1000, 0, now, now+hour, now)
-	h.exec("INSERT INTO seal_events (seal_id, at, type) VALUES ('active', ?, 'created')", now)
-	h.exec("INSERT INTO tickets VALUES (x'01', 'draining', ?, ?)", now, now+hour)
+	name := func(s string) string { return s + strings.Repeat("_", 22-len(s)) }
+	for _, s := range []string{"active", "expired", "draining"} {
+		if err := os.WriteFile(filepath.Join(h.blobDir, name(s)), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.exec(active, name("active"), id, 100, now, now+hour)
+	h.exec(active, name("expired"), id, 10, now-hour, now)
+	h.exec(burned, name("draining"), id, 1, 1, now, now+hour, now)
+	h.exec(burned, name("gone"), id, 1000, 0, now, now+hour, now)
+	h.exec("INSERT INTO seal_events (seal_id, at, type) VALUES (?, ?, 'created')", name("active"), now)
+	h.exec("INSERT INTO tickets VALUES (x'01', ?, ?, ?)", name("draining"), now, now+hour)
 
 	u := admin.do("GET", "/api/admin/users", nil).ok(200)["users"].([]any)[1].(obj)
 	if u["activeSeals"] != 1.0 || u["usedBytes"] != 111.0 {
@@ -150,9 +158,8 @@ func TestSealUsageAndUserDeletion(t *testing.T) {
 	if v := admin.do("DELETE", "/api/admin/users/"+id, nil).ok(200); v["burnedSeals"] != 1.0 {
 		t.Fatal(v)
 	}
-	slices.Sort(h.blobs.removed)
-	if !slices.Equal(h.blobs.removed, []string{"active", "draining", "expired"}) {
-		t.Errorf("removed blobs %v", h.blobs.removed)
+	if files := h.files(); len(files) != 0 {
+		t.Errorf("files left: %v", files)
 	}
 	var left int
 	if err := h.db.QueryRow(`SELECT (SELECT count(*) FROM seals) + (SELECT count(*) FROM seal_events) +

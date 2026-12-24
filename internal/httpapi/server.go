@@ -37,6 +37,8 @@ type Server struct {
 	setupLimit    *limiter
 	registerLimit *limiter
 	passwordLimit *limiter
+	openLimit     *limiter
+	missLimit     *limiter
 }
 
 func New(o Options) (*Server, error) {
@@ -51,6 +53,9 @@ func New(o Options) (*Server, error) {
 		setupLimit:    newLimiter(10, 15*time.Minute, now),
 		registerLimit: newLimiter(10, time.Hour, now),
 		passwordLimit: newLimiter(10, 15*time.Minute, now),
+		// Opening a seal takes three requests, and an office may share one address.
+		openLimit: newLimiter(900, 15*time.Minute, now),
+		missLimit: newLimiter(60, 15*time.Minute, now), // unknown seals and wrong link proofs
 	}
 	// Without Sec-Fetch-Site the check compares Origin with Host, which a
 	// proxy may rewrite. The public origin is always ours.
@@ -75,11 +80,24 @@ func (s *Server) routes() {
 	s.handle("POST /api/logout", s.logout)
 	s.handle("POST /api/account/password", s.changePassword)
 
+	s.handle("GET /api/seals", s.user(s.seals))
+	s.handle("POST /api/seals", s.user(s.createSeal))
+	s.handle("GET /api/seals/{id}", s.user(s.seal))
+	s.handle("PATCH /api/seals/{id}", s.user(s.updateSeal))
+	s.handle("POST /api/seals/{id}/burn", s.user(s.burnSeal))
+
+	s.handle("POST /api/open/{id}/info", s.openInfo)
+	s.handle("POST /api/open/{id}/unlock", s.unlock)
+	s.handle("GET /api/open/{id}/blob", s.openBlob)
+
 	s.handle("GET /api/admin/users", s.admin(s.adminUsers))
 	s.handle("POST /api/admin/users", s.admin(s.adminCreateUser))
 	s.handle("POST /api/admin/users/{id}/reroll", s.admin(s.adminReroll))
 	s.handle("PATCH /api/admin/users/{id}", s.admin(s.adminUpdateUser))
 	s.handle("DELETE /api/admin/users/{id}", s.admin(s.adminDeleteUser))
+	s.handle("GET /api/admin/seals", s.admin(s.adminSeals))
+	s.handle("PATCH /api/admin/seals/{id}", s.admin(s.adminUpdateSeal))
+	s.handle("POST /api/admin/seals/{id}/burn", s.admin(s.adminBurnSeal))
 	s.handle("GET /api/admin/settings", s.admin(s.adminSettings))
 	s.handle("PATCH /api/admin/settings", s.admin(s.adminUpdateSettings))
 	s.handle("GET /api/admin/audit", s.admin(s.adminAudit))
