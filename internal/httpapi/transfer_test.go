@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -106,7 +107,7 @@ func TestSessionEndsDuringRequest(t *testing.T) {
 			{"POST", "/api/account/password", mustJSON(obj{"currentPassword": userPassword, "newPassword": "evil-password"}), false},
 			{"PATCH", "/api/seals/" + k.id, mustJSON(obj{"label": "evil"}), false},
 			{"POST", "/api/seals", form(part{"meta", meta}, part{"blob", random(1052)}), false},
-			{"POST", "/api/tokens", mustJSON(obj{"name": "evil", "scopes": everyScope, "expiresInDays": nil}), false},
+			{"POST", "/api/tokens", mustJSON(obj{"name": "evil", "scopes": everyScope, "expiresInDays": nil, "currentPassword": userPassword}), false},
 		} {
 			if !r.admin && e.status == 403 {
 				continue // users may do these
@@ -197,6 +198,11 @@ func TestBurnCutsDownloads(t *testing.T) {
 			h.wantFiles()
 		}, false},
 		{"still active", nil, func(sealKeys) { h.cleanup() }, false},
+		{"disabled owner", nil, func(sealKeys) {
+			admin.do("PATCH", "/api/admin/users/"+aliceID, obj{"disabled": true}).ok(200)
+			admin.do("PATCH", "/api/admin/users/"+aliceID, obj{"disabled": false}).ok(200)
+			alice.do("POST", "/api/login", creds("alice", userPassword)).ok(200)
+		}, true},
 		{"user deletion", nil, func(sealKeys) { admin.do("DELETE", "/api/admin/users/"+aliceID, nil).ok(200) }, true},
 	} {
 		k := alice.create(size, tc.edits)
@@ -242,8 +248,22 @@ func TestStalledTransfers(t *testing.T) {
 	stuck := c.hold(addr, "POST", "/api/seals", len(body))
 	stuck.send(body[:len(body)/2])
 	h.srv.uploads.wait(t, 1, "upload")
-	stuck.response().fail(400, "bad_request")
+	stuck.response().fail(400, "upload_too_slow")
 	h.srv.uploads.wait(t, 0, "stalled upload")
+	h.wantFiles(k.id)
+
+	// One byte now and then is not progress enough.
+	drip := c.hold(addr, "POST", "/api/seals", len(body))
+	drip.send(body[:len(body)/50])
+	h.srv.uploads.wait(t, 1, "dripping upload")
+	for i := range 20 {
+		time.Sleep(50 * time.Millisecond)
+		if h.srv.uploads.count() == 0 {
+			break
+		}
+		drip.send(body[len(body)/50+i:][:1])
+	}
+	h.srv.uploads.wait(t, 0, "dripping upload")
 	h.wantFiles(k.id)
 
 	big := c.create(16*mib, nil)
@@ -267,6 +287,59 @@ func TestStalledTransfers(t *testing.T) {
 	if got, err := io.ReadAll(res.Body); err == nil {
 		t.Errorf("a stalled download went on, %d bytes", len(got))
 	}
+}
+
+// One byte at the end of the first wait must not buy a second one, and uploads
+// that never finish are few.
+func TestUploadsThatNeverFinish(t *testing.T) {
+	h := newHarness(t)
+	c := h.admin()
+	h.srv.stall = 400 * time.Millisecond
+	addr := h.listen()
+	_, meta := newMeta(nil)
+	blob := random(100 << 10)
+	body := form(part{"meta", meta}, part{"blob", blob})
+	off := bytes.Index(body, blob)
+	up := c.hold(addr, "POST", "/api/seals", len(body))
+	up.send(body[:off])
+	h.srv.uploads.wait(t, 1, "slot")
+	begin := time.Now()
+	time.Sleep(350 * time.Millisecond)
+	up.send(body[off:][:1])
+	h.srv.uploads.wait(t, 0, "slot")
+	if held := time.Since(begin); held > 600*time.Millisecond {
+		t.Errorf("one byte held a slot for %v", held)
+	}
+	h.srv.stall = 10 * time.Millisecond
+	for range 9 {
+		up := c.hold(addr, "POST", "/api/seals", len(body))
+		up.send(body[:off])
+		up.response().fail(400, "upload_too_slow")
+	}
+	h.srv.stall = stallTimeout
+	c.upload(bytes.NewReader(body)).fail(429, "rate_limited")
+	h.clock.Advance(15 * time.Minute)
+	for range 12 { // finished ones do not count
+		_, meta := newMeta(nil)
+		c.upload(bytes.NewReader(form(part{"meta", meta}, part{"blob", random(1052)}))).ok(201)
+	}
+}
+
+// The multipart package alone keeps up to 10 MiB of headers in memory.
+func TestHugePartHeaders(t *testing.T) {
+	h := newHarness(t)
+	c := h.admin()
+	_, meta := newMeta(nil)
+	whole := form(part{"meta", meta}, part{"blob", random(1052)})
+	junk := append([]byte("X-Junk: "), bytes.Repeat([]byte("a"), 1<<20)...)
+	for _, name := range []string{"meta", "blob"} {
+		line := []byte("name=\"" + name + "\"")
+		i := bytes.Index(whole, line)
+		i += bytes.IndexByte(whole[i:], '\n') + 1
+		body := slices.Concat(whole[:i], junk, []byte("\r\n"), whole[i:])
+		c.upload(bytes.NewReader(body)).fail(413, "too_large")
+	}
+	h.wantFiles()
 }
 
 func TestSilentUploadsTakeNoSlot(t *testing.T) {

@@ -65,6 +65,11 @@ beforeEach(() => {
 
 describe('open page', () => {
   it('shows the facts without using a view, then opens', async () => {
+    let stored = ''
+    vi.mocked(api.unlock).mockImplementation(async () => {
+      stored = JSON.stringify({ ...sessionStorage, ...localStorage })
+      return { ticketExpiresAt }
+    })
     const { actor } = open()
     expect(await screen.findByText('1 view left')).toBeVisible()
     expect(api.unlock).not.toHaveBeenCalled()
@@ -77,9 +82,16 @@ describe('open page', () => {
       openToken: 'OPEN',
       ticket: expect.stringMatching(/^[\w-]{43}$/) as string,
     })
-    const stored = JSON.stringify({ ...sessionStorage, ...localStorage })
     expect(stored).toContain(sentTickets()[0])
     expect(stored).not.toMatch(/LINKKEY|the password/)
+    // Nothing is left for the next person at this browser once the last view has arrived.
+    expect(sessionStorage).toHaveLength(0)
+  })
+
+  it('never takes a password from the link', async () => {
+    open('#LINKKEY.some-words')
+    expect(await screen.findByRole('heading', { name: 'The link is incomplete' })).toBeVisible()
+    expect(api.openInfo).not.toHaveBeenCalled()
   })
 
   it('refuses a damaged link without asking the server', async () => {

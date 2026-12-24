@@ -574,6 +574,7 @@ func TestCreateValidation(t *testing.T) {
 		"cut in the blob": full[:len(full)-end-10], "cut before the end marker": full[:len(full)-end],
 		"cut in the end marker": full[:len(full)-4],
 	} {
+		h.clock.Advance(15 * time.Minute)                                                                // unfinished uploads are limited
 		for _, body := range []io.Reader{bytes.NewReader(body), io.MultiReader(bytes.NewReader(body))} { // with and without Content-Length
 			if r := c.upload(body); r.status != 400 {
 				t.Errorf("%s: %d %s", name, r.status, r.body)
@@ -723,7 +724,7 @@ func TestUploadSlots(t *testing.T) {
 	}
 
 	var all []*app.Upload
-	for i := range 16 {
+	for i := range 32 {
 		var m app.SealMeta
 		if err := json.Unmarshal(mustJSON(meta), &m); err != nil {
 			t.Fatal(err)
@@ -780,6 +781,10 @@ func TestUpdateSeal(t *testing.T) {
 	}
 	if s := c.do("PATCH", path, obj{"maxViews": nil}).ok(200)["seal"].(obj); s["maxViews"] != nil {
 		t.Error(s)
+	}
+	once := c.create(1052, obj{"maxViews": 1})
+	for _, limit := range []any{2, nil} {
+		c.do("PATCH", "/api/seals/"+once.id, obj{"maxViews": limit}).fail(422, "validation")
 	}
 	last := created.Add(30 * 24 * time.Hour)
 	s := c.do("PATCH", path, obj{"label": "new", "access": "login", "expiresAt": last.In(time.FixedZone("", 3600))}).ok(200)["seal"].(obj)
@@ -1022,7 +1027,7 @@ func TestUserSeals(t *testing.T) {
 	c := h.client()
 	tickets := []string{c.unlock(active), c.unlock(draining)}
 	admin.do("PATCH", "/api/admin/users/"+id, obj{"disabled": true}).ok(200)
-	c.download(active, c.unlock(active)).isBlob(active) // disabled users keep their seals
+	c.download(active, tickets[0]).fail(404, "seal_unavailable") // closed, but not burned
 	if v := admin.do("DELETE", "/api/admin/users/"+id, nil).ok(200); v["burnedSeals"] != 1.0 {
 		t.Error(v)
 	}

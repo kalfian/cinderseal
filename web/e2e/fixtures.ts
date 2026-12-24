@@ -115,7 +115,7 @@ export async function seal(page: Page, server: Server, options: SealOptions): Pr
   await expect(page.getByRole('heading', { name: 'Sealed' })).toBeVisible()
   const link = await page.getByText(/\/s\/[\w-]+#[\w-]{43}$/).innerText()
   const password = options.password ?? (await page.getByText(/^[a-z2-9]{4}(-[a-z2-9]{4}){5}$/).innerText())
-  await page.getByRole('checkbox', { name: 'I have saved the link and the password' }).check({ force: true })
+  await page.getByRole('checkbox', { name: /^I have saved the link/ }).check({ force: true })
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('heading', { name: 'Your seals' })).toBeVisible()
   return { link: link.trim(), password: password.trim() }

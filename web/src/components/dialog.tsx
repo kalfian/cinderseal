@@ -41,9 +41,13 @@ export function Dialog({
         event.preventDefault()
         onClose?.()
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-base border border-line bg-paper p-5 text-base text-ink shadow-over sm:p-6"
+      // On a phone it is a sheet from the bottom edge, where thumbs reach; from sm up it is centred.
+      className={
+        'm-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-sheet bg-paper p-5 text-base text-ink shadow-over sm:p-7 ' +
+        'max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]'
+      }
     >
-      <h2 id={titleId} className="mb-3 text-lg">
+      <h2 id={titleId} className="display mb-3 text-xl">
         {title}
       </h2>
       {children}
@@ -76,7 +80,7 @@ export function ConfirmDialog({
   return (
     <Dialog title={title} onClose={onClose}>
       <div className="grid gap-4">
-        <p>{body}</p>
+        <p className="text-muted">{body}</p>
         <ErrorNotice error={error} />
       </div>
       <div className={DIALOG_ACTIONS}>

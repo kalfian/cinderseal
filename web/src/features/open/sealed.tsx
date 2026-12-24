@@ -1,3 +1,4 @@
+import { Archive, Eye, Flame, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSession } from '../../app/session'
 import { Button } from '../../components/button'
@@ -15,6 +16,9 @@ import { LoginForm } from '../auth/login-form'
 import { secondsLeft } from '../seals/facts'
 import type { Refusal } from './machine'
 
+/** Under the seal, headings sit on the centre line of the envelope. Forms stay left-aligned. */
+export const CENTER = 'justify-items-center text-center'
+
 export function Sealed({
   info,
   refusal,
@@ -30,13 +34,16 @@ export function Sealed({
   const now = useNow(15_000)
   return (
     <div className="grid gap-6">
-      <PageHeading title={t('open.title')}>
-        <p className="flex flex-wrap gap-x-5 tabular-nums">
-          <span>{t('open.size', { size: size(info.sizeBytes) })}</span>
-          <span>{t('open.burnsIn', { time: duration(secondsLeft(info.expiresAt, now)) })}</span>
-          {info.viewsRemaining !== null && <span>{plural('open.viewsLeft', info.viewsRemaining)}</span>}
-        </p>
-      </PageHeading>
+      <div className="grid justify-items-center gap-4">
+        <PageHeading className={CENTER} title={t('open.title')} />
+        <ul className="flex flex-wrap justify-center gap-2 text-sm tabular-nums">
+          <Fact icon={Flame} ember>
+            {t('open.burnsIn', { time: duration(secondsLeft(info.expiresAt, now)) })}
+          </Fact>
+          {info.viewsRemaining !== null && <Fact icon={Eye}>{plural('open.viewsLeft', info.viewsRemaining)}</Fact>}
+          <Fact icon={Archive}>{t('open.size', { size: size(info.sizeBytes) })}</Fact>
+        </ul>
+      </div>
       {info.loginRequired ? (
         <InlineLogin onSignedIn={onSignedIn} />
       ) : (
@@ -53,6 +60,15 @@ export function Sealed({
         </SealPassword>
       )}
     </div>
+  )
+}
+
+function Fact({ icon: Icon, ember = false, children }: { icon: LucideIcon; ember?: boolean; children: ReactNode }) {
+  return (
+    <li className="inline-flex items-center gap-1.5 rounded-full bg-flap px-3 py-1 font-semibold shadow-[inset_0_0_0_1px_var(--line)]">
+      <Icon aria-hidden className={`size-4 shrink-0 ${ember ? 'text-ember' : 'text-muted'}`} />
+      {children}
+    </li>
   )
 }
 
@@ -90,7 +106,7 @@ export function Resume({
   const { t, dateTime } = useI18n()
   return (
     <div className="grid gap-6">
-      <PageHeading title={t('open.resume.title')}>
+      <PageHeading className={CENTER} title={t('open.resume.title')}>
         {ticket.confirmed ? (
           <>
             {t('open.resume.body')} {t('open.resume.until', { time: dateTime(ticket.ticketExpiresAt) })}
@@ -149,11 +165,11 @@ function SealPassword({
         error={errors?.password}
         autoComplete="off"
       />
-      <div className="grid gap-3 sm:flex sm:items-center sm:gap-5">
-        <Button type="submit" look="wax" className="min-h-13 px-7 text-lg">
+      <div className="grid gap-3">
+        <Button type="submit" look="wax" size="lg">
           {submitLabel}
         </Button>
-        {note && <p className="text-sm text-muted">{note}</p>}
+        {note && <p className="text-center text-sm text-muted">{note}</p>}
       </div>
     </Form>
   )
@@ -168,8 +184,12 @@ export function Locked({ until, onEnd }: { until: string; onEnd: () => void }) {
   }, [over, onEnd])
   return (
     <div className="grid gap-6">
-      <PageHeading title={t('open.locked.title')}>{t('open.locked.body')}</PageHeading>
-      <p role="timer" aria-label={t('open.locked.countdown')} className="display text-2xl tabular-nums">
+      <PageHeading className={CENTER} title={t('open.locked.title')}>{t('open.locked.body')}</PageHeading>
+      <p
+        role="timer"
+        aria-label={t('open.locked.countdown')}
+        className="justify-self-center rounded-base bg-ember-wash px-5 py-3 font-mono text-2xl font-semibold text-ember-text"
+      >
         {formatCountdown(seconds)}
       </p>
     </div>

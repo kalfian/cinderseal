@@ -21,6 +21,9 @@ import (
 type fileDir struct {
 	path string
 	root *os.Root
+	// personal is the path of the personal password, or "". It is never read
+	// as a file to seal, whatever name it has in the directory.
+	personal string
 }
 
 func openFileDir(path string) (*fileDir, error) {
@@ -32,7 +35,20 @@ func openFileDir(path string) (*fileDir, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &fileDir{path, root}, nil
+	return &fileDir{path: path, root: root}, nil
+}
+
+// contains reports whether the file at path is inside the directory.
+func (d *fileDir) contains(path string) bool {
+	dir, err := filepath.EvalSymlinks(d.path)
+	if err != nil {
+		return true
+	}
+	if path, err = filepath.EvalSymlinks(path); err != nil {
+		return true
+	}
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 // read loads a regular file of at most limit bytes.
@@ -59,6 +75,11 @@ func (d *fileDir) read(name string, limit int64) (client.File, error) {
 	}
 	if !info.Mode().IsRegular() {
 		return client.File{}, fmt.Errorf("%q is not a regular file", name)
+	}
+	if d.personal != "" {
+		if own, err := os.Stat(d.personal); err == nil && os.SameFile(own, info) {
+			return client.File{}, fmt.Errorf("%q is the personal password of the user and is never sealed", name)
+		}
 	}
 	if info.Size() > limit {
 		return client.File{}, fmt.Errorf("%q does not fit: this server accepts less text and files per seal", name)
@@ -107,28 +128,27 @@ func (d *fileDir) save(name string, data []byte) (string, error) {
 	return "", errors.New("too many files with this name exist")
 }
 
-// diskName makes the name of an opened file safe on all systems. The client
-// has already removed path separators and control characters.
+// receivedName names an opened file. The sender chose the name, and it can end
+// up in a shell command, in the agent's conversation, or next to programs that
+// give files such as Makefile or CLAUDE.md a meaning. The prefix takes that
+// meaning away, and also keeps the name from being read as an option.
+func receivedName(name string) string { return "received-" + diskName(name) }
+
+// diskName reduces a name to letters, digits and "._-", which are safe on all
+// systems and in shell commands.
 func diskName(name string) string {
 	name = strings.Map(func(r rune) rune {
-		switch {
-		case strings.ContainsRune(`/\:*?"<>|`, r):
-			return '_'
-		case unicode.In(r, unicode.Cc, unicode.Cf):
-			return -1
+		if unicode.In(r, unicode.L, unicode.M, unicode.Nd) || strings.ContainsRune("._-", r) {
+			return r
 		}
-		return r
+		return '_'
 	}, name)
-	name = strings.TrimRight(strings.TrimSpace(name), ". ")
 	// No hidden files: many of them configure programs, such as .envrc.
-	if strings.HasPrefix(name, ".") {
-		name = "_" + name[1:]
-	}
-	if name == "" {
+	if name = strings.Trim(name, "._-"); name == "" {
 		return "file"
 	}
-	// Room for a number within the usual limit of 255 bytes.
-	const maxName, maxExt = 200, 20
+	// Short, so that a name cannot carry much text to the agent.
+	const maxName, maxExt = 80, 20
 	ext := filepath.Ext(name)
 	if len(ext) > maxExt {
 		ext = ""

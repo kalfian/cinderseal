@@ -180,14 +180,16 @@ func TestNewTokenLimit(t *testing.T) {
 	h := newHarness(t)
 	alice := h.admin()
 	bob, _ := h.user(alice, "bob", "user")
-	body := obj{"name": "x", "scopes": everyScope, "expiresInDays": nil}
+	body := obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": alice.password}
 	for range 30 {
 		alice.do("POST", "/api/tokens", obj{"name": ""}).fail(422, "validation") // not counted
 		alice.do("DELETE", "/api/tokens/"+alice.token("x", everyScope...).id, nil).ok(204)
 	}
 	alice.ip = "198.51.100.3" // per user, not per address
 	alice.do("POST", "/api/tokens", body).fail(429, "rate_limited")
+	body["currentPassword"] = bob.password
 	bob.do("POST", "/api/tokens", body).ok(201)
+	body["currentPassword"] = alice.password
 	h.clock.Advance(time.Hour)
 	alice.do("POST", "/api/tokens", body).ok(201)
 }

@@ -48,7 +48,7 @@ export function PasswordChoice({
         autoComplete={source === 'auto' ? 'off' : 'new-password'}
       />
       {source === 'auto' && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <CopyButton text={password} label={t('result.copyPassword')} />
           <Button
             onClick={() => {

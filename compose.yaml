@@ -5,8 +5,9 @@ services:
     stop_grace_period: 30s # lets running transfers finish
     environment:
       # The public HTTPS address. Browsers only allow the encryption on HTTPS or localhost.
-      CINDERSEAL_BASE_URL: ${CINDERSEAL_BASE_URL:-http://localhost:8080}
-      # Addresses your reverse proxy connects from, as CIDRs. Needed for rate limits per visitor.
+      CINDERSEAL_BASE_URL: ${CINDERSEAL_BASE_URL:?set the public address in .env}
+      # Addresses your reverse proxy connects from, as CIDRs. Required with HTTPS, for rate limits per visitor.
+      # A proxy on this computer comes from a Docker network, usually in 172.16.0.0/12.
       CINDERSEAL_TRUSTED_PROXIES: ${CINDERSEAL_TRUSTED_PROXIES:-}
     ports:
       - "127.0.0.1:8080:8080"

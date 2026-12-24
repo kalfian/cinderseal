@@ -15,6 +15,8 @@ Salts, proofs, tokens, hashes and the link key are transported as canonical, unp
 
 Link format: `<base URL>/s/<id>#<linkKey>`
 
+The link never holds the password. Clients must refuse a fragment that is not exactly one link key. The server never raises a view limit of 1, so that a link and password that were used up never work again.
+
 ## Key schedule
 
 ```

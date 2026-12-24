@@ -56,10 +56,16 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request, c app.Calle
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	token, secret, err := s.app.CreateToken(r.Context(), c, in, func() error { return s.newTokenLimit.Take(c.ID) })
-	if err != nil {
+	key := s.passwordKey(r)
+	if err := s.passwordLimit.Take(key); err != nil {
 		return err
 	}
+	token, secret, err := s.app.CreateToken(r.Context(), c, in, func() error { return s.newTokenLimit.Take(c.ID) })
+	if err != nil {
+		s.refundUnchecked(key, err)
+		return err
+	}
+	s.passwordLimit.Refund(key) // newTokenLimit has counted it
 	return writeJSON(w, http.StatusCreated, obj{"token": token, "secret": secret})
 }
 

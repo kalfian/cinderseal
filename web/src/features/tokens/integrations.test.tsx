@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/routes'
 import { api } from '../../lib/api'
@@ -10,7 +10,8 @@ describe('integrations page', () => {
   it('shows the guide without a session or any token request', async () => {
     const tokens = vi.spyOn(api, 'tokens')
     const { actor } = renderRoutes(routes, '/integrations', null)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Integrations' })).toHaveFocus()
+    const focused = await screen.findByRole('heading', { level: 1, name: 'Integrations' })
+    await waitFor(() => expect(focused).toHaveFocus())
     const field = screen.getByLabelText('Give this address to your AI agent')
     expect(field).toHaveValue(ADDRESS)
     expect(field).toHaveAccessibleDescription(/no secrets.*never into the chat/)

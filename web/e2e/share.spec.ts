@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { breakSeal, expect, logIn, PASSWORD, seal, test, visitor, watch } from './fixtures'
 
@@ -64,14 +66,51 @@ test('a single-view seal burns after one opening, and looking at it does not cou
   await second.goto(sealed.link)
   await expect(second.getByRole('heading', { name: 'This seal cannot be opened' })).toBeVisible()
 
-  // The same tab can recover from a reload without another view.
+  // Neither can the next person at the same browser.
   await first.reload()
-  await first.getByLabel('Seal password').fill(sealed.password)
-  await first.getByRole('button', { name: 'Open again' }).click()
-  await expect(first.getByText('only once')).toBeVisible()
+  await expect(first.getByRole('heading', { name: 'This seal cannot be opened' })).toBeVisible()
 
   await admin.goto(server.url)
   await expect(admin.getByText('All views used')).toBeVisible()
+})
+
+test('the password never reaches the server, and a link never holds it', async ({ admin, browser, server }) => {
+  const sealed = await seal(admin, server, { text: 'by link and password', isPublic: true, once: true })
+  expect(sealed.link).not.toContain(sealed.password)
+  const reader = await visitor(browser)
+  const sent: string[] = []
+  reader.on('request', (request) => sent.push(request.url() + (request.postData() ?? '')))
+  await reader.goto(`${sealed.link}.${sealed.password}`)
+  await expect(reader.getByRole('heading', { name: 'The link is incomplete' })).toBeVisible()
+  await breakSeal(reader, sealed)
+  await expect(reader.getByText('by link and password')).toBeVisible()
+  expect(sent.join()).not.toContain(sealed.password)
+  expect(await reader.evaluate(() => sessionStorage.length)).toBe(0)
+  expect(server.log()).not.toContain(sealed.password)
+})
+
+test('a seal made in a terminal opens in the browser', async ({ admin, browser, server }) => {
+  const secret = await admin.evaluate(async (currentPassword) => {
+    const response = await fetch('/api/tokens', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'terminal', scopes: ['seals:write'], expiresInDays: 1, currentPassword }),
+    })
+    return ((await response.json()) as { secret: string }).secret
+  }, PASSWORD)
+  const passwordFile = test.info().outputPath('personal')
+  writeFileSync(passwordFile, 'several plain words\n', { mode: 0o600 })
+  const out = execFileSync(process.env.CINDERSEAL_E2E_BINARY!, ['seal', '--public', '--json'], {
+    env: { CINDERSEAL_URL: server.url, CINDERSEAL_TOKEN: secret, CINDERSEAL_PASSWORD_FILE: passwordFile },
+    input: 'from a terminal\n',
+    encoding: 'utf8',
+  })
+  expect(out).not.toContain('from a terminal')
+  const personal = 'several plain words'
+  expect(out).not.toContain(personal)
+  const reader = await visitor(browser)
+  await breakSeal(reader, { link: (JSON.parse(out) as { link: string }).link, password: personal })
+  await expect(reader.getByText('from a terminal')).toBeVisible()
 })
 
 test('a login-only seal asks for an account and keeps the link', async ({ admin, browser, server }) => {

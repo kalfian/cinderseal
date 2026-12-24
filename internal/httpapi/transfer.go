@@ -13,6 +13,9 @@ import (
 const (
 	// A transfer without any progress for this long is cut.
 	stallTimeout = 30 * time.Second
+	// Uploads hold one of few slots, so apart from stallTimeout they must be at
+	// least this fast on average. About 0.25 Mbit/s.
+	minUploadRate = 32 << 10 // bytes per second
 	// maxTransfer lets 100 MiB through at about 0.5 Mbit/s.
 	maxTransfer = 30 * time.Minute
 
@@ -26,11 +29,13 @@ const (
 type transfer struct {
 	c     *http.ResponseController
 	stall time.Duration
+	start time.Time
 	end   time.Time
 }
 
 func (s *Server) startTransfer(w http.ResponseWriter) *transfer {
-	return &transfer{http.NewResponseController(w), s.stall, time.Now().Add(maxTransfer)}
+	now := time.Now()
+	return &transfer{http.NewResponseController(w), s.stall, now, now.Add(maxTransfer)}
 }
 
 func (t *transfer) deadline() time.Time {
@@ -40,11 +45,17 @@ func (t *transfer) deadline() time.Time {
 	return t.end
 }
 
-// uploadBody is a request body. Once t is set, each read must make progress.
+// uploadBody is a request body. Once t is set, reads must make progress.
 type uploadBody struct {
 	io.ReadCloser
-	t *transfer
+	t    *transfer
+	read int64
+	// blob is set once the blob begins. All before it is kept in memory, and
+	// the multipart package alone would accept 10 MiB of headers.
+	blob bool
 }
+
+const maxBeforeBlob = multipartOverhead + 4<<10 // the reader looks ahead by 4 KiB
 
 func (b *uploadBody) start(t *transfer) error {
 	b.t = t
@@ -52,13 +63,24 @@ func (b *uploadBody) start(t *transfer) error {
 }
 
 func (b *uploadBody) Read(p []byte) (int, error) {
-	if b.t == nil {
-		return b.ReadCloser.Read(p)
+	if !b.blob && b.read > maxBeforeBlob {
+		return 0, app.ErrTooLarge
 	}
-	if err := b.t.c.SetReadDeadline(b.t.deadline()); err != nil {
+	if b.t == nil {
+		n, err := b.ReadCloser.Read(p)
+		b.read += int64(n)
+		return n, err
+	}
+	// What has arrived pays for the time until the next byte must.
+	paid := b.t.start.Add(b.t.stall + time.Duration(b.read)*time.Second/minUploadRate)
+	if d := b.t.deadline(); d.Before(paid) {
+		paid = d
+	}
+	if err := b.t.c.SetReadDeadline(paid); err != nil {
 		return 0, err
 	}
 	n, err := b.ReadCloser.Read(p)
+	b.read += int64(n)
 	if err == io.EOF {
 		// The server goes on reading to notice a lost client. Running into the
 		// deadline there would cancel the request while the seal is stored.

@@ -128,7 +128,7 @@ type updateIn struct {
 	idIn
 	Label           *string    `json:"label,omitempty" jsonschema:"a new label. The server can read it, so it must not contain secrets"`
 	Access          *string    `json:"access,omitempty" jsonschema:"login: only signed-in users of the server; public: anyone with the link and password"`
-	MaxViews        *int       `json:"maxViews,omitempty" jsonschema:"a new view limit, above the current view count"`
+	MaxViews        *int       `json:"maxViews,omitempty" jsonschema:"a new view limit, above the current view count. A seal for one view keeps that limit"`
 	RemoveViewLimit bool       `json:"removeViewLimit,omitempty" jsonschema:"true removes the view limit"`
 	ExpiresAt       *time.Time `json:"expiresAt,omitempty" jsonschema:"a new expiry as an RFC 3339 time, in the future and at most 30 days after creation"`
 }

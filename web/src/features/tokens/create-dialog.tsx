@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Acknowledge } from '../../components/acknowledge'
 import { Button } from '../../components/button'
 import { Choices, MultiChoices } from '../../components/choices'
-import { CopyButton } from '../../components/copy'
 import { Dialog, DIALOG_ACTIONS } from '../../components/dialog'
-import { TextField } from '../../components/field'
+import { PasswordField, TextField } from '../../components/field'
 import { Form } from '../../components/form'
-import { ErrorNotice } from '../../components/notice'
+import { ErrorNotice, Notice } from '../../components/notice'
+import { SecretValue } from '../../components/secret-value'
 import { useI18n } from '../../i18n'
 import { onlyErrors } from '../../lib/account-rules'
 import { api } from '../../lib/api'
@@ -38,6 +38,7 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
   const [scopes, setScopes] = useState<TokenScope[]>(['seals:read', 'seals:write'])
   const [expiry, setExpiry] = useState<Expiry>('90')
   const [days, setDays] = useState('180')
+  const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<ReturnType<typeof validate>>()
   const { busy, error, run } = useAction()
 
@@ -49,6 +50,7 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
       name: length < 1 || length > MAX_NAME ? t('invalid.tokenName') : undefined,
       scopes: scopes.length === 0 ? t('invalid.scopes') : undefined,
       days: expiresInDays === undefined ? t('invalid.number', { min: 1, max: MAX_DAYS }) : undefined,
+      password: password ? undefined : t('invalid.required'),
     })
   }
 
@@ -57,7 +59,7 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
     setErrors(found)
     if (found || expiresInDays === undefined) return
     await run(async () => {
-      const { token, secret } = await api.createToken({ name: name.trim(), scopes, expiresInDays })
+      const { token, secret } = await api.createToken({ name: name.trim(), scopes, expiresInDays, currentPassword: password })
       onIssued(token.name, secret)
     })
   }
@@ -107,6 +109,14 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
           )}
           {expiry === 'none' && <p className="text-sm text-muted">{t('tokens.expiry.noneHint')}</p>}
         </Choices>
+        <PasswordField
+          label={t('tokens.password')}
+          hint={t('tokens.passwordHint')}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={errors?.password}
+          autoComplete="current-password"
+        />
         <div className={DIALOG_ACTIONS}>
           <Button onClick={onCancel}>{t('action.cancel')}</Button>
           <Button type="submit" look="wax" busy={busy}>
@@ -124,13 +134,8 @@ function TokenSecret({ name, secret, onDone }: { name: string; secret: string; o
   return (
     <Dialog title={t('tokens.secret.title')}>
       <div className="grid gap-5">
-        <p>{t('tokens.secret.body', { name })}</p>
-        <div className="flex flex-wrap items-center gap-3 rounded-base border border-line bg-field p-3">
-          <code aria-label={t('tokens.secret.label')} className="basis-full font-mono break-all select-all">
-            {secret}
-          </code>
-          <CopyButton text={secret} label={t('tokens.secret.copy')} look="wax" className="w-full" />
-        </div>
+        <Notice tone="ember">{t('tokens.secret.body', { name })}</Notice>
+        <SecretValue label={t('tokens.secret.label')} value={secret} copyLabel={t('tokens.secret.copy')} />
         <Acknowledge
           label={t('tokens.secret.ack')}
           reminder={t('tokens.secret.ackFirst')}

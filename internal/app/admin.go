@@ -239,6 +239,11 @@ func (a *App) UpdateUser(ctx context.Context, actor Caller, id string, role *str
 		out, err = a.adminUser(ctx, q, id)
 		return err
 	})
+	if err == nil && out.Disabled {
+		if err := a.cutEndedDownloads(ctx); err != nil {
+			a.log.Error("stopping downloads failed; cleanup will retry", "err", err)
+		}
+	}
 	return out, err
 }
 

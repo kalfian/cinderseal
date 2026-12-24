@@ -6,11 +6,14 @@ import { Button } from './button'
 export function CopyButton({
   text,
   label,
+  name,
   look,
   className,
 }: {
   text: string
   label: string
+  /** What it copies, when the label alone does not say: the accessible name. It must contain the label. */
+  name?: string
   look?: 'wax' | 'outline'
   className?: string
 }) {
@@ -33,11 +36,11 @@ export function CopyButton({
 
   return (
     <>
-      <Button look={look} onClick={copy} className={className}>
+      <Button look={look} onClick={copy} aria-label={name} className={className}>
         {result === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
         {label}
       </Button>
-      <span role="status" className={result === 'failed' ? 'basis-full text-sm text-wax-text' : 'sr-only'}>
+      <span role="status" className={result === 'failed' ? 'basis-full text-sm font-semibold text-wax-text' : 'sr-only'}>
         {result === 'copied' && t('action.copied')}
         {result === 'failed' && t('action.copyFailed')}
       </span>

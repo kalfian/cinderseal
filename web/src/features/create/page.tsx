@@ -1,10 +1,11 @@
+import { Flame, Stamp } from 'lucide-react'
 import { useState } from 'react'
 import { useSession } from '../../app/session'
 import { Button } from '../../components/button'
 import { Dialog } from '../../components/dialog'
 import { TextField } from '../../components/field'
 import { Form } from '../../components/form'
-import { PageHeading } from '../../components/heading'
+import { PageHeading, SectionHeading } from '../../components/heading'
 import { InsecureContext } from '../../components/insecure'
 import { LeaveGuard } from '../../components/leave-guard'
 import { WorkProgress } from '../../components/meter'
@@ -33,7 +34,7 @@ export function CreatePage() {
 }
 
 function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) {
-  const { t, size, duration } = useI18n()
+  const { t, plural, size, duration } = useI18n()
   const { limits, baseUrl } = useSession().status
   const [draft, setDraft] = useState<Draft>({
     text: '',
@@ -103,7 +104,8 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
         const created = await api.createSeal(meta, blob, setUpload)
         onSealed({
           link: `${publicOrigin(baseUrl)}/s/${created.seal.id}#${linkKey}`,
-          password: password.value,
+          // Whoever typed it knows it. It can be a personal password, which nobody else should see.
+          password: password.source === 'auto' ? password.value : null,
           expiresInSeconds,
           maxViews,
         })
@@ -115,11 +117,14 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
     })
   }
 
+  const seconds = expirySeconds(draft, limits)
+  const views = viewLimit(draft, limits)
+
   return (
     <div className="grid gap-8">
       <PageHeading title={t('create.title')}>{t('create.intro')}</PageHeading>
-      <Form errors={errors} onSubmit={seal}>
-        <fieldset disabled={busy} className="grid min-w-0 gap-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12">
+      <Form errors={errors} onSubmit={seal} className="gap-8">
+        <fieldset disabled={busy} className="grid min-w-0 gap-10 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12">
           <div className="min-w-0 md:sticky md:top-6 md:self-start">
             <Letter
               text={draft.text}
@@ -131,7 +136,7 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
             />
           </div>
           <div className="grid min-w-0 content-start gap-7">
-            <h2 className="border-b-2 border-ink pb-2 text-lg">{t('create.rules')}</h2>
+            <SectionHeading>{t('create.rules')}</SectionHeading>
             <ExpiryChoice draft={draft} limits={limits} error={shown?.expiry} onChange={change} />
             <ViewsChoice draft={draft} error={shown?.views} onChange={change} />
             <AccessChoices value={access} onChange={setAccess} />
@@ -155,15 +160,30 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
             />
           </div>
         </fieldset>
-        <div className="grid gap-4 border-t border-line pt-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12">
-          <div className="grid content-center">
+        {/* Stays in reach on a long form, and says in one line what pressing it will do. */}
+        <div className="sticky bottom-0 z-10 -mx-4 grid items-center gap-x-8 gap-y-3 border-t border-line bg-ash px-4 py-3 sm:-mx-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6 sm:py-4">
+          <div className="grid min-w-0 content-center">
             {busy ? (
               <WorkProgress label={t(upload === undefined ? 'create.encrypting' : 'create.uploading')} value={upload} />
+            ) : error && !account ? (
+              <ErrorNotice error={error} />
             ) : (
-              !account && <ErrorNotice error={error} />
+              seconds !== undefined &&
+              views !== undefined && (
+                <p className="flex items-start gap-2 text-sm text-muted">
+                  <Flame aria-hidden className="mt-0.5 size-4 shrink-0 text-ember" />
+                  <span>
+                    {views === null
+                      ? t('result.burns', { time: duration(seconds) })
+                      : plural('result.burnsViews', views, { time: duration(seconds) })}{' '}
+                    <span className="max-sm:hidden">{t(`seal.access.${access}`)}.</span>
+                  </span>
+                </p>
+              )
             )}
           </div>
-          <Button type="submit" look="wax" busy={busy} className="min-h-13 text-lg">
+          <Button type="submit" look="wax" size="lg" busy={busy} className="sm:min-w-64">
+            <Stamp aria-hidden />
             {t('create.submit')}
           </Button>
         </div>

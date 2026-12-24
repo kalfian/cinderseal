@@ -23,7 +23,7 @@ type apiToken struct{ id, secret string }
 
 func (c *client) token(name string, scopes ...string) apiToken {
 	c.h.t.Helper()
-	v := c.do("POST", "/api/tokens", obj{"name": name, "scopes": scopes, "expiresInDays": nil}).ok(201)
+	v := c.do("POST", "/api/tokens", obj{"name": name, "scopes": scopes, "expiresInDays": nil, "currentPassword": c.password}).ok(201)
 	return apiToken{v["token"].(obj)["id"].(string), v["secret"].(string)}
 }
 
@@ -56,7 +56,7 @@ func TestTokenLifecycle(t *testing.T) {
 	if got := alice.do("GET", "/api/tokens", nil); string(got.body) != `{"tokens":[]}` {
 		t.Errorf("%s", got.body)
 	}
-	v := alice.do("POST", "/api/tokens", obj{"name": " ci ", "scopes": []string{"seals:write", "seals:read", "seals:read"}, "expiresInDays": 2}).ok(201)
+	v := alice.do("POST", "/api/tokens", obj{"name": " ci ", "scopes": []string{"seals:write", "seals:read", "seals:read"}, "expiresInDays": 2, "currentPassword": alice.password}).ok(201)
 	secret, tok := v["secret"].(string), v["token"].(obj)
 	if !regexp.MustCompile(`^cs_[A-Za-z0-9_-]{43}$`).MatchString(secret) {
 		t.Error("secret format")
@@ -131,7 +131,7 @@ func TestTokenLifecycle(t *testing.T) {
 func TestTokenValidation(t *testing.T) {
 	h := newHarness(t)
 	c := h.admin()
-	ok := obj{"name": strings.Repeat("ä", 60), "scopes": everyScope, "expiresInDays": 365}
+	ok := obj{"name": strings.Repeat("ä", 60), "scopes": everyScope, "expiresInDays": 365, "currentPassword": c.password}
 	c.do("POST", "/api/tokens", ok).ok(201)
 	for _, tc := range []struct {
 		field string
@@ -139,15 +139,15 @@ func TestTokenValidation(t *testing.T) {
 	}{
 		{"name", ""}, {"name", "  "}, {"name", strings.Repeat("a", 61)},
 		{"scopes", []string{}}, {"scopes", nil}, {"scopes", []string{"seals:read", "admin"}}, {"scopes", []string{"seals:read seals:write"}},
-		{"expiresInDays", 0}, {"expiresInDays", 366}, {"expiresInDays", -1},
+		{"expiresInDays", 0}, {"expiresInDays", 366}, {"expiresInDays", -1}, {"currentPassword", ""},
 	} {
-		body := obj{"name": "x", "scopes": everyScope, "expiresInDays": nil}
+		body := obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": c.password}
 		body[tc.field] = tc.value
 		if e := c.do("POST", "/api/tokens", body).fail(422, "validation"); e["field"] != tc.field {
 			t.Error(tc, e)
 		}
 	}
-	e := c.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope}).fail(422, "validation")
+	e := c.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "currentPassword": c.password}).fail(422, "validation")
 	if e["field"] != "expiresInDays" {
 		t.Error(e)
 	}
@@ -296,7 +296,9 @@ func TestTokensFollowTheAccount(t *testing.T) {
 
 	bot := h.bearer(alice.token("a", everyScope...).secret)
 	alice.do("POST", "/api/account/password", obj{"currentPassword": userPassword, "newPassword": "another-password"}).ok(200)
-	bot.wantToken(true)
+	bot.wantToken(false)
+	alice.password = "another-password"
+	bot = h.bearer(alice.token("b", everyScope...).secret)
 
 	admin.do("PATCH", path, obj{"disabled": true}).ok(200)
 	bot.wantToken(false)
@@ -317,6 +319,7 @@ func TestTokensFollowTheAccount(t *testing.T) {
 
 	// Reroll revokes for good, not only while the change is pending.
 	signIn := func(temp string) {
+		alice.password = userPassword
 		alice.do("POST", "/api/login", creds("alice", temp)).ok(200)
 		alice.do("POST", "/api/account/password", obj{"currentPassword": temp, "newPassword": userPassword}).ok(200)
 		bot.wantToken(false)
@@ -413,7 +416,7 @@ func TestTokenEndsDuringRequest(t *testing.T) {
 
 	// A session that was ended must not leave a token behind.
 	stolen := *alice
-	slow(&stolen, "POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil}, func() {
+	slow(&stolen, "POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": alice.password}, func() {
 		alice.do("POST", "/api/account/password", obj{"currentPassword": userPassword, "newPassword": "another-password"}).ok(200)
 	}).fail(401, "unauthorized")
 }
@@ -423,7 +426,7 @@ func TestTokenLimit(t *testing.T) {
 	alice := h.admin()
 	bob, _ := h.user(alice, "bob", "user")
 	for range 3 {
-		alice.do("POST", "/api/tokens", obj{"name": "short", "scopes": everyScope, "expiresInDays": 1}).ok(201)
+		alice.do("POST", "/api/tokens", obj{"name": "short", "scopes": everyScope, "expiresInDays": 1, "currentPassword": alice.password}).ok(201)
 	}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -431,23 +434,27 @@ func TestTokenLimit(t *testing.T) {
 	for range 30 {
 		wg.Go(func() {
 			c := *alice
-			r := c.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil})
+			r := c.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": c.password})
 			mu.Lock()
 			defer mu.Unlock()
 			got[r.status]++
 		})
 	}
 	wg.Wait()
-	if got[201] != 17 || got[409] != 13 {
+	if got[201] > 17 || got[201]+got[409]+got[429] != 30 {
 		t.Error(got)
 	}
-	alice.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil}).fail(409, "token_limit")
+	h.clock.Advance(15 * time.Minute) // password checks are limited too
+	for range 17 - got[201] {
+		alice.token("x", everyScope...)
+	}
+	alice.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": alice.password}).fail(409, "token_limit")
 	bob.token("bob", everyScope...)
 	h.clock.Advance(24 * time.Hour) // expired ones do not count, even before the cleanup
 	for range 3 {
 		alice.token("x", everyScope...)
 	}
-	alice.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil}).fail(409, "token_limit")
+	alice.do("POST", "/api/tokens", obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": alice.password}).fail(409, "token_limit")
 }
 
 func TestTokenLastUsed(t *testing.T) {
@@ -548,4 +555,34 @@ func TestSealCreationLimit(t *testing.T) {
 	bob.create(1052, nil)
 	h.clock.Advance(50 * time.Minute)
 	alice.create(1052, nil)
+}
+
+func TestTokensAndThePassword(t *testing.T) {
+	h := newHarness(t)
+	alice, _ := h.user(h.admin(), "alice", "user")
+	tok := alice.token("x", everyScope...)
+	// A stolen session cannot make a token, and cannot guess without limit.
+	guess := obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": "a wrong password"}
+	for range 10 {
+		alice.do("POST", "/api/tokens", guess).fail(403, "wrong_password")
+	}
+	alice.ip = "198.51.100.9"
+	alice.do("POST", "/api/tokens", guess).fail(429, "rate_limited")
+	h.clock.Advance(15 * time.Minute)
+	h.bearer(tok.secret).wantToken(true)
+	alice.do("POST", "/api/account/password", obj{"currentPassword": userPassword, "newPassword": "another-password"}).ok(200)
+	h.bearer(tok.secret).wantToken(false)
+}
+
+func TestSealsOfDisabledUsersStayClosed(t *testing.T) {
+	h := newHarness(t)
+	admin := h.admin()
+	alice, id := h.user(admin, "alice", "user")
+	k, late := alice.create(1052, nil), alice.create(1052, nil)
+	ticket := h.client().unlock(k)
+	admin.do("PATCH", "/api/admin/users/"+id, obj{"disabled": true}).ok(200)
+	h.client().do("POST", late.path("info"), obj{"linkProof": late.proof}).fail(404, "seal_unavailable")
+	h.client().download(k, ticket).fail(404, "seal_unavailable")
+	admin.do("PATCH", "/api/admin/users/"+id, obj{"disabled": false}).ok(200)
+	h.client().do("POST", late.path("info"), obj{"linkProof": late.proof}).ok(200)
 }

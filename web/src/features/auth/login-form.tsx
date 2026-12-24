@@ -67,7 +67,7 @@ export function LoginForm({
         error={errors?.password}
         autoComplete="current-password"
       />
-      <Button type="submit" look="wax" busy={busy}>
+      <Button type="submit" look="wax" busy={busy} className="mt-1">
         {t('login.submit')}
       </Button>
     </Form>

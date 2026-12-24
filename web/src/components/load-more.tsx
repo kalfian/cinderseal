@@ -8,9 +8,11 @@ import { ErrorNotice } from './notice'
  * A list that grows by pages. After loading, the focus moves to the first new row: the button may be gone, and
  * otherwise it would sit below everything that was just loaded.
  */
-export function PagedList({ list, count, children }: {
+export function PagedList({ list, count, className, children }: {
   list: Pick<Paged<unknown>, 'hasMore' | 'loadingMore' | 'moreError' | 'more'>
   count: number
+  /** For the list itself. */
+  className?: string
   children: ReactNode
 }) {
   const { t, plural } = useI18n()
@@ -32,7 +34,9 @@ export function PagedList({ list, count, children }: {
 
   return (
     <div className="grid gap-4">
-      <ul ref={rows}>{children}</ul>
+      <ul ref={rows} className={className}>
+        {children}
+      </ul>
       <p role="status" className="sr-only">
         {list.loadingMore ? t('app.loading') : added > 0 && plural('list.added', added)}
       </p>

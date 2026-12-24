@@ -45,7 +45,7 @@ func (a *App) openable(ctx context.Context, q store.Queries, id string, linkProo
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return s, err
 	}
-	found := err == nil && active(s, a.now())
+	found := err == nil && active(s, a.now()) && !s.OwnerDisabled
 	hash := s.LinkProofHash
 	if !found {
 		hash = noHash
@@ -249,7 +249,7 @@ func (a *App) checkTicket(ctx context.Context, q store.Queries, id, ticket strin
 	now := a.now()
 	s, expires, err := q.TicketSeal(ctx, HashToken(ticket), id, now)
 	// The expiry may have been shortened after the ticket was issued.
-	if errors.Is(err, store.ErrNotFound) || err == nil && expired(s, now) {
+	if errors.Is(err, store.ErrNotFound) || err == nil && (expired(s, now) || s.OwnerDisabled) {
 		return time.Time{}, ErrSealUnavailable
 	}
 	if err != nil {

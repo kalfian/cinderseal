@@ -64,7 +64,7 @@ func Start(t *testing.T, wrap func(http.Handler) http.Handler) *Server {
 func (s *Server) Token(scopes ...string) string {
 	s.t.Helper()
 	var out struct{ Secret string }
-	s.post("/api/tokens", map[string]any{"name": "test", "scopes": scopes, "expiresInDays": 1}, &out)
+	s.post("/api/tokens", map[string]any{"name": "test", "scopes": scopes, "expiresInDays": 1, "currentPassword": "admin-password"}, &out)
 	return out.Secret
 }
 

@@ -28,7 +28,7 @@ func TestMCPBinary(t *testing.T) {
 	token := srv.Token("seals:read", "seals:write", "seals:open")
 	command := func() (*exec.Cmd, *bytes.Buffer) {
 		cmd := exec.Command(bin, "mcp")
-		cmd.Env = []string{"CINDERSEAL_URL=" + srv.URL, "CINDERSEAL_TOKEN=" + token, "CINDERSEAL_FILES_DIR=" + t.TempDir()}
+		cmd.Env = []string{"CINDERSEAL_URL=" + srv.URL, "CINDERSEAL_TOKEN=" + token, "CINDERSEAL_FILES_DIR=" + t.TempDir(), "HOME=" + t.TempDir()}
 		var log bytes.Buffer
 		cmd.Stderr = &log
 		return cmd, &log
@@ -47,15 +47,15 @@ func TestMCPBinary(t *testing.T) {
 		}
 		return res.StructuredContent.(map[string]any)
 	}
-	made := call("create_seal", map[string]any{"text": "over stdio"})
+	made := call("create_seal", map[string]any{"generateSecret": true})
 	opened := call("open_seal", map[string]any{"link": made["link"], "password": made["password"]})
-	if opened["untrustedText"] != "over stdio" {
+	if opened["textFile"] == nil {
 		t.Errorf("%v", opened)
 	}
 	if err := session.Close(); err != nil {
 		t.Error(err)
 	}
-	for _, secret := range []string{token, made["password"].(string), made["link"].(string), "over stdio"} {
+	for _, secret := range []string{token, made["password"].(string), made["link"].(string)} {
 		if strings.Contains(log.String(), secret) {
 			t.Error("the log contains a secret")
 		}

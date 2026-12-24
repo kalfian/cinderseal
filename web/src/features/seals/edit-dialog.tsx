@@ -30,7 +30,11 @@ export function EditDialog({ seal, onClose, onSaved }: { seal: Seal; onClose: ()
   // The input has minute precision, so an untouched field must not count as a change.
   const expiryChanged = expiry !== toLocalInput(seal.expiresAt)
 
+  // The server keeps the limit, so that an opened link never works again.
+  const single = seal.maxViews === 1
+
   function maxViews() {
+    if (single) return 1
     return limited === 'none' ? null : parseWhole(views, seal.viewCount + 1, limits.maxViews)
   }
 
@@ -77,19 +81,22 @@ export function EditDialog({ seal, onClose, onSaved }: { seal: Seal; onClose: ()
           autoComplete="off"
         />
         <AccessChoices value={access} onChange={setAccess} />
-        <Choices
-          legend={t('create.views')}
-          value={limited}
-          onChange={setLimited}
-          options={[
-            { value: 'none', label: t('create.views.none') },
-            // Opened too often already for any limit the server accepts.
-            ...(seal.viewCount < limits.maxViews
-              ? [{ value: 'custom' as const, label: t('create.views.custom') }]
-              : []),
-          ]}
-        />
-        {limited === 'custom' && (
+        {single && <p className="text-sm text-muted">{t('detail.edit.oneView')}</p>}
+        {!single && (
+          <Choices
+            legend={t('create.views')}
+            value={limited}
+            onChange={setLimited}
+            options={[
+              { value: 'none', label: t('create.views.none') },
+              // Opened too often already for any limit the server accepts.
+              ...(seal.viewCount < limits.maxViews
+                ? [{ value: 'custom' as const, label: t('create.views.custom') }]
+                : []),
+            ]}
+          />
+        )}
+        {!single && limited === 'custom' && (
           <TextField
             label={t('create.views.amount')}
             value={views}

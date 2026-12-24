@@ -126,6 +126,19 @@ describe('create form', () => {
     expect(await screen.findByText('dashboard')).toBeVisible()
   })
 
+  it('says beside the button what sealing will do, and only while the rules are valid', async () => {
+    const { actor } = open()
+    expect(screen.getByText(/^Burns after 1 day\.$/)).toBeVisible()
+    expect(screen.getByText('Login required.')).toBeInTheDocument()
+    await actor.click(screen.getByRole('radio', { name: '1 view' }))
+    await actor.click(screen.getByRole('radio', { name: /Anyone with the link and password/ }))
+    expect(screen.getByText(/^Burns after 1 day or 1 view, whichever comes first\.$/)).toBeVisible()
+    expect(screen.getByText('Anyone with link and password.')).toBeInTheDocument()
+    await actor.click(screen.getAllByRole('radio', { name: 'Custom' })[1]!)
+    await actor.clear(screen.getByLabelText('Number of views'))
+    expect(screen.queryByText(/^Burns after/)).not.toBeInTheDocument()
+  })
+
   it('explains itself without a secure context', () => {
     Object.assign(window, { isSecureContext: false })
     try {
@@ -153,6 +166,19 @@ describe('result screen', () => {
     await expect(navigator.clipboard.readText()).resolves.toBe(LINK)
     await actor.click(screen.getByRole('button', { name: 'Copy password' }))
     await expect(navigator.clipboard.readText()).resolves.toBe('auto-pass-word')
+  })
+
+  it('never shows a password that the user chose', async () => {
+    vi.spyOn(api, 'createSeal').mockResolvedValue({ seal: { id: 'seal1' } as Seal })
+    const { actor } = open()
+    await actor.type(screen.getByLabelText('Text'), 'hello')
+    await actor.click(screen.getByRole('radio', { name: 'Choose my own' }))
+    await actor.type(screen.getByLabelText('Password'), 'several plain words')
+    await actor.click(screen.getByRole('button', { name: 'Seal it' }))
+    expect(await screen.findByText(LINK)).toBeVisible()
+    expect(document.body.innerHTML).not.toContain('several plain words')
+    expect(screen.queryByRole('button', { name: 'Copy password' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'I have saved the link and know the password' })).toBeInTheDocument()
   })
 
   it('links to the configured address when the page is open under another one', async () => {

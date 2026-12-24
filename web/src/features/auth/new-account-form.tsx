@@ -88,7 +88,7 @@ export function NewAccountForm({
         error={errors?.repeat}
         autoComplete="new-password"
       />
-      <Button type="submit" look="wax" busy={busy}>
+      <Button type="submit" look="wax" busy={busy} className="mt-1">
         {submitLabel}
       </Button>
     </Form>

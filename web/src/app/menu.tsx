@@ -1,13 +1,16 @@
-import { ChevronDown, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
-import { Button, TextLink } from '../components/button'
+import { Bot, ChevronDown, KeyRound, LogOut, Plug, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { Choices } from '../components/choices'
+import { Initial } from '../components/initial'
 import { useI18n } from '../i18n'
 import { applyTheme, savedTheme, type Theme } from '../lib/preferences'
 import { useSession } from './session'
 
-/** Language, theme and account in one panel. */
+const ITEM =
+  'flex min-h-11 w-full items-center gap-3 rounded-base px-3 text-left font-semibold transition-colors duration-100 hover:bg-flap -outline-offset-2'
+
+/** Account, preferences and the way out, in one panel. */
 export function Menu() {
   const { t } = useI18n()
   const { user } = useSession()
@@ -15,6 +18,7 @@ export function Menu() {
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const panelId = useId()
+  const close = () => setOpen(false)
 
   useEffect(() => {
     if (!open) return
@@ -45,50 +49,95 @@ export function Menu() {
         aria-controls={open ? panelId : undefined}
         aria-label={user ? t('nav.menuFor', { username: user.username }) : t('nav.menu')}
         onClick={() => setOpen(!open)}
-        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-base px-2 font-semibold hover:bg-flap"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-base px-1 font-semibold transition-colors duration-100 hover:bg-flap aria-expanded:bg-flap sm:px-2"
       >
-        <SlidersHorizontal aria-hidden className="size-5" />
-        {user && <span className="hidden max-w-40 truncate sm:block">{user.username}</span>}
+        {user ? (
+          <>
+            <Initial username={user.username} />
+            <span className="hidden max-w-32 truncate lg:block">{user.username}</span>
+          </>
+        ) : (
+          <SlidersHorizontal aria-hidden className="size-5" />
+        )}
         <ChevronDown aria-hidden className={`hidden size-4 text-muted sm:block ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div
           id={panelId}
-          className="absolute right-0 z-20 mt-1 grid w-[min(20rem,calc(100vw-2rem))] gap-5 rounded-base border border-line bg-paper p-4 shadow-over"
+          className="absolute right-0 z-20 mt-2 grid w-[min(23rem,calc(100vw-2rem))] rounded-sheet bg-paper p-2 shadow-over motion-safe:animate-rise"
         >
-          {user && <Account username={user.username} forced={user.mustChangePassword} close={() => setOpen(false)} />}
-          <Preferences />
-          <TextLink to="/integrations" onClick={() => setOpen(false)} className="justify-self-start text-sm">
-            {t('mcp.title')}
-          </TextLink>
+          {user && <Account username={user.username} forced={user.mustChangePassword} close={close} />}
+          <div className="grid gap-4 px-3 py-4">
+            <Preferences />
+          </div>
+          <div className="border-t border-line pt-2">
+            <Link to="/integrations" onClick={close} className={ITEM}>
+              <Bot aria-hidden className="size-5 shrink-0 text-muted" />
+              {t('mcp.title')}
+            </Link>
+            {user && (
+              // A route rather than a direct call, so a page that is still showing a new seal can object.
+              <MenuButton icon={LogOut} to="/logout" state={{ confirmed: true }} close={close}>
+                {t('nav.logout')}
+              </MenuButton>
+            )}
+          </div>
         </div>
       )}
     </div>
   )
 }
 
+function MenuButton({
+  icon: Icon,
+  to,
+  state,
+  close,
+  children,
+}: {
+  icon: LucideIcon
+  to: string
+  state?: object
+  close: () => void
+  children: ReactNode
+}) {
+  const navigate = useNavigate()
+  return (
+    <button
+      type="button"
+      className={ITEM}
+      onClick={() => {
+        close()
+        void navigate(to, { state })
+      }}
+    >
+      <Icon aria-hidden className="size-5 shrink-0 text-muted" />
+      {children}
+    </button>
+  )
+}
+
 function Account({ username, forced, close }: { username: string; forced: boolean; close: () => void }) {
   const { t } = useI18n()
-  const navigate = useNavigate()
-  function go(path: string, state?: object) {
-    close()
-    void navigate(path, { state })
-  }
   return (
-    <div className="grid gap-3 border-b border-line pb-5">
-      <p className="text-sm text-muted">
-        {t('nav.signedInAs')} <strong className="block text-base break-all text-ink">{username}</strong>
+    <div className="border-b border-line pb-2">
+      <p className="flex items-center gap-3 px-3 py-3">
+        <Initial username={username} />
+        <span className="min-w-0">
+          <span className="eyebrow block">{t('nav.signedInAs')}</span>
+          <strong className="block break-all">{username}</strong>
+        </span>
       </p>
-      <div className="flex flex-wrap gap-2">
-        {!forced && (
-          <>
-            <Button onClick={() => go('/account/password')}>{t('nav.password')}</Button>
-            <Button onClick={() => go('/account/api')}>{t('nav.api')}</Button>
-          </>
-        )}
-        {/* A route rather than a direct call, so a page that is still showing a new seal can object. */}
-        <Button onClick={() => go('/logout', { confirmed: true })}>{t('nav.logout')}</Button>
-      </div>
+      {!forced && (
+        <>
+          <MenuButton icon={KeyRound} to="/account/password" close={close}>
+            {t('nav.password')}
+          </MenuButton>
+          <MenuButton icon={Plug} to="/account/api" close={close}>
+            {t('nav.api')}
+          </MenuButton>
+        </>
+      )}
     </div>
   )
 }

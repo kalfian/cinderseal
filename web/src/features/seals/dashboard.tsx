@@ -1,10 +1,10 @@
-import { Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { PenLine } from 'lucide-react'
 import { ButtonLink } from '../../components/button'
-import { PageHeading } from '../../components/heading'
+import { PageHeading, SectionHeading } from '../../components/heading'
 import { Meter } from '../../components/meter'
-import { ErrorNotice, LoadState } from '../../components/notice'
+import { EmptyState, ErrorNotice, LoadState } from '../../components/notice'
 import { SealMark } from '../../components/seal-mark'
+import { SHEET } from '../../components/sheet'
 import { useI18n } from '../../i18n'
 import { api } from '../../lib/api'
 import type { Seal } from '../../lib/api-types'
@@ -20,24 +20,10 @@ export function DashboardPage() {
 
   return (
     <div className="grid gap-10">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <PageHeading title={t('seals.title')} />
         {data && data.seals.length > 0 && (
-          <ButtonLink look="wax" to="/new" className="max-sm:w-full">
-            <Plus aria-hidden />
-            {t('seals.new')}
-          </ButtonLink>
-        )}
-      </div>
-      {data ? <ErrorNotice error={error} /> : <LoadState error={error} retry={reload} />}
-      {data?.seals.length === 0 && <EmptyState />}
-      {data && data.seals.length > 0 && (
-        <>
-          <Section title={t('seals.active')} seals={active} now={now} empty={t('seals.noneActive')} />
-          {burned.length > 0 && (
-            <Section title={t('seals.burned')} seals={burned} now={now} note={t('seals.burnedNote')} />
-          )}
-          <div className="max-w-xs">
+          <div className="w-full sm:w-60 sm:pb-1.5">
             <Meter
               label={t('seals.quotaLabel')}
               text={t('seals.quota', { used: size(data.usedBytes), quota: size(data.quotaBytes) })}
@@ -45,19 +31,60 @@ export function DashboardPage() {
               max={data.quotaBytes}
             />
           </div>
+        )}
+      </div>
+      {data ? <ErrorNotice error={error} /> : <LoadState error={error} retry={reload} />}
+      {data?.seals.length === 0 && (
+        <EmptyState
+          art={<SealMark className="size-20 sm:size-28" />}
+          title={t('seals.empty.title')}
+          action={
+            <ButtonLink look="wax" to="/new" className="max-sm:w-full">
+              <PenLine aria-hidden />
+              {t('seals.empty.action')}
+            </ButtonLink>
+          }
+        >
+          {t('seals.empty.body')}
+        </EmptyState>
+      )}
+      {data && data.seals.length > 0 && (
+        <>
+          <Section id="seals-active" title={t('seals.active')} seals={active} now={now} empty={t('seals.noneActive')} />
+          {burned.length > 0 && (
+            <Section id="seals-burned" title={t('seals.burned')} seals={burned} now={now} note={t('seals.burnedNote')} />
+          )}
         </>
       )}
     </div>
   )
 }
 
-function Section({ title, seals, now, note, empty }: { title: string; seals: Seal[]; now: number; note?: string; empty?: string }) {
+/** Active seals lie on a sheet of paper. Burned ones are only a record, so they sit on the bare desk. */
+function Section({
+  id,
+  title,
+  seals,
+  now,
+  note,
+  empty,
+}: {
+  id: string
+  title: string
+  seals: Seal[]
+  now: number
+  note?: string
+  empty?: string
+}) {
+  const burned = Boolean(note)
   return (
-    <section className="grid gap-2">
-      <SectionTitle count={seals.length}>{title}</SectionTitle>
+    <section aria-labelledby={id} className="grid gap-3">
+      <SectionHeading id={id} count={seals.length}>
+        {title}
+      </SectionHeading>
       {note && <p className="text-sm text-muted">{note}</p>}
       {seals.length > 0 ? (
-        <ul>
+        <ul className={burned ? 'divide-y divide-line' : `${SHEET} divide-y divide-line`}>
           {seals.map((seal) => (
             <SealRow key={seal.id} seal={seal} now={now} />
           ))}
@@ -65,30 +92,6 @@ function Section({ title, seals, now, note, empty }: { title: string; seals: Sea
       ) : (
         <p className="py-3 text-muted">{empty}</p>
       )}
-    </section>
-  )
-}
-
-function SectionTitle({ count, children }: { count: number; children: ReactNode }) {
-  return (
-    <h2 className="flex items-baseline gap-2 border-b-2 border-ink pb-2 text-lg">
-      {children} <span className="font-sans text-base text-muted tabular-nums">{count}</span>
-    </h2>
-  )
-}
-
-function EmptyState() {
-  const { t } = useI18n()
-  return (
-    <section className="grid justify-items-start gap-5 rounded-base bg-paper p-6 shadow-sheet sm:grid-cols-[auto_1fr] sm:gap-x-10 sm:p-10">
-      <SealMark className="size-20 sm:row-span-2 sm:size-32" />
-      <div className="grid gap-2 self-end">
-        <h2 className="text-lg">{t('seals.empty.title')}</h2>
-        <p className="max-w-[50ch] text-muted">{t('seals.empty.body')}</p>
-      </div>
-      <ButtonLink look="wax" to="/new">
-        {t('seals.empty.action')}
-      </ButtonLink>
     </section>
   )
 }

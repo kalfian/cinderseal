@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # The web build and Go cross-compilation run natively on the build machine.
 FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS web
 WORKDIR /src/web
@@ -25,7 +23,7 @@ FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c
 COPY --from=build /out/cinderseal /cinderseal
 COPY --from=build --chown=65532:65532 /out/data /data
 COPY LICENSE /LICENSE
-ENV CINDERSEAL_DATA_DIR=/data
+ENV CINDERSEAL_DATA_DIR=/data CINDERSEAL_ADDR=:8080
 USER 65532:65532
 VOLUME ["/data"]
 EXPOSE 8080

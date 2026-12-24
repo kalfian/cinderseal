@@ -77,7 +77,7 @@ func TestSaveNeverReplaces(t *testing.T) {
 	check(t, os.WriteFile(in("a.txt"), []byte("old"), 0o644))
 	check(t, os.Symlink("../outside", in("a-2.txt")))
 	check(t, os.Symlink("../planted", in("link")))
-	for _, tc := range [][2]string{{"a.txt", "a-3.txt"}, {"a.txt", "a-4.txt"}, {"link", "link-2"}, {"../outside", "_._outside"}, {".envrc", "_envrc"}} {
+	for _, tc := range [][2]string{{"a.txt", "a-3.txt"}, {"a.txt", "a-4.txt"}, {"link", "link-2"}, {"../outside", "outside"}, {".envrc", "envrc"}} {
 		name, err := d.save(tc[0], []byte("new"))
 		if err != nil || name != tc[1] {
 			t.Errorf("%s is saved as %q, %v", tc[0], name, err)
@@ -106,15 +106,16 @@ func TestSaveNeverReplaces(t *testing.T) {
 
 func TestDiskName(t *testing.T) {
 	for in, want := range map[string]string{
-		"r\u00e9sum\u00e9.pdf": "r\u00e9sum\u00e9.pdf", "..": "file", ".": "file", "": "file", "a/b\\c": "a_b_c", "a:b?.txt": "a_b_.txt",
-		"a\u200b\n.txt": "a.txt", ".git": "_git", "a.txt. ": "a.txt",
+		"r\u00e9sum\u00e9.pdf": "r\u00e9sum\u00e9.pdf", "..": "file", ".": "file", "": "file", "a/b\\c": "a_b_c", "a:b?.txt": "a_b_.txt", "--public": "public",
+		"$(touch x)';`id`&.txt": "touch_x____id__.txt",
+		"a\u200b\n.txt":         "a__.txt", ".git": "git", "a.txt. ": "a.txt",
 	} {
 		if got := diskName(in); got != want {
 			t.Errorf("%q becomes %q, want %q", in, got, want)
 		}
 	}
 	for _, in := range []string{strings.Repeat("\u5c65", 251) + ".pdf", strings.Repeat("x", 255), "x." + strings.Repeat("\u5c65", 253)} {
-		if got := diskName(in); len(got) > 200 || !utf8.ValidString(got) || strings.HasSuffix(in, ".pdf") != strings.HasSuffix(got, ".pdf") {
+		if got := diskName(in); len(got) > 80 || !utf8.ValidString(got) || strings.HasSuffix(in, ".pdf") != strings.HasSuffix(got, ".pdf") {
 			t.Errorf("%q becomes %q", in, got)
 		}
 	}

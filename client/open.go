@@ -105,7 +105,7 @@ func (c *Client) Inspect(ctx context.Context, sealLink string) (*Info, error) {
 	if err := c.call(ctx, http.MethodPost, l.path("info"), map[string]string{"linkProof": encode(linkProof(l.key))}, &out); err != nil {
 		return nil, err
 	}
-	out.link, out.salt = l, out.Salt
+	out.link, out.salt, out.Access = l, out.Salt, known(out.Access)
 	return &out.Info, nil
 }
 

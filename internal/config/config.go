@@ -29,7 +29,7 @@ func Load(getenv func(string) string) (Config, error) {
 		return def
 	}
 	c := Config{
-		Addr:    get("CINDERSEAL_ADDR", ":8080"),
+		Addr:    get("CINDERSEAL_ADDR", "127.0.0.1:8080"),
 		DataDir: get("CINDERSEAL_DATA_DIR", "./data"),
 	}
 	var errs []error
@@ -40,7 +40,18 @@ func Load(getenv func(string) string) (Config, error) {
 	if c.BaseURL, err = parseBaseURL(get("CINDERSEAL_BASE_URL", "http://localhost:8080")); err != nil {
 		errs = append(errs, fmt.Errorf("CINDERSEAL_BASE_URL %w", err))
 	}
-	for part := range strings.SplitSeq(get("CINDERSEAL_TRUSTED_PROXIES", ""), ",") {
+	proxies := get("CINDERSEAL_TRUSTED_PROXIES", "")
+	if c.HTTPS() && proxies == "" {
+		// Only a proxy can add the HTTPS. Without its address all visitors look
+		// like one, and anyone could use up the rate limits of everybody.
+		errs = append(errs, errors.New("CINDERSEAL_TRUSTED_PROXIES must name the addresses your HTTPS proxy connects from, "+
+			"such as 172.16.0.0/12 for Docker networks, or be \"none\" to let all visitors share one rate limit"))
+	}
+	none := proxies == "none"
+	if none {
+		proxies = ""
+	}
+	for part := range strings.SplitSeq(proxies, ",") {
 		part = strings.TrimSpace(part)
 		if part == "" {
 			continue
@@ -50,7 +61,14 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("CINDERSEAL_TRUSTED_PROXIES must list CIDRs such as 10.0.0.0/8: %w", err))
 			continue
 		}
+		if p.Bits() == 0 {
+			errs = append(errs, errors.New("CINDERSEAL_TRUSTED_PROXIES must not cover all addresses: every visitor could then pretend to be another"))
+			continue
+		}
 		c.TrustedProxies = append(c.TrustedProxies, p.Masked())
+	}
+	if c.HTTPS() && !none && proxies != "" && len(c.TrustedProxies) == 0 && len(errs) == 0 {
+		errs = append(errs, errors.New("CINDERSEAL_TRUSTED_PROXIES names no address"))
 	}
 	return c, errors.Join(errs...)
 }

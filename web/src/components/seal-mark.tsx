@@ -24,11 +24,27 @@ export function SealMark({ className }: { className?: string }) {
   )
 }
 
-/** The seal snapping in two. Purely decorative: it plays once on mount and is not rendered under reduced motion. */
-export function BreakingSeal({ className }: { className?: string }) {
+/**
+ * The seal at the moment it is pressed: it comes down, and the wax spreads once. Without motion it is simply
+ * there. Decorative.
+ */
+export function StampedSeal({ className = '' }: { className?: string }) {
+  return (
+    <span aria-hidden="true" className={`relative grid shrink-0 place-items-center ${className}`}>
+      <span className="stamp-ring absolute inset-0 rounded-full border-2 border-wax" />
+      <SealMark className="size-full motion-safe:animate-stamp" />
+    </span>
+  )
+}
+
+/**
+ * The seal in two halves. It snaps apart once on mount and stays that way; under reduced motion it is shown
+ * already broken. Decorative.
+ */
+export function BrokenSeal({ className }: { className?: string }) {
   const id = useId()
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className={`breaking-seal overflow-visible ${className ?? ''}`}>
+    <svg viewBox="0 0 64 64" aria-hidden="true" className={`overflow-visible ${className ?? ''}`}>
       <clipPath id={`${id}-l`}>
         <path d="M0 0H34L29 13L36 23L28 34L35 44L30 53L33 64H0Z" />
       </clipPath>
@@ -45,6 +61,16 @@ export function BreakingSeal({ className }: { className?: string }) {
           <Stamp />
         </g>
       </g>
+    </svg>
+  )
+}
+
+/** Where a seal was: a ring of ash. For seals that have burned or cannot be found. Decorative. */
+export function AshMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" className={className}>
+      <path className="fill-flap stroke-edge" strokeWidth="1.5" strokeDasharray="2 4" strokeLinecap="round" d={WAX} />
+      <path className="fill-none stroke-edge" strokeWidth="1.5" strokeLinejoin="round" d={FLAME} />
     </svg>
   )
 }

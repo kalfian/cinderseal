@@ -205,6 +205,8 @@ export function createMockApi({ empty }: { empty: boolean }) {
           setupRequired: users.length === 0,
           registrationOpen: settings.registrationOpen,
           version: 'mock',
+          // A local address, so links use the address the page is open on.
+          baseUrl: 'http://localhost',
           user: user ? publicUser(user) : null,
           limits: {
             maxSealBytes: settings.maxSealBytes,

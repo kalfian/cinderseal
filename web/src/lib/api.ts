@@ -187,7 +187,7 @@ export const api = {
   burnSeal: (sealId: string) => call<{ seal: Seal }>('POST', `/api/seals/${id(sealId)}/burn`),
 
   tokens: () => call<{ tokens: ApiToken[] }>('GET', '/api/tokens'),
-  createToken: (body: { name: string; scopes: TokenScope[]; expiresInDays: number | null }) =>
+  createToken: (body: { name: string; scopes: TokenScope[]; expiresInDays: number | null; currentPassword: string }) =>
     call<{ token: ApiToken; secret: string }>('POST', '/api/tokens', body),
   revokeToken: (tokenId: string) => call<void>('DELETE', `/api/tokens/${id(tokenId)}`),
 
