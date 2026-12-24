@@ -21,6 +21,9 @@ CinderSeal has not had an independent security audit.
 - **Compromised devices or browser extensions** on either side.
 - **Copies outside CinderSeal.** Disk or VM snapshots can keep ciphertext of burned seals. SSDs may keep deleted blocks.
 
+- **A leaked link combined with a stolen database or a malicious server.** Password guessing then happens offline, slowed only by Argon2id, and the 10-attempt lock does not apply. Generated passwords (about 118 bits) resist this; short manual ones may not.
+- **Changed policy on a malicious server.** Expiry, view limits and access mode are enforced by the server, not by cryptography.
+
 ## What the server knows
 
 Creator, label (not encrypted), access mode, creation and expiry time, approximate total size, view count and burn reason. Reverse proxies may log IP addresses and seal IDs.

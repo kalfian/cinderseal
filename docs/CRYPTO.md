@@ -11,6 +11,8 @@ All encryption and decryption happens in the browser. Every value below is norma
 | `password` | Seal password, Unicode NFC, UTF-8. Minimum 8 characters |
 | `iv` | 12 random bytes, fresh for each encryption |
 
+Salts, proofs, tokens, hashes and the link key are transported as canonical, unpadded base64url. Password length counts Unicode code points after NFC normalization.
+
 Link format: `<base URL>/s/<id>#<linkKey>`
 
 ## Key schedule
@@ -43,4 +45,12 @@ Zero padding rounds the plaintext up to a multiple of 1024 bytes.
 blob = iv || AES-256-GCM(encKey, iv, plaintext, aad = "cinderseal/v1" || salt)   // 16-byte tag appended
 ```
 
-Parsers must check every length against the actual data and reject anything inconsistent. The limit is 10 files, each name at most 255 characters. Text plus file bytes count toward the seal size limit; the server allows 65536 bytes of overhead on the blob.
+Decrypted data is untrusted: the creator controls every byte. Parsers must check every length against the actual data and reject unknown manifest fields, non-minimal or non-zero padding, and invalid UTF-8. The limits are 10 files, 255 UTF-16 code units per name and 65536 bytes for the manifest. File names are sanitized and the declared type is ignored on download. Text plus file bytes count toward the seal size limit; the server allows 65536 bytes of overhead on the blob.
+
+Clients must refuse any `cryptoVersion` other than 1.
+
+## Known properties
+
+- Only the version and salt are authenticated. Expiry, view limit and access mode are server policy, not cryptographic guarantees.
+- AES-GCM is not key-committing. A malicious creator could build a blob that opens differently under two passwords.
+- Padding hides the exact size of short texts, not of large files.
