@@ -1,3 +1,4 @@
+import { Bot } from 'lucide-react'
 import { useSession } from '../../app/session'
 import { TextLink } from '../../components/button'
 import { Notice } from '../../components/notice'
@@ -12,18 +13,21 @@ export function LoginPage() {
     <AuthPage title={t('login.title')}>
       {ended && <Notice>{t('login.ended')}</Notice>}
       <LoginForm />
-      <p className="text-muted">
-        {status.registrationOpen ? (
-          <>
-            {t('login.noAccount')} <TextLink to="/register">{t('login.register')}</TextLink>
-          </>
-        ) : (
-          t('login.closed')
-        )}
-      </p>
-      <TextLink to="/integrations" className="justify-self-start text-sm text-muted">
-        {t('mcp.title')}
-      </TextLink>
+      <div className="grid justify-items-start border-t border-line pt-4">
+        <p className="text-muted">
+          {status.registrationOpen ? (
+            <>
+              {t('login.noAccount')} <TextLink to="/register">{t('login.register')}</TextLink>
+            </>
+          ) : (
+            t('login.closed')
+          )}
+        </p>
+        <TextLink to="/integrations" className="text-sm text-muted">
+          <Bot aria-hidden className="size-4" />
+          {t('mcp.title')}
+        </TextLink>
+      </div>
     </AuthPage>
   )
 }

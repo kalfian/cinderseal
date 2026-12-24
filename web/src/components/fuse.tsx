@@ -8,12 +8,12 @@ export function Fuse({ createdAt, expiresAt, now, burned }: { createdAt: string;
   const tip = `${burned ? 0 : Math.min(98, Math.max(2, share * 100)).toFixed(1)}%`
   return (
     <svg aria-hidden="true" className="block h-3 w-full overflow-visible">
-      <line x1={tip} x2="100%" y1="6" y2="6" className="stroke-edge" strokeWidth="1.5" strokeDasharray="1 5" />
+      <line x1={tip} x2="100%" y1="6" y2="6" className="stroke-edge" strokeWidth="2" strokeDasharray="0.1 5" strokeLinecap="round" />
       {!burned && (
         <>
-          <line x1="0" x2={tip} y1="6" y2="6" className="stroke-ink" strokeWidth="2.5" />
+          <line x1="0" x2={tip} y1="6" y2="6" className="stroke-ink" strokeWidth="3" strokeLinecap="round" />
           <circle cx={tip} cy="6" r="6" className="fill-ember/30" />
-          <circle cx={tip} cy="6" r="3.25" className="fill-ember" />
+          <circle cx={tip} cy="6" r="3.5" className="fill-ember" />
         </>
       )}
     </svg>

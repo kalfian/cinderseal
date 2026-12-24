@@ -3,13 +3,15 @@ import { Navigate, useLocation } from 'react-router'
 import { Button, ButtonLink } from '../components/button'
 import { PageHeading } from '../components/heading'
 import { LoadState } from '../components/notice'
+import { AshMark } from '../components/seal-mark'
 import { useI18n } from '../i18n'
 import { useSession } from './session'
 
 export function NotFoundPage() {
   const { t } = useI18n()
   return (
-    <div className="grid justify-items-start gap-6">
+    <div className="grid justify-items-start gap-6 sm:pt-6">
+      <AshMark className="size-16" />
       <PageHeading title={t('notFound.title')}>{t('notFound.body')}</PageHeading>
       <ButtonLink to="/">{t('notFound.back')}</ButtonLink>
     </div>
@@ -20,8 +22,9 @@ export function CrashPage() {
   const { t } = useI18n()
   return (
     <main className="mx-auto grid max-w-xl justify-items-start gap-6 px-4 py-16">
+      <AshMark className="size-16" />
       <PageHeading title={t('app.crash.title')}>{t('app.crash.body')}</PageHeading>
-      <Button onClick={() => window.location.reload()}>{t('app.crash.reload')}</Button>
+      <Button look="wax" onClick={() => window.location.reload()}>{t('app.crash.reload')}</Button>
     </main>
   )
 }

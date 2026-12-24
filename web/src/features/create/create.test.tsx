@@ -126,6 +126,19 @@ describe('create form', () => {
     expect(await screen.findByText('dashboard')).toBeVisible()
   })
 
+  it('says beside the button what sealing will do, and only while the rules are valid', async () => {
+    const { actor } = open()
+    expect(screen.getByText(/^Burns after 1 day\.$/)).toBeVisible()
+    expect(screen.getByText('Login required.')).toBeInTheDocument()
+    await actor.click(screen.getByRole('radio', { name: '1 view' }))
+    await actor.click(screen.getByRole('radio', { name: /Anyone with the link and password/ }))
+    expect(screen.getByText(/^Burns after 1 day or 1 view, whichever comes first\.$/)).toBeVisible()
+    expect(screen.getByText('Anyone with link and password.')).toBeInTheDocument()
+    await actor.click(screen.getAllByRole('radio', { name: 'Custom' })[1]!)
+    await actor.clear(screen.getByLabelText('Number of views'))
+    expect(screen.queryByText(/^Burns after/)).not.toBeInTheDocument()
+  })
+
   it('explains itself without a secure context', () => {
     Object.assign(window, { isSecureContext: false })
     try {

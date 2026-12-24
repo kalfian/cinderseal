@@ -1,10 +1,10 @@
-import { Eye, EyeOff } from 'lucide-react'
+import { CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 
 export const CONTROL =
-  'w-full min-h-11 rounded-base border border-edge bg-field px-3 py-2 text-ink enabled:hover:border-ink ' +
-  'aria-invalid:border-wax-text aria-invalid:shadow-[inset_0_0_0_1px_var(--wax-text)] disabled:opacity-55'
+  'w-full min-h-11 rounded-base border border-edge bg-field px-3 py-2 text-ink transition-colors duration-100 enabled:hover:border-ink ' +
+  '[&[readonly]]:bg-flap aria-invalid:border-wax-text aria-invalid:shadow-[inset_0_0_0_1px_var(--wax-text)] disabled:opacity-55'
 
 interface FieldProps {
   label: ReactNode
@@ -15,8 +15,9 @@ interface FieldProps {
 export function FieldError({ id, children }: { id?: string; children?: string }) {
   if (!children) return null
   return (
-    <p id={id} className="text-sm font-semibold text-wax-text">
-      {children}
+    <p id={id} className="flex gap-1.5 text-sm font-semibold text-wax-text">
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
     </p>
   )
 }

@@ -258,6 +258,7 @@ export const id: Messages = {
   'open.copyText': 'Salin teks',
   'open.files.one': '{count} file',
   'open.files.other': '{count} file',
+  'open.save': 'Unduh',
   'open.download': 'Unduh {name}',
   'open.filesHint': 'File tidak ditampilkan di sini. Buka hanya file dari orang yang Anda percaya.',
 

@@ -37,7 +37,7 @@ export function CopyButton({
         {result === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
         {label}
       </Button>
-      <span role="status" className={result === 'failed' ? 'basis-full text-sm text-wax-text' : 'sr-only'}>
+      <span role="status" className={result === 'failed' ? 'basis-full text-sm font-semibold text-wax-text' : 'sr-only'}>
         {result === 'copied' && t('action.copied')}
         {result === 'failed' && t('action.copyFailed')}
       </span>

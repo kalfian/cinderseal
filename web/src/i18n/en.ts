@@ -251,6 +251,7 @@ export const en = {
   'open.copyText': 'Copy text',
   'open.files.one': '{count} file',
   'open.files.other': '{count} files',
+  'open.save': 'Download',
   'open.download': 'Download {name}',
   'open.filesHint': 'Files are not previewed. Only open files from people you trust.',
 

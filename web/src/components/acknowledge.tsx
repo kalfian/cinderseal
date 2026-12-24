@@ -26,9 +26,13 @@ export function Acknowledge({
   const missing = Boolean(errors) && !saved
   return (
     <>
-      <Form errors={errors} onSubmit={() => (saved ? onDone() : setErrors({}))} className="border-t border-line pt-6">
-        <div>
-          <label className="flex min-h-11 items-center gap-3">
+      <Form
+        errors={errors}
+        onSubmit={() => (saved ? onDone() : setErrors({}))}
+        className="border-t border-line pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-x-8"
+      >
+        <div className="grid gap-1">
+          <label className="flex min-h-11 items-center gap-3 font-semibold">
             <input
               type="checkbox"
               checked={saved}
@@ -41,7 +45,7 @@ export function Acknowledge({
           </label>
           <FieldError id={`${id}-error`}>{missing ? reminder : undefined}</FieldError>
         </div>
-        <Button type="submit" className="sm:justify-self-start sm:px-8">
+        <Button type="submit" look="wax" className="sm:min-w-32">
           {t('action.done')}
         </Button>
       </Form>

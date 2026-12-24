@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router'
 import { Acknowledge } from '../../components/acknowledge'
 import { CopyButton } from '../../components/copy'
 import { PageHeading } from '../../components/heading'
+import { Notice } from '../../components/notice'
+import { StampedSeal } from '../../components/seal-mark'
+import { SHEET } from '../../components/sheet'
 import { useI18n } from '../../i18n'
 
 export interface SealedResult {
@@ -19,25 +22,37 @@ export function Result({ link, password, expiresInSeconds, maxViews }: SealedRes
   const time = duration(expiresInSeconds)
 
   return (
-    <div className="grid max-w-2xl gap-8">
-      <PageHeading title={t('result.title')}>
-        <p>
-          {maxViews === null
-            ? t('result.burns', { time })
-            : plural('result.burnsViews', maxViews, { time })}
-        </p>
-      </PageHeading>
-      <div className="rounded-base bg-wash px-4 py-3">
-        <p className="font-semibold">{t('result.once')}</p>
-        <p>{t('result.onceBody')}</p>
+    <div className="mx-auto grid max-w-3xl gap-7">
+      <div className="flex items-center gap-4 sm:gap-6">
+        <StampedSeal className="size-16 sm:size-24" />
+        <PageHeading title={t('result.title')} className="min-w-0">
+          <p>
+            {maxViews === null
+              ? t('result.burns', { time })
+              : plural('result.burnsViews', maxViews, { time })}
+          </p>
+        </PageHeading>
       </div>
-      <Secret title={t('result.link')} hint={t('result.linkHint')} value={link} copyLabel={t('result.copyLink')} />
-      <Secret
-        title={t('result.password')}
-        hint={t('result.passwordHint')}
-        value={password}
-        copyLabel={t('result.copyPassword')}
-      />
+      <Notice tone="ember" title={t('result.once')}>
+        <p>{t('result.onceBody')}</p>
+      </Notice>
+      {/* Two halves that travel apart: each has its own sheet and its own copy button. */}
+      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+        <Secret
+          step={1}
+          title={t('result.link')}
+          hint={t('result.linkHint')}
+          value={link}
+          copyLabel={t('result.copyLink')}
+        />
+        <Secret
+          step={2}
+          title={t('result.password')}
+          hint={t('result.passwordHint')}
+          value={password}
+          copyLabel={t('result.copyPassword')}
+        />
+      </div>
       <Acknowledge
         label={t('result.ack')}
         reminder={t('result.ackFirst')}
@@ -49,19 +64,42 @@ export function Result({ link, password, expiresInSeconds, maxViews }: SealedRes
   )
 }
 
-function Secret({ title, hint, value, copyLabel }: { title: string; hint: string; value: string; copyLabel: string }) {
+function Secret({
+  step,
+  title,
+  hint,
+  value,
+  copyLabel,
+}: {
+  step: number
+  title: string
+  hint: string
+  value: string
+  copyLabel: string
+}) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="grid gap-3">
-      <div>
+    <section
+      aria-labelledby={id}
+      className={`grid grid-rows-[auto_1fr_auto] gap-4 p-5 motion-safe:animate-rise sm:p-6 ${SHEET} ${step === 2 ? 'motion-safe:[animation-delay:90ms]' : ''}`}
+    >
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+        <span
+          aria-hidden="true"
+          className="row-span-2 mt-0.5 grid size-8 place-items-center rounded-full bg-ink text-sm font-bold text-paper tabular-nums"
+        >
+          {step}
+        </span>
         <h2 id={id} className="text-lg">
           {title}
         </h2>
-        <p className="text-muted">{hint}</p>
+        <p className="text-sm text-muted">{hint}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-base bg-paper p-3 shadow-sheet sm:pl-4">
-        <code className="min-w-0 flex-1 basis-60 font-mono break-all select-all">{value}</code>
-        <CopyButton text={value} label={copyLabel} look="wax" className="max-sm:w-full" />
+      <code className="block self-start rounded-base bg-field px-3.5 py-3 font-mono text-sm break-all shadow-[inset_0_0_0_1px_var(--line)] select-all">
+        {value}
+      </code>
+      <div className="flex flex-wrap gap-2">
+        <CopyButton text={value} label={copyLabel} look="wax" className="w-full" />
       </div>
     </section>
   )

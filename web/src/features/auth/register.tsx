@@ -16,7 +16,7 @@ export function RegisterPage() {
           create={({ username, password }) => api.register({ username, password })}
         />
       )}
-      <p className="text-muted">
+      <p className="border-t border-line pt-4 text-muted">
         {t('register.haveAccount')} <TextLink to="/login">{t('login.submit')}</TextLink>
       </p>
     </AuthPage>
