@@ -1,11 +1,13 @@
 package mcpserver
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -103,5 +105,91 @@ func TestRemoteRefusesStrangers(t *testing.T) {
 	}
 	if status, body := post("Bearer " + srv.Token("seals:read")); status != http.StatusOK || !strings.Contains(body, "list_seals") {
 		t.Errorf("valid token: %d %s", status, body)
+	}
+}
+
+func TestRemoteBoundsWork(t *testing.T) {
+	var mode atomic.Value
+	mode.Store("")
+	arrived, release := make(chan struct{}, 2*maxRemoteCalls), make(chan struct{})
+	srv := servertest.Start(t, func(api http.Handler) http.Handler {
+		watched := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/seals" {
+				switch mode.Load() {
+				case "panic":
+					panic("broken")
+				case "wait":
+					arrived <- struct{}{}
+					<-release
+				}
+			}
+			api.ServeHTTP(w, r)
+		})
+		mux := http.NewServeMux()
+		mux.Handle("/", api)
+		mux.Handle("/mcp", Remote(watched, "http://localhost", "test", slog.New(slog.DiscardHandler)))
+		return mux
+	})
+	token := srv.Token("seals:read")
+	post := func(body string) (int, string) {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+"/mcp", strings.NewReader(body))
+		if err != nil {
+			return 0, err.Error()
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		req.Header.Set("Authorization", "Bearer "+token)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return 0, err.Error()
+		}
+		defer res.Body.Close()
+		out, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(out)
+	}
+	const list = `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_seals","arguments":{}}}`
+
+	if status, body := post(" \n[" + list + "," + list + "]"); status != http.StatusBadRequest || !strings.Contains(body, "batches") {
+		t.Errorf("batch: %d %s", status, body)
+	}
+	if status, _ := post(`{"x":"` + strings.Repeat("a", maxRemoteBody) + `"}`); status != http.StatusRequestEntityTooLarge {
+		t.Errorf("large body: %d", status)
+	}
+
+	mode.Store("panic")
+	if _, body := post(list); !strings.Contains(body, "internal error") || strings.Contains(body, "broken") {
+		t.Errorf("panic: %s", body)
+	}
+
+	mode.Store("wait")
+	results := make(chan int, maxRemoteCalls)
+	for range maxRemoteCalls {
+		go func() { status, _ := post(list); results <- status }()
+	}
+	for range maxRemoteCalls {
+		<-arrived
+	}
+	if status, _ := post(list); status != http.StatusTooManyRequests {
+		t.Errorf("one call too many: %d", status)
+	}
+	close(release)
+	for range maxRemoteCalls {
+		if status := <-results; status != http.StatusOK {
+			t.Errorf("waiting call: %d", status)
+		}
+	}
+	if status, body := post(list); status != http.StatusOK || !strings.Contains(body, "result") {
+		t.Errorf("afterwards: %d %s", status, body)
+	}
+}
+
+func TestGuardRefusesStreams(t *testing.T) {
+	next := func(context.Context, string, mcp.Request) (mcp.Result, error) { return nil, nil }
+	h := guard(slog.New(slog.DiscardHandler))(next)
+	if _, err := h(t.Context(), "subscriptions/listen", nil); err == nil {
+		t.Error("a stream was accepted")
+	}
+	if _, err := h(t.Context(), "tools/list", nil); err != nil {
+		t.Error(err)
 	}
 }

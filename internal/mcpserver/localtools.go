@@ -241,9 +241,7 @@ func (t *localTools) open(ctx context.Context, _ *mcp.CallToolRequest, in openIn
 			return fail[openOut](fmt.Errorf("%w. %s", explain(err), o.again()))
 		}
 		if err != nil {
-			if e, ok := errors.AsType[*client.Error](err); !ok || e.Code != "rate_limited" { // which says nothing about the view
-				delete(t.pending, key)
-			}
+			delete(t.pending, key) // the refusal shows that no view was used
 			return fail[openOut](err)
 		}
 		o.unlocked, t.pending[key] = unlocked, o

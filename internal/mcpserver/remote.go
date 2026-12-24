@@ -7,10 +7,13 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kalfian/cinderseal/client"
@@ -20,7 +23,10 @@ const remoteInstructions = `This CinderSeal endpoint manages the user's existing
 It cannot create or open seals, because CinderSeal is end-to-end encrypted and the server must never see contents, links or passwords.
 For that, the user can run the local MCP server with "cinderseal mcp". Never send secrets, links or seal passwords here.`
 
-const maxRemoteBody = 64 << 10
+const (
+	maxRemoteBody  = 64 << 10
+	maxRemoteCalls = 8 // at once for each user
+)
 
 type managerKey struct{}
 
@@ -33,6 +39,7 @@ func Remote(api http.Handler, baseURL, version string, log *slog.Logger) http.Ha
 		s := mcp.NewServer(&mcp.Implementation{Name: "cinderseal", Title: "CinderSeal", Version: version},
 			&mcp.ServerOptions{Instructions: remoteInstructions, Logger: log, Capabilities: &mcp.ServerCapabilities{}})
 		manager := r.Context().Value(managerKey{}).(SealManager)
+		s.AddReceivingMiddleware(guard(log))
 		AddSealTools(s, func(context.Context, *mcp.CallToolRequest) (SealManager, error) { return manager, nil })
 		return s
 	}
@@ -42,18 +49,89 @@ func Remote(api http.Handler, baseURL, version string, log *slog.Logger) http.Ha
 		// rebinding gains nothing here, because a token is always required.
 		DisableLocalhostProtection: true,
 	})
+	calls := callLimit{running: map[string]int{}}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxRemoteBody)
 		c, err := remoteClient(api, baseURL, r)
+		var status client.Status
 		if err == nil {
-			_, err = c.Status(r.Context())
+			status, err = c.Status(r.Context())
+		}
+		if err == nil && status.User == nil {
+			err = errNoToken
 		}
 		if err != nil {
 			refuse(w, err)
 			return
 		}
+		if !calls.enter(status.User.ID) {
+			w.Header().Set("Retry-After", "10")
+			http.Error(w, "too many requests at once", http.StatusTooManyRequests)
+			return
+		}
+		defer calls.leave(status.User.ID)
+
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRemoteBody))
+		if err != nil {
+			code := http.StatusBadRequest
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+				code = http.StatusRequestEntityTooLarge
+			}
+			http.Error(w, "cannot read the request", code)
+			return
+		}
+		// The SDK runs all calls of a batch at once and keeps every answer in
+		// memory. Current protocol versions have no batches.
+		if bytes.HasPrefix(bytes.TrimLeft(body, " \t\r\n"), []byte("[")) {
+			http.Error(w, "batches are not supported", http.StatusBadRequest)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		handler.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), managerKey{}, SealManager(c))))
 	})
+}
+
+// guard refuses streams that would stay open without ever carrying anything,
+// and keeps a panic from ending the process: the SDK runs calls in goroutines
+// of its own, where net/http does not recover.
+func guard(log *slog.Logger) mcp.Middleware {
+	return func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, req mcp.Request) (res mcp.Result, err error) {
+			if method == "subscriptions/listen" {
+				return nil, &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: "this server sends no notifications"}
+			}
+			defer func() {
+				if p := recover(); p != nil {
+					log.Error("panic in an MCP call", "method", method, "panic", p, "stack", string(debug.Stack()))
+					res, err = nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "internal error"}
+				}
+			}()
+			return next(ctx, method, req)
+		}
+	}
+}
+
+// callLimit bounds how many requests of each user run at once.
+type callLimit struct {
+	mu      sync.Mutex
+	running map[string]int
+}
+
+func (l *callLimit) enter(user string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.running[user] >= maxRemoteCalls {
+		return false
+	}
+	l.running[user]++
+	return true
+}
+
+func (l *callLimit) leave(user string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.running[user]--; l.running[user] == 0 {
+		delete(l.running, user)
+	}
 }
 
 var errNoToken = errors.New("send an API token as \"Authorization: Bearer cs_...\"")

@@ -367,10 +367,11 @@ func TestUnlockRetries(t *testing.T) {
 		tries int
 		ok    bool
 	}{
-		"dropped":      {answers{hangUp, answer(502)}, 3, true},
-		"gives up":     {answers{hangUp, hangUp, hangUp}, 3, false},
-		"then limited": {answers{hangUp, answer(429)}, 2, false},
-		"redirect":     {answers{answer(502), answer(302)}, 2, false},
+		"dropped":       {answers{hangUp, answer(502)}, 3, true},
+		"gives up":      {answers{hangUp, hangUp, hangUp}, 3, false},
+		"then limited":  {answers{hangUp, answer(429)}, 2, false},
+		"redirect":      {answers{answer(502), answer(302)}, 2, false},
+		"then no login": {answers{hangUp, answer(401)}, 2, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			l := &loseUnlock{lose: tc.lose}
@@ -409,6 +410,28 @@ func TestUnlockRetries(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("still no login on the next call", func(t *testing.T) {
+		l := &loseUnlock{lose: answers{hangUp, answer(401), answer(401)}}
+		srv := servertest.Start(t, l.wrap)
+		c := newClient(t, srv.URL, WithToken(srv.Token("seals:write", "seals:open")))
+		made, err := c.Create(t.Context(), Content{Text: "x"}, CreateOptions{MaxViews: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		info, err := c.Inspect(t.Context(), made.Link)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			if _, err := c.Unlock(t.Context(), info, made.Password); !errors.Is(err, ErrUnlockUncertain) {
+				t.Error(err)
+			}
+		}
+		if _, err := c.Unlock(t.Context(), info, made.Password); err != nil {
+			t.Error(err)
+		}
+	})
 
 	// A refusal is final, and a new Info means a new view.
 	l := &loseUnlock{}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -17,6 +18,8 @@ type link struct {
 	id     string
 	key    []byte
 	ticket string // chosen for one view, so that Unlock can repeat a request
+	// uncertain is set once an answer was lost, so the ticket may have opened the seal.
+	uncertain atomic.Bool
 }
 
 func (c *Client) parseLink(raw string) (*link, error) {
@@ -118,6 +121,7 @@ const (
 // An Info stands for one view: Unlock repeats a request whose answer was lost,
 // and calling it again with the same Info uses no further view while the first
 // one is valid, usually for 15 minutes. Inspect again to use another view.
+// After ErrUnlockUncertain, keep the Info until it is clear what happened.
 func (c *Client) Unlock(ctx context.Context, info *Info, password string) (*Unlocked, error) {
 	if err := info.Usable(); err != nil {
 		return nil, err
@@ -147,15 +151,16 @@ func (c *Client) requestUnlock(ctx context.Context, l *link, openToken []byte) (
 		if err == nil {
 			return out.TicketExpiresAt, nil
 		}
-		e, refused := errors.AsType[*Error](err)
-		refused = refused && e.Status < 500
-		limited := refused && e.Status == http.StatusTooManyRequests || errors.Is(err, ErrRedirect)
-		// These two say nothing about an earlier attempt. Any other refusal
-		// does: with a valid ticket the server would not have refused.
-		if refused && !limited || limited && attempt == 1 {
+		e, answered := errors.AsType[*Error](err)
+		refused := answered && e.Status < 500 || errors.Is(err, ErrRedirect)
+		// With a valid ticket the server would not have given these answers.
+		// Others, such as a missing login, say nothing about an earlier attempt.
+		final := answered && (e.Code == "wrong_password" || e.Code == "seal_locked" || e.Code == "seal_unavailable")
+		if final || refused && !l.uncertain.Load() {
 			return time.Time{}, err
 		}
-		if limited || attempt == unlockAttempts || !worthRetrying(err) || !sleep(ctx, delay) {
+		l.uncertain.Store(true)
+		if refused || attempt == unlockAttempts || !worthRetrying(err) || !sleep(ctx, delay) {
 			return time.Time{}, fmt.Errorf("%w: %w", ErrUnlockUncertain, err)
 		}
 		delay *= 2
