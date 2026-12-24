@@ -507,13 +507,6 @@ summary::-webkit-details-marker {
   box-shadow: inset 0 0 0 1px var(--line);
   text-align: left;
 }
-.letter b {
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--ember-wash);
-  color: var(--ember-text);
-  font-weight: 600;
-}
 .envelope p.after {
   margin-top: 12px;
 }
@@ -562,41 +555,169 @@ section > .lead,
   color: var(--muted);
 }
 
-/* Three ways: two lie bare on the desk, the third is on paper. */
-.ways {
-  margin-top: 40px;
+/* Without and with: two columns lie bare on the desk, the third is on paper. On a phone each row becomes a short list. */
+.compare,
+.compare thead,
+.compare tbody,
+.compare tr,
+.compare th,
+.compare td {
+  display: block;
+  text-align: left;
 }
-.way {
-  display: grid;
-  gap: 16px 32px;
-  padding: 24px 20px;
+.compare {
+  margin-top: 32px;
 }
-.way + .way:not(.sheet) {
+.compare thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.compare tbody tr {
+  padding-block: 24px;
   border-top: 1px solid var(--line);
 }
-.way dl {
-  display: grid;
-  gap: 16px 32px;
+.compare th {
+  font-weight: 650;
 }
-dt {
+.compare tbody th {
+  margin-bottom: 8px;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.012em;
+}
+.compare tbody td {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 12px;
+}
+.compare .col {
   color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.25rem;
+  padding-top: 2px;
 }
-.way dd {
-  margin-top: 2px;
+.compare tbody .with {
+  margin-top: 8px;
+  padding-block: 12px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--sheet);
 }
-.way.sheet dd {
-  font-weight: 600;
+.compare .with .col {
+  color: var(--ink);
+  font-weight: 650;
 }
-.way h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.way h3 svg {
+.compare thead svg {
   width: 40px;
   flex: none;
+}
+.bare,
+.letter b {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--ember-wash);
+  color: var(--ember-text);
+  font-weight: 600;
+}
+.aside {
+  max-width: 76ch;
+  margin-top: 24px;
+  color: var(--muted);
+}
+
+/* With an agent: a secret travels on ember, encrypted. The chat is a dashed line. Numbers follow the time. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 16px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.legend li::before {
+  content: '';
+  width: 40px;
+  border-top: 2px solid var(--ember);
+}
+.legend .chatline::before {
+  border-top: 2px dashed var(--edge);
+}
+.cases {
+  display: grid;
+  margin-top: 40px;
+}
+.case {
+  padding-block: 32px 40px;
+  border-top: 1px solid var(--line);
+}
+.case:last-child {
+  padding-bottom: 0;
+}
+.trail {
+  --gap: 28px;
+  display: grid;
+  gap: var(--gap);
+  margin-top: 24px;
+  counter-reset: stop;
+}
+.trail li {
+  position: relative;
+  padding-left: 40px;
+  counter-increment: stop;
+}
+.trail li::before {
+  content: counter(stop);
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--ember);
+  border-radius: 50%;
+  background: var(--ash);
+  font: 600 0.8125rem/1 var(--mono);
+}
+.trail li::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  bottom: calc(-1 * var(--gap));
+  border: 0 solid var(--ember);
+  border-left-width: 2px;
+}
+.trail .talk::after {
+  border-color: var(--edge);
+  border-left-style: dashed;
+}
+.trail li:last-child::after {
+  display: none;
+}
+.trail .who {
+  padding-top: 5px;
+}
+.trail p + p {
+  margin-top: 8px;
+}
+.quote {
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 /* Commands */
@@ -772,6 +893,10 @@ dt {
 }
 
 @media (max-width: 559px) {
+  .top ul {
+    column-gap: 12px;
+    font-size: 0.875rem;
+  }
   .code pre {
     flex-basis: 100%;
     padding-bottom: 0;
@@ -779,12 +904,152 @@ dt {
 }
 
 @media (min-width: 720px) {
-  .way {
-    grid-template-columns: 220px 1fr;
-    padding-inline: 32px;
+  .compare {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    border-spacing: 0;
   }
-  .way dl {
-    grid-template-columns: repeat(3, 1fr);
+  .compare thead {
+    display: table-header-group;
+    position: static;
+    clip-path: none;
+  }
+  .compare tbody {
+    display: table-row-group;
+  }
+  .compare tr {
+    display: table-row;
+  }
+  .compare th,
+  .compare td,
+  .compare tbody td {
+    display: table-cell;
+    padding: 16px 20px;
+    vertical-align: top;
+  }
+  .compare tbody th,
+  .compare thead td {
+    width: 19%;
+    padding-left: 0;
+  }
+  .compare tbody th {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    letter-spacing: 0;
+  }
+  .compare thead tr:first-child th {
+    padding-bottom: 0;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    vertical-align: bottom;
+  }
+  .compare thead tr:last-child th,
+  .compare thead tr:last-child .with {
+    padding-top: 4px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .compare thead span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .compare tbody th,
+  .compare tbody td {
+    border-top: 1px solid var(--line);
+  }
+  .compare .col {
+    display: none;
+  }
+  .compare .with,
+  .compare tbody .with {
+    padding-block: 16px;
+    border-inline: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--paper);
+    box-shadow: none;
+  }
+  .compare thead tr:first-child .with {
+    padding-bottom: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+  }
+  .compare tbody tr:last-child .with {
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 14px 14px;
+  }
+
+  /* Three places side by side: you, the agent's machine, CinderSeal. The route comes back under them. */
+  .trail {
+    --gap: 32px;
+    --lane: calc(100% + var(--gap));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .trail li {
+    padding: 36px 0 0;
+  }
+  .trail .at-server {
+    padding-left: 32px;
+  }
+  .at-you {
+    grid-column: 1;
+  }
+  .at-agent {
+    grid-column: 2;
+  }
+  .at-server {
+    grid-column: 3;
+  }
+  .trail li:nth-child(-n + 3),
+  .inbound li:nth-child(-n + 2) {
+    grid-row: 1;
+  }
+  .trail li:last-child,
+  .inbound li:nth-child(3) {
+    grid-row: 2;
+  }
+  .trail li::after {
+    left: 28px;
+    top: 13px;
+    bottom: auto;
+    width: calc(var(--lane) - 28px);
+    border-width: 2px 0 0;
+  }
+  .trail .talk::after {
+    border-top-style: dashed;
+  }
+  .trail .at-server::after {
+    left: 13px;
+    top: 28px;
+    bottom: 0;
+    width: 0;
+    border-width: 0 0 0 2px;
+  }
+  /* Back from CinderSeal: up the side of the third place, then along to whoever opens the seal. */
+  .trail:not(.inbound) li:last-child::after,
+  .inbound .at-agent::after {
+    display: block;
+    top: calc(-1 * var(--gap));
+    width: calc(var(--lane) - 13px);
+    height: calc(var(--gap) + 15px);
+    border: solid var(--ember);
+    border-width: 0 2px 2px 0;
+    border-bottom-right-radius: 14px;
+  }
+  .trail:not(.inbound) li:last-child::after {
+    width: calc(2 * var(--lane) - 13px);
+  }
+  .inbound li:first-child::after {
+    width: calc(2 * var(--lane) - 28px);
+  }
+  .trail:not(.inbound) li:last-child p {
+    width: max-content;
+    max-width: calc(2 * var(--lane) - 32px);
+  }
+  .inbound li:last-child::after {
+    display: block;
+    border-top: 2px dashed var(--edge);
   }
   .notice {
     grid-template-columns: 1fr 2fr;

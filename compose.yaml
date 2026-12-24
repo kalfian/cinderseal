@@ -1,6 +1,12 @@
+# CinderSeal behind your own reverse proxy, which must provide HTTPS. In .env:
+#
+#   CINDERSEAL_BASE_URL=https://seal.example.com
+#   CINDERSEAL_TRUSTED_PROXIES=172.16.0.0/12
+#
+# Without a reverse proxy, use compose.https.yaml instead.
 services:
   cinderseal:
-    image: ghcr.io/kalfian/cinderseal:latest
+    image: ghcr.io/kalfian/cinderseal:${CINDERSEAL_VERSION:-0.1}
     restart: unless-stopped
     stop_grace_period: 30s # lets running transfers finish
     environment:
@@ -16,6 +22,8 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 200
 
 volumes:
   data:
