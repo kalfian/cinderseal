@@ -31,9 +31,9 @@ func fail[T any](err error) (*mcp.CallToolResult, T, error) {
 }
 
 var advice = map[string]string{
-	"unauthorized":             "This needs an API token. Ask the user to set CINDERSEAL_TOKEN.",
+	"unauthorized":             "This needs an API token. Ask the user to run \"cinderseal login\" in a terminal, or to set CINDERSEAL_TOKEN.",
 	"login_required":           "This seal is only for signed-in users. It needs an API token with the seals:open scope.",
-	"invalid_token":            "The API token is wrong, expired or revoked. Ask the user for a new one.",
+	"invalid_token":            "The API token is wrong, expired or revoked. The user makes a new one and enters it with \"cinderseal login\" in a terminal, or wherever this connection has its token, and then restarts this MCP server. Never ask for the token in this conversation.",
 	"insufficient_scope":       "The API token lacks the scope for this: seals:read to list, seals:write to create, change and burn, seals:open to open login-only seals.",
 	"password_change_required": "The user must first choose a new password in the web app.",
 	"seal_unavailable":         "The seal does not exist, has expired, is burned, or the link is wrong. The server does not say which.",

@@ -18,16 +18,10 @@ They can be set up together. This server never accepts plaintext, links or seal 
    - `seals:read`: list and show own seals
    - `seals:write`: create, change and burn own seals
    - `seals:open`: open seals that require login. Leave it out unless it is needed
-3. **For B and C, the `cinderseal` program**, and for files, a directory it may use.
-4. **For B and C, a personal password**, so that no seal password appears in the chat. The user runs this once in a terminal on the computer where you run, and types a new password:
+3. **For B and C, the `cinderseal` program.**
+4. **For B and C, one command in a terminal**, `cinderseal login`, which the user runs. See B. It saves the token and the personal password of the user in two files that only that user can read. Never read these files, and never ask for either.
 
-   ```sh
-   cinderseal password
-   ```
-
-   The program finds it by itself from then on. Never read its file, and never ask for the password.
-
-Do not ask the user to paste the token into the chat. Give them the command below with the placeholder `cs_YOUR_TOKEN`, and let them fill it in and run it themselves.
+Do not ask the user to paste the token into the chat.
 
 ## A. MCP endpoint of this server
 
@@ -39,7 +33,7 @@ Do not ask the user to paste the token into the chat. Give them the command belo
 Claude Code:
 
 ```sh
-claude mcp add --transport http cinderseal {{.URL}}/mcp --header "Authorization: Bearer cs_YOUR_TOKEN"
+claude mcp add --transport http cinderseal-remote {{.URL}}/mcp --header "Authorization: Bearer cs_YOUR_TOKEN"
 ```
 
 ## B. Local MCP server
@@ -62,12 +56,21 @@ install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal
 cinderseal version
 ```
 
-An AI client that does not find the program needs its absolute path instead of `cinderseal`.
+If the shell does not find `cinderseal`, add `~/.local/bin` to the `PATH`. An AI client that does not find the program needs its absolute path instead of `cinderseal`.
 
-Claude Code:
+The user signs in once in a terminal, on the computer and as the user where you run:
 
 ```sh
-claude mcp add cinderseal-local -e CINDERSEAL_URL={{.URL}} -e CINDERSEAL_TOKEN=cs_YOUR_TOKEN -- cinderseal mcp
+cinderseal login {{.URL}}
+```
+
+It asks for the API token and a new personal password without showing them. Do not run it for them, and do not work around the terminal it needs: the token would pass through you. Then connect the agent. Its configuration holds no token:
+
+```sh
+claude mcp add --scope user cinderseal -- cinderseal mcp   # Claude Code
+agy mcp add cinderseal -- cinderseal mcp                   # Antigravity CLI
+hermes mcp add cinderseal -- cinderseal mcp                # Hermes Agent, then /reload mcp in an open chat
+codex mcp add cinderseal -- cinderseal mcp                 # Codex CLI
 ```
 
 Other clients:
@@ -75,23 +78,16 @@ Other clients:
 ```json
 {
   "mcpServers": {
-    "cinderseal-local": {
-      "command": "cinderseal",
-      "args": ["mcp"],
-      "env": {
-        "CINDERSEAL_URL": "{{.URL}}",
-        "CINDERSEAL_TOKEN": "cs_YOUR_TOKEN"
-      }
-    }
+    "cinderseal": { "command": "cinderseal", "args": ["mcp"] }
   }
 }
 ```
 
-To seal or save files, also set `CINDERSEAL_FILES_DIR` to an absolute path. Only files in that directory can be used. It should not be a project folder, because senders choose the names of the files saved there.
+Files are sealed from `~/received` and saved there. `CINDERSEAL_FILES_DIR` can name another directory. It should not be a project folder, because senders choose the names of the files saved there.
 
 ## C. In a shell
 
-Best for a secret that is on the machine where you run, such as a value in a configuration file. It goes straight into the encryption, and only a link is printed. Set `CINDERSEAL_URL={{.URL}}` and `CINDERSEAL_TOKEN` in the environment first.
+Best for a secret that is on the machine where you run, such as a value in a configuration file. It goes straight into the encryption, and only a link is printed. It uses the account of `cinderseal login`, or `CINDERSEAL_URL` and `CINDERSEAL_TOKEN` from the environment.
 
 ```sh
 # Hand over an existing value. Do not print it first
@@ -121,7 +117,7 @@ Check the connection with `list_seals`. In Claude Code, `/mcp` shows the state o
 - **Never write a real secret into the conversation, and do not read one to pass it on.** Everything in the conversation reaches your provider. Seal it from its source: in a shell as shown in C, or with `textFile`, `files` or `generateSecret` in `create_seal`. No tool accepts or returns content.
 - Always use the default of one view for secrets. Do not make seals that last for days or many views unless the user asks.
 - **Never read, ask for or write the personal password of the user.** The link alone may appear in the conversation, because nobody can open the seal without that password.
-- If no personal password is set up, link and password both appear in the conversation. Whoever reads it can then open the seal until it burns, and someone with a copy of this server's disk could decrypt it even later. Tell the user, and suggest `cinderseal password`.
+- If no personal password is set up, link and password both appear in the conversation. Whoever reads it can then open the seal until it burns, and someone with a copy of this server's disk could decrypt it even later. Tell the user, and suggest that they run `cinderseal password` in a terminal.
 - Received secrets belong in a file. `open_seal` and `cinderseal open --dir` save them without showing them. Do not read those files into the conversation: give their paths to the programs that need them.
 - If link and password were both in a conversation that others can read, treat a seal that was not opened yet as exposed: burn it and make a new one.
 - If the user finds a single-view seal already burned, someone else may have opened it. Advise replacing the secret.
@@ -143,7 +139,7 @@ Apps can use the HTTP API at `{{.URL}}/api` with the same token. They must encry
 
 | Answer | Meaning |
 |---|---|
-| 401, `invalid_token` | The token is missing, wrong, expired or revoked. The user creates a new one |
+| 401, `invalid_token` | The token is missing, wrong, expired or revoked. The user makes a new one, runs `cinderseal login` again and restarts the agent. Never ask for the token in the chat |
 | `insufficient_scope` | The token lacks a scope from the list above |
 | 429, `rate_limited` | Wait for the time in `Retry-After` |
 | `seal_unavailable` | The seal has burned or the link is wrong. The server does not say which |

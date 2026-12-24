@@ -430,7 +430,8 @@ func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func TestRunConfiguration(t *testing.T) {
 	for name, env := range map[string]map[string]string{
-		"CINDERSEAL_URL is not set": {},
+		"not signed in":             {},
+		"CINDERSEAL_URL is not set": {"CINDERSEAL_TOKEN": "not-a-token"},
 		"must use https":            {"CINDERSEAL_URL": "http://seal.example.com"},
 		"an API token is":           {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_TOKEN": "not-a-token"},
 		"CINDERSEAL_FILES_DIR":      {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_FILES_DIR": "relative"},

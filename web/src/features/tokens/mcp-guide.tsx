@@ -16,27 +16,17 @@ const RELEASES = 'https://github.com/kalfian/cinderseal/releases'
 
 /** The names and commands from docs/MCP.md and internal/mcpserver/guide.md. */
 function snippets(origin: string) {
-  const local = {
-    command: PROGRAM,
-    args: ['mcp'],
-    env: { CINDERSEAL_URL: origin, CINDERSEAL_TOKEN: TOKEN },
-  }
   return {
     install: `go install github.com/kalfian/cinderseal/cmd/cinderseal@latest`,
-    environment: `export CINDERSEAL_URL=${origin} CINDERSEAL_TOKEN=${TOKEN}`,
-    personal: `${PROGRAM} password`,
+    login: `${PROGRAM} login ${origin}`,
     seal: `grep '^DB_PASSWORD=' .env | ${PROGRAM} seal`,
     open: `${PROGRAM} open --personal-password --dir <directory> '<link>'`,
     remoteCommand: [
-      `claude mcp add --transport http cinderseal ${origin}/mcp \\`,
+      `claude mcp add --transport http cinderseal-remote ${origin}/mcp \\`,
       `  --header "Authorization: Bearer ${TOKEN}"`,
     ].join('\n'),
-    localCommand: [
-      'claude mcp add cinderseal-local \\',
-      `  -e CINDERSEAL_URL=${origin} -e CINDERSEAL_TOKEN=${TOKEN} \\`,
-      `  -- ${PROGRAM} mcp`,
-    ].join('\n'),
-    localConfig: JSON.stringify({ mcpServers: { 'cinderseal-local': local } }, null, 2),
+    localCommand: `claude mcp add --scope user cinderseal -- ${PROGRAM} mcp`,
+    localConfig: JSON.stringify({ mcpServers: { cinderseal: { command: PROGRAM, args: ['mcp'] } } }, null, 2),
   }
 }
 
@@ -52,7 +42,7 @@ export function McpGuide({ page = false }: { page?: boolean }) {
   const lead = (
     <div className="grid max-w-[60ch] gap-3">
       <p className="text-lg text-ink">{t('mcp.lead')}</p>
-      <p className="text-muted">{t('mcp.needs', { token: TOKEN })}</p>
+      <p className="text-muted">{t('mcp.needs')}</p>
       {page && (
         <TextLink to="/account/api" className="justify-self-start text-ink">
           {t('integrations.token')}
@@ -79,10 +69,8 @@ export function McpGuide({ page = false }: { page?: boolean }) {
         </Way>
         <Way as={Sub} step={2} title={t('mcp.shell.title')} when={t('mcp.shell.when')}>
           <p>{t('mcp.shell.body', { command: PROGRAM })}</p>
-          <p>{t('mcp.shell.needs', { url: 'CINDERSEAL_URL', token: 'CINDERSEAL_TOKEN' })}</p>
-          <Snippet caption={t('mcp.shell.environment')} name={t('mcp.shell.copyEnvironment')} text={text.environment} />
-          <Snippet caption={t('mcp.shell.personal')} name={t('mcp.shell.copyPersonal')} text={text.personal} />
-          <p>{t('mcp.shell.personalWhy')}</p>
+          <Snippet caption={t('mcp.shell.login')} name={t('mcp.shell.copyLogin')} text={text.login} />
+          <p>{t('mcp.shell.loginWhy')}</p>
           <Snippet caption={t('mcp.shell.seal')} name={t('mcp.shell.copySeal')} text={text.seal} />
           <p>{t('mcp.shell.sealResult')}</p>
           <Snippet caption={t('mcp.shell.open')} name={t('mcp.shell.copyOpen')} text={text.open} />
@@ -112,6 +100,7 @@ export function McpGuide({ page = false }: { page?: boolean }) {
           <p>{t('mcp.local.can')}</p>
           <p>{t('mcp.local.content')}</p>
           <p>{t('mcp.local.install', { command: PROGRAM })}</p>
+          <p>{t('mcp.local.personal', { command: `${PROGRAM} login` })}</p>
           <Snippet
             caption={t('mcp.command')}
             label={t('mcp.local.commandLabel')}
@@ -119,8 +108,7 @@ export function McpGuide({ page = false }: { page?: boolean }) {
             text={text.localCommand}
           />
           <Snippet caption={t('mcp.others')} label={t('mcp.config')} name={t('mcp.copy')} text={text.localConfig} />
-          <p>{t('mcp.local.personal', { command: `${PROGRAM} password` })}</p>
-          <p>{t('mcp.files', { variable: 'CINDERSEAL_FILES_DIR' })}</p>
+          <p>{t('mcp.files', { folder: '~/received', variable: 'CINDERSEAL_FILES_DIR' })}</p>
         </Way>
         <Way as={Sub} step={4} title={t('mcp.remote.title')} when={t('mcp.remote.when')}>
           <p>{t('mcp.remote.can')}</p>
@@ -131,7 +119,7 @@ export function McpGuide({ page = false }: { page?: boolean }) {
             name={t('mcp.remote.copy')}
             text={text.remoteCommand}
           />
-          <p className="text-sm text-muted">{t('mcp.remote.client')}</p>
+          <p className="text-sm text-muted">{t('mcp.remote.client', { token: TOKEN })}</p>
         </Way>
       </ol>
       <section aria-labelledby="mcp-privacy" className="flex gap-3 rounded-base bg-flap px-4 py-4 shadow-[inset_0_0_0_1px_var(--line)] sm:px-5">
@@ -195,7 +183,7 @@ function AgentAddress({ address }: { address: string }) {
     <Sheet className="grid gap-4 p-5 sm:p-6">
       <TextField
         label={t('mcp.address')}
-        hint={t('mcp.addressHint', { token: TOKEN })}
+        hint={t('mcp.addressHint')}
         value={address}
         readOnly
         onFocus={(event) => event.target.select()}

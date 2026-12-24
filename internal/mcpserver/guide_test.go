@@ -27,7 +27,7 @@ func TestGuide(t *testing.T) {
 	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/plain") {
 		t.Fatalf("%d %v", w.Code, w.Header())
 	}
-	for _, want := range []string{"https://seal.example.com/mcp", "https://seal.example.com/account/api", "CINDERSEAL_URL=https://seal.example.com ", "cs_YOUR_TOKEN"} {
+	for _, want := range []string{"https://seal.example.com/mcp", "https://seal.example.com/account/api", "cinderseal login https://seal.example.com\n", "cs_YOUR_TOKEN"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}

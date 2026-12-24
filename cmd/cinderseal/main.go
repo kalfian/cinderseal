@@ -36,6 +36,8 @@ const usage = `Usage: cinderseal <command>
   admin reroll <username>  print a new temporary password
   backup <file>            save accounts and settings (no seals) to a new file, or - for stdout
   restore <file>           load a backup into an instance without users
+  login <address>          sign in with an API token, for you and your agents
+  logout                   delete the saved token
   seal [file...]           encrypt stdin or files and print a link
   open <link>              open a seal without showing its content
   password [file]          choose a personal password for seals from your agent
@@ -44,7 +46,7 @@ const usage = `Usage: cinderseal <command>
   version                  print the version
 
 "seal --help" and "open --help" list their options.
-Configuration comes from CINDERSEAL_* environment variables.
+The server is configured with CINDERSEAL_* environment variables.
 `
 
 var errUsage = errors.New("usage")
@@ -74,6 +76,16 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		return mcpserver.Seal(ctx, args, getenv, os.Stdin, stdout, stderr)
 	case "open":
 		return mcpserver.Open(ctx, args, getenv, os.Stdin, stdout, stderr)
+	case "login":
+		if len(args) != 1 || strings.HasPrefix(args[0], "-") {
+			return errUsage
+		}
+		return mcpserver.Login(ctx, args[0], getenv, os.Stdin, stdout, stderr)
+	case "logout":
+		if len(args) > 0 {
+			return errUsage
+		}
+		return mcpserver.Logout(getenv, stdout)
 	case "password":
 		if len(args) > 1 || len(args) == 1 && strings.HasPrefix(args[0], "-") {
 			return errUsage

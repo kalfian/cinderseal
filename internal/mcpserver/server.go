@@ -14,7 +14,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -31,6 +30,7 @@ type Config struct {
 	Client   *client.Client
 	FilesDir string // absolute path; empty turns file features off
 	Personal personalFile
+	Account  string // path of the saved account, or ""
 	Version  string
 	Log      *slog.Logger // may be nil
 }
@@ -42,7 +42,7 @@ func New(cfg Config) (*mcp.Server, error) {
 	if cfg.FilesDir != "" {
 		var err error
 		if files, err = openFileDir(cfg.FilesDir); err != nil {
-			return nil, fmt.Errorf("CINDERSEAL_FILES_DIR: %w", err)
+			return nil, fmt.Errorf("the files directory (CINDERSEAL_FILES_DIR, or ~/received after \"cinderseal login\"): %w", err)
 		}
 	}
 	personal, err := cfg.Personal.read()
@@ -53,12 +53,17 @@ func New(cfg Config) (*mcp.Server, error) {
 		cfg.Personal.optional = false // from now on, a missing file is an error
 	}
 	if files != nil {
-		files.personal = cfg.Personal.path
-		// The folder too: otherwise the agent could create the file.
-		dir := filepath.Dir(cfg.Personal.path)
-		_, missing := os.Stat(dir)
-		if personal != "" && files.contains(cfg.Personal.path) || cfg.Personal.path != "" && missing == nil && files.contains(dir) {
-			return nil, errors.New("CINDERSEAL_FILES_DIR must not contain the place of the personal password, because the agent could seal or create it")
+		for _, path := range []string{cfg.Personal.path, cfg.Account} {
+			if path == "" {
+				continue
+			}
+			files.private = append(files.private, path)
+			// The folder too: otherwise the agent could create the file.
+			for _, place := range []string{path, filepath.Dir(path)} {
+				if _, err := os.Stat(place); err == nil && files.contains(place) {
+					return nil, errors.New("CINDERSEAL_FILES_DIR must not contain the place of the personal password or the saved account, because the agent could seal or create it")
+				}
+			}
 		}
 	}
 	s := mcp.NewServer(&mcp.Implementation{Name: "cinderseal", Title: "CinderSeal", Version: cfg.Version},
@@ -71,11 +76,11 @@ func New(cfg Config) (*mcp.Server, error) {
 // Run serves the local server on stdin and stdout until stdin ends or ctx is
 // cancelled. Logs go to stderr, because stdout belongs to the protocol.
 func Run(ctx context.Context, getenv func(string) string, stdin io.ReadCloser, stdout, stderr io.Writer, version string) error {
-	c, err := newClient(getenv)
+	c, a, err := newClient(getenv)
 	if err != nil {
 		return err
 	}
-	s, err := New(Config{Client: c, FilesDir: strings.TrimSpace(getenv("CINDERSEAL_FILES_DIR")), Personal: findPersonal(getenv), Version: version,
+	s, err := New(Config{Client: c, FilesDir: a.FilesDir, Personal: findPersonal(getenv), Account: standardFile(getenv, "account"), Version: version,
 		Log: slog.New(slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))})
 	if err != nil {
 		return err
@@ -87,20 +92,20 @@ func Run(ctx context.Context, getenv func(string) string, stdin io.ReadCloser, s
 	return err
 }
 
-func newClient(getenv func(string) string) (*client.Client, error) {
-	address := strings.TrimSpace(getenv("CINDERSEAL_URL"))
-	if address == "" {
-		return nil, errors.New("CINDERSEAL_URL is not set, for example https://seal.example.com")
+func newClient(getenv func(string) string) (*client.Client, account, error) {
+	a, err := settings(getenv)
+	if err != nil {
+		return nil, a, err
 	}
 	var opts []client.Option
-	if token := strings.TrimSpace(getenv("CINDERSEAL_TOKEN")); token != "" {
-		opts = append(opts, client.WithToken(token))
+	if a.Token != "" {
+		opts = append(opts, client.WithToken(a.Token))
 	}
-	c, err := client.New(address, opts...)
+	c, err := client.New(a.URL, opts...)
 	if err != nil {
-		return nil, fmt.Errorf("CINDERSEAL_URL or CINDERSEAL_TOKEN: %w", err)
+		return nil, a, fmt.Errorf("the server address or API token: %w", err)
 	}
-	return c, nil
+	return c, a, nil
 }
 
 type nopCloser struct{ io.Writer }

@@ -6,7 +6,7 @@
 # Without a reverse proxy, use compose.https.yaml instead.
 services:
   cinderseal:
-    image: ghcr.io/kalfian/cinderseal:${CINDERSEAL_VERSION:-0.1}
+    image: ghcr.io/kalfian/cinderseal:${CINDERSEAL_VERSION:-0.2}
     restart: unless-stopped
     stop_grace_period: 30s # lets running transfers finish
     environment:
