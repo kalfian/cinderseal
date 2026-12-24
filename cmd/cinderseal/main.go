@@ -1,4 +1,5 @@
-// Command cinderseal is the server, its admin CLI and the local MCP server.
+// Command cinderseal is the server, its admin CLI, and the client for
+// terminals and AI agents.
 package main
 
 import (
@@ -34,10 +35,13 @@ const usage = `Usage: cinderseal <command>
   admin reroll <username>  print a new temporary password
   backup <file>            save accounts and settings (no seals) to a new file, or - for stdout
   restore <file>           load a backup into an instance without users
+  seal [file...]           encrypt stdin or files, print a link and a password
+  open <link>              open a seal without showing its content
   mcp                      run the local MCP server for AI agents on stdin and stdout
   healthcheck              exit 0 when the local server answers
   version                  print the version
 
+"seal --help" and "open --help" list their options.
 Configuration comes from CINDERSEAL_* environment variables.
 `
 
@@ -62,6 +66,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		args = []string{"serve"}
 	}
 	cmd, args := args[0], args[1:]
+	switch cmd {
+	case "seal":
+		return mcpserver.Seal(ctx, args, getenv, os.Stdin, stdout, stderr)
+	case "open":
+		return mcpserver.Open(ctx, args, getenv, os.Stdin, stdout, stderr)
+	}
 	wantArgs, known := map[string]int{"serve": 0, "admin": 2, "backup": 1, "restore": 1, "healthcheck": 0, "mcp": 0,
 		"version": 0, "help": 0, "--help": 0, "-h": 0}[cmd]
 	if !known || len(args) != wantArgs || cmd == "admin" && args[0] != "reroll" {

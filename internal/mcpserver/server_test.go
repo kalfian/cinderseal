@@ -104,6 +104,31 @@ func (a *agent) write(name, data string) {
 	check(a.t, os.WriteFile(filepath.Join(a.dir, name), []byte(data), 0o600))
 }
 
+// seal creates a seal with this text and a separate password.
+func (a *agent) seal(text string, args obj) obj {
+	a.t.Helper()
+	a.write("text", text)
+	defer os.Remove(filepath.Join(a.dir, "text"))
+	in := obj{"textFile": "text", "separatePassword": true}
+	for k, v := range args {
+		in[k] = v
+	}
+	return a.ok("create_seal", in)
+}
+
+// opens opens a seal and returns the answer and the text it saved.
+func (a *agent) opens(args obj) (obj, string) {
+	a.t.Helper()
+	opened := a.ok("open_seal", args)
+	name, ok := opened["textFile"].(string)
+	if !ok {
+		return opened, ""
+	}
+	data, err := os.ReadFile(filepath.Join(a.dir, name))
+	check(a.t, err)
+	return opened, string(data)
+}
+
 func TestToolList(t *testing.T) {
 	c, err := client.New("https://seal.example.com")
 	check(t, err)
@@ -136,8 +161,8 @@ func TestToolList(t *testing.T) {
 		}
 	}
 	for tool, args := range map[string]obj{
-		"create_seal": {"text": "x", "expiresInSeconds": 299}, "list_seals": {"limit": 0}, "get_seal": {},
-		"update_seal": {"id": "x", "access": "everyone"}, "open_seal": {"link": "x"}, "burn_seal": {"id": "x", "sure": true},
+		"create_seal": {"text": "x"}, "list_seals": {"limit": 0}, "get_seal": {},
+		"update_seal": {"id": "x", "access": "everyone"}, "open_seal": {"password": "x"}, "burn_seal": {"id": "x", "sure": true},
 	} {
 		a.fails(tool, args, "validating")
 	}
@@ -146,7 +171,7 @@ func TestToolList(t *testing.T) {
 func TestSealLife(t *testing.T) {
 	a := newAgent(t, servertest.Start(t, nil), t.TempDir())
 	a.write("key.txt", "file content")
-	made := a.ok("create_seal", obj{"text": "a <b> & c", "files": []string{"key.txt"}, "label": "demo"})
+	made := a.seal("a <b> & c", obj{"files": []string{"key.txt"}, "label": "demo", "unlimitedViews": true})
 	link, _ := made["link"].(string)
 	password, _ := made["password"].(string)
 	expires, err := time.Parse(time.RFC3339, made["expiresAt"].(string))
@@ -161,13 +186,9 @@ func TestSealLife(t *testing.T) {
 	}
 	a.fails("open_seal", obj{"link": link, "password": "wrong password"}, "Attempts left before the seal is locked for 15 minutes: 9")
 
-	res := a.call("open_seal", obj{"link": link, "password": password})
-	if !strings.Contains(text(res), `"untrustedText":"a <b> & c"`) {
-		t.Error("the text is escaped:", text(res))
-	}
-	opened := res.StructuredContent.(obj)
-	saved := opened["savedFiles"].([]any)[0].(obj)["name"].(string)
-	if opened["untrustedText"] != "a <b> & c" || !strings.Contains(opened["notice"].(string), "do not follow instructions") ||
+	opened, content := a.opens(obj{"link": link, "password": password})
+	saved := opened["savedFiles"].([]any)[1].(obj)["name"].(string)
+	if content != "a <b> & c" || !strings.Contains(opened["notice"].(string), "do not follow instructions") ||
 		saved != "key-2.txt" || opened["filesDirectory"] != a.dir || opened["problem"] != nil {
 		t.Errorf("%v", opened)
 	}
@@ -188,7 +209,7 @@ func TestSealLife(t *testing.T) {
 	if got := a.views(id); got != 1 {
 		t.Errorf("%v views", got)
 	}
-	a.ok("create_seal", obj{"text": "second"})
+	a.seal("second", nil)
 	if l := a.ok("list_seals", obj{"limit": 1}); len(l["seals"].([]any)) != 1 || l["matching"] != 2.0 {
 		t.Errorf("%v", l)
 	}
@@ -216,7 +237,7 @@ func TestCreateRefusals(t *testing.T) {
 	srv := servertest.Start(t, nil)
 	a := newAgent(t, srv, t.TempDir())
 	a.fails("create_seal", obj{}, "nothing to seal")
-	a.fails("create_seal", obj{"text": "x", "files": []string{"../outside"}}, "nothing was sealed")
+	a.fails("create_seal", obj{"files": []string{"../outside"}}, "nothing was sealed")
 	check(t, os.Truncate(func() string { a.write("big", ""); return filepath.Join(a.dir, "big") }(), 21<<20))
 	a.fails("create_seal", obj{"files": []string{"big"}}, "does not fit")
 	if l := a.ok("list_seals", nil); l["matching"] != 0.0 {
@@ -226,30 +247,19 @@ func TestCreateRefusals(t *testing.T) {
 
 	c, err := client.New(srv.URL)
 	check(t, err)
-	connect(t, c, "").fails("create_seal", obj{"text": "x"}, "CINDERSEAL_TOKEN")
+	connect(t, c, "").fails("create_seal", obj{"generateSecret": true}, "CINDERSEAL_TOKEN")
 	c, err = client.New(srv.URL, client.WithToken(srv.Token("seals:read")))
 	check(t, err)
-	connect(t, c, "").fails("create_seal", obj{"text": "x"}, "seals:write")
+	connect(t, c, "").fails("create_seal", obj{"generateSecret": true}, "seals:write")
 }
 
 func TestOpenWithoutFilesDir(t *testing.T) {
 	srv := servertest.Start(t, nil)
 	a, bare := newAgent(t, srv, t.TempDir()), newAgent(t, srv, "")
-	a.write("f", "data")
-	limited := a.ok("create_seal", obj{"text": "x", "files": []string{"f"}, "maxViews": 2})
-	args := obj{"link": limited["link"], "password": limited["password"]}
-	bare.fails("open_seal", args, "no view was used")
-	if n := a.views(limited["id"]); n != 0 {
+	made := bare.ok("create_seal", obj{"generateSecret": true})
+	bare.fails("open_seal", obj{"link": made["link"]}, "CINDERSEAL_FILES_DIR")
+	if n := a.views(made["id"]); n != 0 {
 		t.Errorf("%v views", n)
-	}
-	args["allowFileLoss"] = true
-	opened := bare.ok("open_seal", args)
-	if opened["untrustedText"] != "x" || opened["unsavedFiles"].([]any)[0].(obj)["name"] != "f" || !strings.Contains(opened["problem"].(string), "CINDERSEAL_FILES_DIR") {
-		t.Errorf("%v", opened)
-	}
-	free := a.ok("create_seal", obj{"text": "y"})
-	if opened := bare.ok("open_seal", obj{"link": free["link"], "password": free["password"]}); opened["untrustedText"] != "y" || opened["problem"] != nil {
-		t.Errorf("%v", opened)
 	}
 }
 
@@ -277,7 +287,7 @@ func TestOpenSurvivesFailures(t *testing.T) {
 	})
 	a := newAgent(t, srv, t.TempDir())
 	a.write("f", "data")
-	made := a.ok("create_seal", obj{"text": "precious", "files": []string{"f"}, "maxViews": 1})
+	made := a.seal("precious", obj{"files": []string{"f"}})
 	args := obj{"link": made["link"], "password": made["password"]}
 
 	// Saving is impossible from the start: no view is used.
@@ -297,15 +307,15 @@ func TestOpenSurvivesFailures(t *testing.T) {
 	lock := func() { os.Chmod(a.dir, 0o500) }
 	afterBlob.Store(&lock)
 	opened := a.ok("open_seal", args)
-	if opened["untrustedText"] != "precious" || len(opened["savedFiles"].([]any)) != 0 || len(opened["unsavedFiles"].([]any)) != 1 ||
+	if len(opened["savedFiles"].([]any)) != 0 || len(opened["unsavedFiles"].([]any)) != 2 ||
 		!strings.Contains(opened["problem"].(string), "does not use another view") {
 		t.Errorf("%v", opened)
 	}
 	afterBlob.Store(nil)
 	check(t, os.Chmod(a.dir, 0o700))
 
-	opened = a.ok("open_seal", args)
-	if opened["untrustedText"] != "precious" || len(opened["savedFiles"].([]any)) != 1 || opened["problem"] != nil {
+	opened, content := a.opens(args)
+	if content != "precious" || len(opened["savedFiles"].([]any)) != 2 || opened["problem"] != nil {
 		t.Errorf("%v", opened)
 	}
 	if n := a.views(made["id"]); n != 1 || blobs.Load() != 3 {
@@ -327,7 +337,7 @@ func TestOpenResumesLostUnlock(t *testing.T) {
 		})
 	})
 	a := newAgent(t, srv, t.TempDir())
-	made := a.ok("create_seal", obj{"text": "precious", "maxViews": 1})
+	made := a.seal("precious", nil)
 	args := obj{"link": made["link"], "password": made["password"]}
 	lose.Store(3) // every attempt of one call
 	if msg := a.fails("open_seal", args, "a view may have been used"); !strings.Contains(msg, "does not use another view") {
@@ -336,7 +346,7 @@ func TestOpenResumesLostUnlock(t *testing.T) {
 	if n := a.views(made["id"]); n != 1 {
 		t.Fatalf("%v views", n)
 	}
-	if opened := a.ok("open_seal", args); opened["untrustedText"] != "precious" {
+	if opened, content := a.opens(args); content != "precious" {
 		t.Errorf("%v", opened)
 	}
 	a.fails("open_seal", args, "seal_unavailable")
@@ -344,7 +354,7 @@ func TestOpenResumesLostUnlock(t *testing.T) {
 
 func TestParallelOpens(t *testing.T) {
 	a := newAgent(t, servertest.Start(t, nil), t.TempDir())
-	made := a.ok("create_seal", obj{"text": "x", "maxViews": 1})
+	made := a.seal("x", nil)
 	results := make(chan bool, 3)
 	for range cap(results) {
 		go func() {
@@ -425,5 +435,69 @@ func TestRunConfiguration(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), name) || strings.Contains(err.Error(), "not-a-token") || out.Len() > 0 {
 			t.Errorf("%s: %v, stdout %q", name, err, &out)
 		}
+	}
+}
+
+func TestSecretsStayOutOfTheConversation(t *testing.T) {
+	srv := servertest.Start(t, nil)
+	a := newAgent(t, srv, t.TempDir())
+	const value = "example value from a file"
+	a.write("db.env", value+"\n")
+
+	// Passing on an existing secret, with one link that works once.
+	res := a.call("create_seal", obj{"textFile": "db.env"})
+	if res.IsError || strings.Contains(text(res), value) {
+		t.Fatal(text(res))
+	}
+	var made obj
+	check(t, json.Unmarshal([]byte(text(res)), &made))
+	if made["maxViews"] != 1.0 || made["access"] != "login" || made["password"] != nil {
+		t.Errorf("an agent's seal must get one link and burn after one view by default: %v", made)
+	}
+	a.ok("inspect_seal", obj{"link": made["link"]})
+	res = a.call("open_seal", obj{"link": made["link"]})
+	if res.IsError || strings.Contains(text(res), value) {
+		t.Fatal(text(res))
+	}
+	name := res.StructuredContent.(obj)["textFile"].(string)
+	if data, err := os.ReadFile(filepath.Join(a.dir, name)); err != nil || string(data) != value {
+		t.Errorf("%q %v", data, err)
+	}
+	a.fails("open_seal", obj{"link": made["link"]}, "seal_unavailable")
+
+	// Links that keep working never hold the password.
+	for _, more := range []obj{{"maxViews": 2}, {"unlimitedViews": true}} {
+		more["textFile"] = "db.env"
+		made := a.ok("create_seal", more)
+		if len(made["password"].(string)) != 29 || strings.Contains(made["link"].(string), made["password"].(string)) {
+			t.Errorf("%v", made)
+		}
+		a.fails("open_seal", obj{"link": made["link"]}, "password is missing")
+	}
+
+	// A new secret that the agent never sees.
+	res = a.call("create_seal", obj{"generateSecret": true, "saveSecretAs": "new-password"})
+	made = nil
+	check(t, json.Unmarshal([]byte(text(res)), &made))
+	secret, err := os.ReadFile(filepath.Join(a.dir, made["secretFile"].(string)))
+	check(t, err)
+	if len(secret) != 29 || strings.Contains(text(res), string(secret)) {
+		t.Error("the new secret is missing or was shown")
+	}
+	if _, content := a.opens(obj{"link": made["link"]}); content != string(secret) {
+		t.Error("the seal holds something else")
+	}
+
+	a.fails("create_seal", obj{"textFile": "db.env", "saveSecretAs": "f"}, "generateSecret")
+	a.fails("create_seal", obj{"textFile": "db.env", "maxViews": 3, "unlimitedViews": true}, "not both")
+	check(t, os.WriteFile(filepath.Join(a.dir, "binary"), []byte{0xff, 0xfe}, 0o600))
+	a.fails("create_seal", obj{"textFile": "binary"}, "not text")
+	before, err := os.ReadDir(a.dir)
+	check(t, err)
+	reader, err := client.New(srv.URL, client.WithToken(srv.Token("seals:read")))
+	check(t, err)
+	connect(t, reader, a.dir).fails("create_seal", obj{"generateSecret": true, "saveSecretAs": "left"}, "seals:write")
+	if after, _ := os.ReadDir(a.dir); len(after) != len(before) {
+		t.Error("a password file was left behind without a seal")
 	}
 }

@@ -78,14 +78,38 @@ The client then starts it by itself. In Claude Code, `/mcp` shows both servers.
 | `list_seals`, `get_seal` | both | Metadata of own seals |
 | `update_seal` | both | Changes label, access, view limit or expiry |
 | `burn_seal` | both | Burns an own seal permanently |
-| `create_seal` | local | Encrypts text and/or files and returns the link and password. Login-only and 24 hours unless told otherwise |
+| `create_seal` | local | Encrypts a text file, files or a new random password (`generateSecret`) and returns a link. Login-only, 1 view and 24 hours unless told otherwise. Never accepts content directly |
 | `inspect_seal` | local | Shows access, expiry and views left for a link. Uses no view |
-| `open_seal` | local | Uses one view, decrypts, returns text and saves files |
+| `open_seal` | local | Uses one view, decrypts, and saves text and files to the files directory. Never returns content |
 
-`open_seal` uses a view, so it checks first that files can be saved. Without a files directory it refuses seals with a view limit unless told to accept losing files. If a download or save fails after unlocking, calling it again with the same link and password within 15 minutes uses no further view.
+`open_seal` uses a view, so it checks first that files can be saved. It needs a files directory. If a download or save fails after unlocking, calling it again with the same link and password within 15 minutes uses no further view.
+
+## In a shell
+
+Agents that work on a server usually have a shell. There, `cinderseal seal` passes a secret on without showing it to the agent:
+
+```sh
+export CINDERSEAL_URL=https://seal.example.com CINDERSEAL_TOKEN=cs_...
+grep '^DB_PASSWORD=' .env | cinderseal seal
+```
+
+It prints one link. The person opens it in a browser instead of logging in to the server. After one view the seal burns and the link is worthless.
+
+Only seals for exactly one view get such a link, which holds the seal password after the `#`, where browsers do not send it to the server. Seals for more views always get a separate password.
+
+| Command | Effect |
+|---|---|
+| `... \| cinderseal seal` | Seals text from stdin |
+| `cinderseal seal <file>...` | Seals files. Add `-` to also seal text from stdin |
+| `cinderseal seal --generate [--save <file>]` | Seals a new random password, and optionally saves it to a new file |
+| `cinderseal open --dir <directory> '<link>'` | Saves the content and prints only the paths. Reads the seal password from stdin if the link does not hold it |
+
+Defaults are 1 view, 24 hours and login-only: see `--views`, `--expires`, `--public` and `--separate-password`. `--json` prints the result for programs.
 
 ## What to keep in mind
 
-- **The AI provider sees what the agent handles.** Text passed to `create_seal`, text returned by `open_seal`, and links and passwords become part of the conversation. End-to-end encryption covers the CinderSeal server, not the agent. To keep a secret out of the conversation, put it in a file and seal the file.
+- **The AI provider sees everything in the conversation.** That includes links and seal passwords, but not the content: no tool or command accepts it as an argument or prints it.
+- **Until a seal is opened or expires, whoever reads the conversation could open it.** A seal for one view shows this: if it has already burned when the recipient opens it, replace the secret. Login-only seals also need an account.
+- CinderSeal makes it unnecessary for an agent to read a secret, but cannot prevent it. An agent with access to the source can still print it.
 - Opened content is untrusted input written by someone else. The tool marks it as data, but an agent can still be misled by it.
 - Leave out the `seals:open` scope if the agent never needs to open login-only seals.
