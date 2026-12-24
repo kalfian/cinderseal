@@ -40,6 +40,8 @@ seal.example.com {
 }
 ```
 
+`CINDERSEAL_BASE_URL` is the address recipients use. The app can also be open under other addresses, such as an internal one, but links always start with the base URL.
+
 Set `CINDERSEAL_TRUSTED_PROXIES` in `.env` to the address your proxy connects from, for example the gateway of the Docker network (`172.18.0.1/32`). Without it, all visitors share one rate limit. All settings are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration).
 
 ## Operate it

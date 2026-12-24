@@ -94,6 +94,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return writeJSON(w, http.StatusOK, obj{
+		"baseUrl":          s.cfg.BaseURL,
 		"setupRequired":    setupRequired,
 		"registrationOpen": set.RegistrationOpen,
 		"version":          s.version,

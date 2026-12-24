@@ -16,7 +16,7 @@ Common codes: `bad_request` 400, `validation` 422 (adds `field`), `unauthorized`
 
 | Method and path | Body | Result |
 |---|---|---|
-| GET `/api/status` | | `{setupRequired, registrationOpen, version, user: User or null, limits: {maxSealBytes, userQuotaBytes, maxFiles: 10, maxExpirySeconds: 2592000, defaultExpirySeconds: 86400, maxViews: 100}}` |
+| GET `/api/status` | | `{baseUrl, setupRequired, registrationOpen, version, user: User or null, limits: {maxSealBytes, userQuotaBytes, maxFiles: 10, maxExpirySeconds: 2592000, defaultExpirySeconds: 86400, maxViews: 100}}` |
 | POST `/api/setup` | `{token, username, password}` | 201 `{user}`, signs in. 409 `setup_done`, 403 `invalid_setup_token` |
 | POST `/api/register` | `{username, password}` | 201 `{user}`, signs in. 403 `registration_closed`, 409 `username_taken` |
 | POST `/api/login` | `{username, password}` | `{user}`. 401 `invalid_credentials` (also for disabled users), 403 `temporary_password_expired` |

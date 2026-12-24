@@ -14,7 +14,7 @@ func TestSetup(t *testing.T) {
 	h := newHarness(t)
 	c := h.client()
 	v := c.do("GET", "/api/status", nil).ok(200)
-	if v["setupRequired"] != true || v["registrationOpen"] != false || v["user"] != nil || v["version"] != "test" {
+	if v["setupRequired"] != true || v["registrationOpen"] != false || v["user"] != nil || v["version"] != "test" || v["baseUrl"] != "https://seal.test" {
 		t.Fatal(v)
 	}
 	want := obj{"maxSealBytes": 20.0 * (1 << 20), "userQuotaBytes": 500.0 * (1 << 20), "maxFiles": 10.0,
