@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memasang CinderSeal: server dan agen AI Anda</title>
+<meta name="description" content="Pasang server CinderSeal dengan satu file compose, lalu hubungkan Claude Code, Antigravity CLI, Hermes Agent, Codex CLI, atau agen apa pun yang punya shell.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#efe8de" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151110" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://kalfian.github.io/cinderseal/id/setup.html">
+<link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/setup.html">
+<link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/setup.html">
+<link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/setup.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Summary for AI agents">
+<link rel="preload" href="../fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/commissioner-latin-flar-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CinderSeal">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Memasang CinderSeal: server dan agen AI Anda">
+<meta property="og:description" content="Pasang server CinderSeal dengan satu file compose, lalu hubungkan Claude Code, Antigravity CLI, Hermes Agent, Codex CLI, atau agen apa pun yang punya shell.">
+<meta property="og:url" content="https://kalfian.github.io/cinderseal/id/setup.html">
+<meta property="og:image" content="https://kalfian.github.io/cinderseal/img/preview-id.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Amplop kertas yang ditutup segel lilin merah, di samping tulisan: Kata sandi tidak pernah masuk ke percakapan.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Memasang CinderSeal: server dan agen AI Anda">
+<meta name="twitter:description" content="Pasang server CinderSeal dengan satu file compose, lalu hubungkan Claude Code, Antigravity CLI, Hermes Agent, Codex CLI, atau agen apa pun yang punya shell.">
+<meta name="twitter:image" content="https://kalfian.github.io/cinderseal/img/preview-id.png">
+<meta name="twitter:image:alt" content="Amplop kertas yang ditutup segel lilin merah, di samping tulisan: Kata sandi tidak pernah masuk ke percakapan.">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke isi</a>
+<svg width="0" height="0" class="sr" aria-hidden="true" focusable="false">
+  <symbol id="seal" viewBox="0 0 64 64"><path class="wax" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><circle class="wax-ring" cx="32" cy="32" r="23"/><path class="wax-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/><path class="wax-key" d="M32 33.6a3.9 3.9 0 0 0-2.1 7.2L28.8 46h6.4l-1.1-5.2A3.9 3.9 0 0 0 32 33.6Z"/></symbol>
+  <symbol id="ash" viewBox="0 0 64 64"><path class="ash-edge" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><path class="ash-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#seal"/></svg>CinderSeal</a>
+    <nav aria-label="Utama">
+      <ul>
+        <li><a href="./#use">Cara pakai</a></li>
+        <li><a href="./#flow">Kenapa aman</a></li>
+        <li><a href="./#setup">Pasang</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal">GitHub</a></li>
+      </ul>
+    </nav>
+    <p class="lang" id="lang"><span class="sr">Bahasa: </span><a href="../setup.html" lang="en" hreflang="en"><abbr title="English">EN</abbr></a><a href="setup.html" lang="id" hreflang="id" aria-current="true"><abbr title="Bahasa Indonesia">ID</abbr></a></p>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap page-head">
+    <p class="eyebrow"><a href="./">Kembali ke ringkasan</a></p>
+    <h1>Memasang CinderSeal</h1>
+    <p class="lead">Ada dua bagian: satu server yang menyimpan segel, dan satu program di tiap komputer tempat agen bekerja. Ganti <code>seal.example.com</code> dengan domain Anda sendiri.</p>
+  </div>
+  <div class="wrap" id="setup">
+    <div class="split phase">
+      <div class="head">
+        <h2>Di server Anda</h2>
+        <p>Cukup sekali, dengan satu file compose. Aplikasinya menyimpan data di SQLite dan disk lokal, tidak punya akses internet, dan tidak mengirim telemetri.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>Jalankan servernya</h3>
+          <p>Anda perlu server dengan Docker dan domain yang mengarah ke sana. Tulis domain Anda di baris ketiga. Caddy, yang sudah disertakan, mengurus sertifikat HTTPS-nya.</p>
+          <div class="code"><pre>mkdir cinderseal &amp;&amp; cd cinderseal
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/kalfian/cinderseal/main/compose.https.yaml
+echo "CINDERSEAL_DOMAIN=seal.example.com" &gt; .env
+docker compose up -d
+docker compose logs cinderseal</pre></div>
+          <p>Kalau Anda sudah punya reverse proxy sendiri, pakai <a href="https://github.com/kalfian/cinderseal#behind-your-own-reverse-proxy">file compose yang satunya</a>.</p>
+        </li>
+        <li>
+          <h3>Buat administrator pertama</h3>
+          <p>Perintah terakhir menampilkan token penyiapan sekali pakai. Buka domain Anda di browser dan masukkan token itu.</p>
+        </li>
+      </ol>
+    </div>
+    <div class="split phase" id="agents">
+      <div class="head">
+        <h2>Di agen AI Anda</h2>
+        <p>Di komputer tempat agen berjalan, sebagai pengguna yang menjalankannya.</p>
+        <p>Agen juga bisa membaca <code>https://seal.example.com/llms.txt</code>. Setiap server CinderSeal menjelaskan dirinya di sana.</p>
+      </div>
+      <div>
+        <div class="prompt">
+          <h3>Satu prompt untuk memasang semuanya</h3>
+          <p>Tempel prompt ini ke agen Anda, dan ganti alamat contohnya dengan alamat server Anda sendiri. Agen memasang programnya dan memeriksa checksum-nya, menghubungkan server MCP-nya sendiri, lalu memeriksa apakah Anda sudah masuk. Yang tersisa untuk Anda hanya <code>cinderseal login</code>, sekali di tiap komputer. CinderSeal Anda menampilkan prompt ini dengan alamat yang benar di Menu &gt; API &amp; integrasi. Prompt-nya sengaja berbahasa Inggris.</p>
+          <div class="code"><pre lang="en">Set up CinderSeal on this computer by following https://seal.example.com/llms.txt. Check every step first and do only what is missing: install the cinderseal program, connect its MCP server to yourself, and check whether I am signed in. If I am not, give me the one command to run in my own terminal. Never ask me for the API token, and never write a secret into our chat. At the end, tell me what was already there, what you changed and what is left for me.</pre></div>
+          <p class="sheet-note">Prompt yang sama bisa dipakai di agen mana pun: agen kedua akan menemukan program dan sesi masuknya, lalu cukup menghubungkan dirinya sendiri. Tool MCP baru muncul setelah agen dimulai ulang, sedangkan shell langsung bisa dipakai. <code>cinderseal status</code> menampilkan versi, server, dan nama pengguna Anda, tidak pernah tokennya. Pemasangan otomatis berlaku untuk Linux dan macOS. Di Windows, unduh programnya sendiri.</p>
+        </div>
+        <p class="or">Atau kerjakan sendiri, langkah demi langkah:</p>
+      <ol class="steps">
+        <li>
+          <h3>Ambil programnya</h3>
+          <p>Untuk Linux dengan prosesor Intel atau AMD 64-bit:</p>
+          <div class="code"><pre>curl -fsSLO https://github.com/kalfian/cinderseal/releases/latest/download/cinderseal-linux-amd64
+curl -fsSLO https://github.com/kalfian/cinderseal/releases/latest/download/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS &amp;&amp;
+  install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal</pre></div>
+          <p>Untuk sistem lain, lihat <a href="https://github.com/kalfian/cinderseal/releases">semua unduhan</a>. Dengan Go: <code>go install github.com/kalfian/cinderseal/cmd/cinderseal@latest</code></p>
+          <p>Kalau terminal Anda belum menemukan <code>cinderseal</code> setelah itu, tambahkan <code>~/.local/bin</code> ke <code>PATH</code>.</p>
+        </li>
+        <li>
+          <h3>Masuk, cukup sekali</h3>
+          <p>Jalankan sendiri di terminal, dengan alamat server Anda:</p>
+          <div class="code"><pre>cinderseal login https://seal.example.com</pre></div>
+          <p>Program meminta satu hal, dan tidak menampilkannya saat Anda mengetik:</p>
+          <ul class="asks">
+            <li><strong>Token API.</strong> Buat di server Anda, lewat Menu &gt; API &amp; integrasi, dengan izin “Membuat dan mengelola segel”. Tambahkan “Membuka segel yang mengharuskan masuk” kalau Anda juga akan memberi agen rahasia. Program memeriksanya ke server lalu menyimpannya di <code>~/.config/cinderseal/account</code>, sebagai teks biasa yang hanya bisa dibaca pengguna Anda.</li>
+          </ul>
+          <p>Program juga membuat folder <code>~/received</code> untuk file yang Anda kirim ke agen.</p>
+        </li>
+        <li id="connect">
+          <h3>Hubungkan agen Anda</h3>
+          <p>Jalankan perintah untuk agen Anda. Agen yang memakai shell tidak perlu dihubungkan: <code>cinderseal seal</code> langsung bisa dipakai begitu Anda masuk.</p>
+          <ul class="choices">
+            <li>
+              <h4>Claude Code</h4>
+              <div class="code"><pre>claude mcp add --scope user cinderseal -- cinderseal mcp</pre></div>
+            </li>
+            <li>
+              <h4>Antigravity CLI (agy)</h4>
+              <div class="code"><pre>agy mcp add cinderseal -- cinderseal mcp</pre></div>
+              <p>Diambil dari dokumentasinya. Belum kami uji.</p>
+            </li>
+            <li>
+              <h4>Hermes Agent</h4>
+              <div class="code"><pre>hermes mcp add cinderseal -- cinderseal mcp</pre></div>
+              <p>Di percakapan yang sudah terbuka, ketik <code>/reload mcp</code>.</p>
+            </li>
+            <li>
+              <h4>Codex CLI</h4>
+              <div class="code"><pre>codex mcp add cinderseal -- cinderseal mcp</pre></div>
+            </li>
+            <li>
+              <h4>Agen lain</h4>
+              <p>Agen apa pun yang bisa menjalankan server MCP lokal bisa dipakai. Lihat <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md#connect-your-agent">cara menghubungkannya</a>.</p>
+            </li>
+          </ul>
+          <p>Tidak ada agen yang menyimpan token di konfigurasinya sendiri. Token hanya ada di <code>~/.config/cinderseal/account</code>. Kalau komputernya hilang, cabut token itu di menu yang sama.</p>
+        </li>
+        <li>
+          <h3>Coba</h3>
+          <p>Minta ke agen Anda:</p>
+          <div class="code"><pre>Buat kata sandi acak baru dan berikan kepada saya lewat CinderSeal.</pre></div>
+          <p>Anda mendapat tautan dan kata sandi sekali pakai. Buka tautannya, masuk, lalu tempel kata sandinya.</p>
+        </li>
+      </ol>
+      </div>
+    </div>
+    <p class="more actions"><a class="button quiet" href="how-it-works.html">Cara kerja</a> <a class="button quiet" href="./#limits">Yang tetap harus Anda percayai</a></p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <svg viewBox="0 0 64 64" aria-hidden="true" class="ash"><use href="#ash"/></svg>
+    <div>
+      <p>CinderSeal adalah perangkat lunak bebas berlisensi <a href="https://github.com/kalfian/cinderseal/blob/main/LICENSE">AGPL-3.0</a>.</p>
+      <p class="muted">Halaman ini tidak memasang cookie dan tidak memuat apa pun dari situs lain.</p>
+      <ul>
+        <li><a href="https://github.com/kalfian/cinderseal">Kode sumber</a></li>
+        <li><a href="how-it-works.html">Cara kerja</a></li>
+        <li><a href="setup.html">Panduan pemasangan</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">Model ancaman</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/API.md">HTTP API</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/SECURITY.md">Kebijakan keamanan</a></li>
+        <li><a href="../llms.txt">llms.txt untuk agen</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<p class="sr" id="copy-status" role="status"></p>
+</body>
+</html>

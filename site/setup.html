@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up CinderSeal: the server and your AI agent</title>
+<meta name="description" content="Install the CinderSeal server with one compose file, then connect Claude Code, Antigravity CLI, Hermes Agent, Codex CLI or any agent with a shell.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#efe8de" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151110" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://kalfian.github.io/cinderseal/setup.html">
+<link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/setup.html">
+<link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/setup.html">
+<link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/setup.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Summary for AI agents">
+<link rel="preload" href="fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/commissioner-latin-flar-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CinderSeal">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:title" content="Set up CinderSeal: the server and your AI agent">
+<meta property="og:description" content="Install the CinderSeal server with one compose file, then connect Claude Code, Antigravity CLI, Hermes Agent, Codex CLI or any agent with a shell.">
+<meta property="og:url" content="https://kalfian.github.io/cinderseal/setup.html">
+<meta property="og:image" content="https://kalfian.github.io/cinderseal/img/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A paper envelope closed with a red wax seal, beside the words: The password skips the chat.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Set up CinderSeal: the server and your AI agent">
+<meta name="twitter:description" content="Install the CinderSeal server with one compose file, then connect Claude Code, Antigravity CLI, Hermes Agent, Codex CLI or any agent with a shell.">
+<meta name="twitter:image" content="https://kalfian.github.io/cinderseal/img/preview.png">
+<meta name="twitter:image:alt" content="A paper envelope closed with a red wax seal, beside the words: The password skips the chat.">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" class="sr" aria-hidden="true" focusable="false">
+  <symbol id="seal" viewBox="0 0 64 64"><path class="wax" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><circle class="wax-ring" cx="32" cy="32" r="23"/><path class="wax-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/><path class="wax-key" d="M32 33.6a3.9 3.9 0 0 0-2.1 7.2L28.8 46h6.4l-1.1-5.2A3.9 3.9 0 0 0 32 33.6Z"/></symbol>
+  <symbol id="ash" viewBox="0 0 64 64"><path class="ash-edge" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><path class="ash-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#seal"/></svg>CinderSeal</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="./#use">In use</a></li>
+        <li><a href="./#flow">Why it is safe</a></li>
+        <li><a href="./#setup">Set up</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal">GitHub</a></li>
+      </ul>
+    </nav>
+    <p class="lang" id="lang"><span class="sr">Language: </span><a href="setup.html" lang="en" hreflang="en" aria-current="true"><abbr title="English">EN</abbr></a><a href="id/setup.html" lang="id" hreflang="id"><abbr title="Bahasa Indonesia">ID</abbr></a></p>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap page-head">
+    <p class="eyebrow"><a href="./">Back to the overview</a></p>
+    <h1>Set it up</h1>
+    <p class="lead">Two parts: one server that keeps the seals, and the program on each computer where an agent works. Replace <code>seal.example.com</code> with your own domain.</p>
+  </div>
+  <div class="wrap" id="setup">
+    <div class="split phase">
+      <div class="head">
+        <h2>On your server</h2>
+        <p>Once, with one compose file. The app keeps its data in SQLite and on local disk, has no internet access and sends no telemetry.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>Start the server</h3>
+          <p>You need a server with Docker and a domain that points to it. Put your own domain in the third line. Caddy, which is included, gets the HTTPS certificate.</p>
+          <div class="code"><pre>mkdir cinderseal &amp;&amp; cd cinderseal
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/kalfian/cinderseal/main/compose.https.yaml
+echo "CINDERSEAL_DOMAIN=seal.example.com" &gt; .env
+docker compose up -d
+docker compose logs cinderseal</pre></div>
+          <p>If you already run a reverse proxy, use <a href="https://github.com/kalfian/cinderseal#behind-your-own-reverse-proxy">the other compose file</a>.</p>
+        </li>
+        <li>
+          <h3>Create the first administrator</h3>
+          <p>The last command shows a one-time setup token. Open your domain in a browser and enter it.</p>
+        </li>
+      </ol>
+    </div>
+    <div class="split phase" id="agents">
+      <div class="head">
+        <h2>In your AI agent</h2>
+        <p>On the computer where the agent runs, as the user it runs as.</p>
+        <p>Agents can also read <code>https://seal.example.com/llms.txt</code>. Every CinderSeal server explains itself there.</p>
+      </div>
+      <div>
+        <div class="prompt">
+          <h3>One prompt sets it all up</h3>
+          <p>Paste this into your agent, with the address of your own server in place of the example. The agent installs the program and checks its checksum, connects its own MCP server and looks whether you are signed in. All that is left for you is <code>cinderseal login</code>, once per computer. Your own CinderSeal shows this prompt with the right address under Menu &gt; API &amp; integrations.</p>
+          <div class="code"><pre lang="en">Set up CinderSeal on this computer by following https://seal.example.com/llms.txt. Check every step first and do only what is missing: install the cinderseal program, connect its MCP server to yourself, and check whether I am signed in. If I am not, give me the one command to run in my own terminal. Never ask me for the API token, and never write a secret into our chat. At the end, tell me what was already there, what you changed and what is left for me.</pre></div>
+          <p class="sheet-note">The same prompt works in every agent: a second one finds the program and the sign-in, and only connects itself. The MCP tools appear after the agent restarts; the shell works at once. <code>cinderseal status</code> shows the version, the server and your user name, never the token. The automatic installation covers Linux and macOS. On Windows, download the program yourself.</p>
+        </div>
+        <p class="or">Or do it yourself, step by step:</p>
+      <ol class="steps">
+        <li>
+          <h3>Get the program</h3>
+          <p>For Linux on a 64-bit Intel or AMD processor:</p>
+          <div class="code"><pre>curl -fsSLO https://github.com/kalfian/cinderseal/releases/latest/download/cinderseal-linux-amd64
+curl -fsSLO https://github.com/kalfian/cinderseal/releases/latest/download/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS &amp;&amp;
+  install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal</pre></div>
+          <p>For other systems, see <a href="https://github.com/kalfian/cinderseal/releases">all downloads</a>. With Go: <code>go install github.com/kalfian/cinderseal/cmd/cinderseal@latest</code></p>
+          <p>If your terminal does not find <code>cinderseal</code> afterwards, add <code>~/.local/bin</code> to your <code>PATH</code>.</p>
+        </li>
+        <li>
+          <h3>Sign in once</h3>
+          <p>Run this yourself in a terminal, with the address of your server:</p>
+          <div class="code"><pre>cinderseal login https://seal.example.com</pre></div>
+          <p>It asks for one thing and does not show it while you type:</p>
+          <ul class="asks">
+            <li><strong>An API token.</strong> Create it on your server, under Menu &gt; API &amp; integrations, with “Create and manage seals”. Add “Open login-only seals” if you will give the agent secrets too. The program checks it with the server and saves it in <code>~/.config/cinderseal/account</code>, as plain text that only your user can read.</li>
+          </ul>
+          <p>It also creates the folder <code>~/received</code> for files that you send to the agent.</p>
+        </li>
+        <li id="connect">
+          <h3>Connect your agent</h3>
+          <p>Run the command for yours. An agent that uses a shell needs no connection: <code>cinderseal seal</code> works as soon as you have signed in.</p>
+          <ul class="choices">
+            <li>
+              <h4>Claude Code</h4>
+              <div class="code"><pre>claude mcp add --scope user cinderseal -- cinderseal mcp</pre></div>
+            </li>
+            <li>
+              <h4>Antigravity CLI (agy)</h4>
+              <div class="code"><pre>agy mcp add cinderseal -- cinderseal mcp</pre></div>
+              <p>From its documentation. We have not tested it.</p>
+            </li>
+            <li>
+              <h4>Hermes Agent</h4>
+              <div class="code"><pre>hermes mcp add cinderseal -- cinderseal mcp</pre></div>
+              <p>In a chat that is already open, type <code>/reload mcp</code>.</p>
+            </li>
+            <li>
+              <h4>Codex CLI</h4>
+              <div class="code"><pre>codex mcp add cinderseal -- cinderseal mcp</pre></div>
+            </li>
+            <li>
+              <h4>Another agent</h4>
+              <p>Any agent that can start a local MCP server will do. See <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md#connect-your-agent">how to connect it</a>.</p>
+            </li>
+          </ul>
+          <p>No agent has the token in its own configuration. It is only in <code>~/.config/cinderseal/account</code>. If you lose the computer, revoke the token in the same menu.</p>
+        </li>
+        <li>
+          <h3>Try it</h3>
+          <p>Ask your agent:</p>
+          <div class="code"><pre>Make a new random password and give it to me with CinderSeal.</pre></div>
+          <p>You get a link and a one-time password. Open the link, log in and paste the password.</p>
+        </li>
+      </ol>
+      </div>
+    </div>
+    <p class="more actions"><a class="button quiet" href="how-it-works.html">How it works</a> <a class="button quiet" href="./#limits">What you have to trust</a></p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <svg viewBox="0 0 64 64" aria-hidden="true" class="ash"><use href="#ash"/></svg>
+    <div>
+      <p>CinderSeal is free software under the <a href="https://github.com/kalfian/cinderseal/blob/main/LICENSE">AGPL-3.0</a> licence.</p>
+      <p class="muted">This page sets no cookies and loads nothing from other sites.</p>
+      <ul>
+        <li><a href="https://github.com/kalfian/cinderseal">Source</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="setup.html">Set-up guide</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">Threat model</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/API.md">HTTP API</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/SECURITY.md">Security policy</a></li>
+        <li><a href="llms.txt">llms.txt for agents</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<p class="sr" id="copy-status" role="status"></p>
+</body>
+</html>

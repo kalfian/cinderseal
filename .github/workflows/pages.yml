@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes the landing page in site/ as it is. Nothing is built.
+# Publishes the landing page in site/ as it is. It is built from site-src/ before the commit, and CI checks that.
 on:
   push:
     branches: [main]

@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { useSession } from '../../app/session'
 import { TextLink } from '../../components/button'
 import { CopyButton } from '../../components/copy'
-import { TextField } from '../../components/field'
+import { CONTROL, Field } from '../../components/field'
 import { PageHeading } from '../../components/heading'
 import { Sheet } from '../../components/sheet'
 import { useI18n } from '../../i18n'
@@ -20,7 +20,7 @@ function snippets(origin: string) {
     install: `go install github.com/kalfian/cinderseal/cmd/cinderseal@latest`,
     login: `${PROGRAM} login ${origin}`,
     seal: `grep '^DB_PASSWORD=' .env | ${PROGRAM} seal`,
-    open: `${PROGRAM} open --personal-password --dir <directory> '<link>'`,
+    open: `${PROGRAM} open --dir <directory> '<link>'`,
     remoteCommand: [
       `claude mcp add --transport http cinderseal-remote ${origin}/mcp \\`,
       `  --header "Authorization: Bearer ${TOKEN}"`,
@@ -64,8 +64,8 @@ export function McpGuide({ page = false }: { page?: boolean }) {
         </div>
       )}
       <ol className="grid border-b border-line">
-        <Way as={Sub} step={1} title={t('mcp.way.address')} when={t('mcp.way.addressWhen')}>
-          <AgentAddress address={`${origin}/llms.txt`} />
+        <Way as={Sub} step={1} title={t('mcp.way.prompt')} when={t('mcp.way.promptWhen')}>
+          <AgentPrompt prompt={agentPrompt(origin)} />
         </Way>
         <Way as={Sub} step={2} title={t('mcp.shell.title')} when={t('mcp.shell.when')}>
           <p>{t('mcp.shell.body', { command: PROGRAM })}</p>
@@ -100,7 +100,7 @@ export function McpGuide({ page = false }: { page?: boolean }) {
           <p>{t('mcp.local.can')}</p>
           <p>{t('mcp.local.content')}</p>
           <p>{t('mcp.local.install', { command: PROGRAM })}</p>
-          <p>{t('mcp.local.personal', { command: `${PROGRAM} login` })}</p>
+          <p>{t('mcp.local.login', { command: `${PROGRAM} login` })}</p>
           <Snippet
             caption={t('mcp.command')}
             label={t('mcp.local.commandLabel')}
@@ -176,21 +176,37 @@ function Way({
   )
 }
 
-/** The shortest way in: agents read the plain text there, because they do not run this page. */
-function AgentAddress({ address }: { address: string }) {
+/** Always English, like the page it names, so that it works the same in every agent. */
+function agentPrompt(origin: string) {
+  return (
+    `Set up CinderSeal on this computer by following ${origin}/llms.txt. ` +
+    'Check every step first and do only what is missing: install the cinderseal program, connect its MCP server to yourself, and check whether I am signed in. ' +
+    'If I am not, give me the one command to run in my own terminal. ' +
+    'Never ask me for the API token, and never write a secret into our chat. ' +
+    'At the end, tell me what was already there, what you changed and what is left for me.'
+  )
+}
+
+/** The shortest way in: agents read the plain text at the address in the prompt, because they do not run this page. */
+function AgentPrompt({ prompt }: { prompt: string }) {
   const { t } = useI18n()
   return (
     <Sheet className="grid gap-4 p-5 sm:p-6">
-      <TextField
-        label={t('mcp.address')}
-        hint={t('mcp.addressHint')}
-        value={address}
-        readOnly
-        onFocus={(event) => event.target.select()}
-        className="font-mono"
-      />
+      <Field label={t('mcp.prompt')} hint={t('mcp.promptHint')}>
+        {(control) => (
+          <textarea
+            {...control}
+            lang="en"
+            rows={7}
+            value={prompt}
+            readOnly
+            onFocus={(event) => event.target.select()}
+            className={`${CONTROL} field-sizing-content resize-none`}
+          />
+        )}
+      </Field>
       <div className="flex flex-wrap gap-2">
-        <CopyButton text={address} label={t('mcp.copyAddress')} look="wax" className="max-sm:w-full" />
+        <CopyButton text={prompt} label={t('mcp.copyPrompt')} look="wax" className="max-sm:w-full" />
       </div>
     </Sheet>
   )

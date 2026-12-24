@@ -262,7 +262,7 @@ func TestOpenWithoutFilesDir(t *testing.T) {
 	srv := servertest.Start(t, nil)
 	a, bare := newAgent(t, srv, t.TempDir()), newAgent(t, srv, "")
 	made := bare.ok("create_seal", obj{"generateSecret": true})
-	bare.fails("open_seal", obj{"link": made["link"]}, "CINDERSEAL_FILES_DIR")
+	bare.fails("open_seal", obj{"link": made["link"], "password": made["password"]}, "CINDERSEAL_FILES_DIR")
 	if n := a.views(made["id"]); n != 0 {
 		t.Errorf("%v views", n)
 	}
@@ -435,7 +435,6 @@ func TestRunConfiguration(t *testing.T) {
 		"must use https":            {"CINDERSEAL_URL": "http://seal.example.com"},
 		"an API token is":           {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_TOKEN": "not-a-token"},
 		"CINDERSEAL_FILES_DIR":      {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_FILES_DIR": "relative"},
-		"must be absolute":          {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_PASSWORD_FILE": "relative"},
 	} {
 		var out, log bytes.Buffer
 		err := Run(t.Context(), func(k string) string { return env[k] }, io.NopCloser(strings.NewReader("")), &out, &log, "test")
@@ -462,7 +461,7 @@ func TestSecretsStayOutOfTheConversation(t *testing.T) {
 		t.Errorf("an agent's seal must burn after one view and keep its password out of the link: %v", made)
 	}
 	a.ok("inspect_seal", obj{"link": made["link"]})
-	a.fails("open_seal", obj{"link": made["link"]}, "password is missing")
+	a.fails("open_seal", obj{"link": made["link"]}, "password")
 	res = a.call("open_seal", obj{"link": made["link"], "password": made["password"]})
 	if res.IsError || strings.Contains(text(res), value) {
 		t.Fatal(text(res))

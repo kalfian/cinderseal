@@ -10,7 +10,7 @@ name: cinderseal
 
 services:
   cinderseal:
-    image: ghcr.io/kalfian/cinderseal:${CINDERSEAL_VERSION:-0.2}
+    image: ghcr.io/kalfian/cinderseal:${CINDERSEAL_VERSION:-0.3}
     restart: unless-stopped
     stop_grace_period: 30s # lets running transfers finish
     environment:

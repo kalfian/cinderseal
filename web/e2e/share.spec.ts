@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { breakSeal, expect, logIn, PASSWORD, seal, test, visitor, watch } from './fixtures'
 
@@ -98,18 +97,15 @@ test('a seal made in a terminal opens in the browser', async ({ admin, browser, 
     })
     return ((await response.json()) as { secret: string }).secret
   }, PASSWORD)
-  const passwordFile = test.info().outputPath('personal')
-  writeFileSync(passwordFile, 'several plain words\n', { mode: 0o600 })
   const out = execFileSync(process.env.CINDERSEAL_E2E_BINARY!, ['seal', '--public', '--json'], {
-    env: { CINDERSEAL_URL: server.url, CINDERSEAL_TOKEN: secret, CINDERSEAL_PASSWORD_FILE: passwordFile },
+    env: { CINDERSEAL_URL: server.url, CINDERSEAL_TOKEN: secret },
     input: 'from a terminal\n',
     encoding: 'utf8',
   })
   expect(out).not.toContain('from a terminal')
-  const personal = 'several plain words'
-  expect(out).not.toContain(personal)
+  const made = JSON.parse(out) as { link: string; password: string }
   const reader = await visitor(browser)
-  await breakSeal(reader, { link: (JSON.parse(out) as { link: string }).link, password: personal })
+  await breakSeal(reader, made)
   await expect(reader.getByText('from a terminal')).toBeVisible()
 })
 

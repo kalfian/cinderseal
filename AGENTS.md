@@ -8,7 +8,8 @@ CinderSeal shares text and files as end-to-end encrypted seals that burn after a
 
 - The server never receives plaintext, seal passwords, link keys or file names. Endpoints that would need them do not belong in `internal/httpapi` or `/mcp`.
 - No MCP tool and no command accepts a secret as an argument, or prints one. Contents come from files or stdin and go to files.
-- A link never holds the seal password. Neither `cinderseal` nor the web app shows a password that a person chose, and a personal password file that exists but cannot be used is an error, never a fallback to a generated password.
+- A link never holds the seal password. The web app does not show a password that a person chose. `cinderseal` and the MCP tools always generate a new one.
+- The API token that `cinderseal login` saves is only sent to the server it was saved for, and a saved account that cannot be used is an error.
 - Admins never see contents, file names or labels.
 - A view is counted in one database transaction.
 - No telemetry, no external requests from the web app, no weaker Content Security Policy.
@@ -36,6 +37,7 @@ cd web && npm run lint && npm test && npm run build && npx playwright test
 ## Conventions
 
 - Every text in the web app exists in `web/src/i18n/en.ts` and `web/src/i18n/id.ts`.
+- The landing page in `site/` is generated: edit `site-src/`, in English and Indonesian, and run `node site-src/build.mjs`. Only `film.js`, `site.js`, `style.css`, `404.html` and `llms.txt` are written by hand. The film is rendered from `video/` with `node video/render.mjs --out site/video`.
 - The design system is described at the top of `web/src/index.css`. Use its tokens and the parts in `web/src/components`.
 - The agent guide served at `/llms.txt` is `internal/mcpserver/guide.md`. Keep it in step with `docs/MCP.md`.
 - Test data must not look like real credentials, because secret scanners flag it. Use plain words or generate it.

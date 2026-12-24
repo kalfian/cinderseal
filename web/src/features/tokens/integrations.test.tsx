@@ -4,7 +4,7 @@ import { routes } from '../../app/routes'
 import { api } from '../../lib/api'
 import { renderRoutes } from '../../test/render'
 
-const ADDRESS = `${window.location.origin}/llms.txt`
+const PROMPT = new RegExp(`by following ${window.location.origin}/llms\\.txt\\. .*Never ask me for the API token`)
 
 describe('integrations page', () => {
   it('shows the guide without a session or any token request', async () => {
@@ -12,11 +12,11 @@ describe('integrations page', () => {
     const { actor } = renderRoutes(routes, '/integrations', null)
     const focused = await screen.findByRole('heading', { level: 1, name: 'Integrations' })
     await waitFor(() => expect(focused).toHaveFocus())
-    const field = screen.getByLabelText('Give this address to your AI agent')
-    expect(field).toHaveValue(ADDRESS)
+    const field = screen.getByLabelText('Paste this prompt into your AI agent')
+    expect((field as HTMLTextAreaElement).value).toMatch(PROMPT)
     expect(field).toHaveAccessibleDescription(/no secrets.*never into the chat/)
-    await actor.click(screen.getByRole('button', { name: 'Copy address' }))
-    await expect(navigator.clipboard.readText()).resolves.toBe(ADDRESS)
+    await actor.click(screen.getByRole('button', { name: 'Copy prompt' }))
+    await expect(navigator.clipboard.readText()).resolves.toMatch(PROMPT)
     expect(screen.getByRole('button', { name: 'Copy server command' })).toBeVisible()
     expect(tokens).not.toHaveBeenCalled()
   })

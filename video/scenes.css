@@ -1,0 +1,947 @@
+/*
+ * The film's desk. Same tokens as site/style.css, light values only: a video has one colour scheme.
+ * Sizes are in world pixels. The camera in scenes.js scales the world, so a 26px line is 26px only at zoom 1.
+ * Two cuts share one world: "wide" is 1280x720, "tall" is 720x896 and moves the server under the chat.
+ */
+@font-face {
+  font-family: 'Commissioner';
+  font-weight: 100 900;
+  src: url('../site/fonts/commissioner-latin-flar-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 100 900;
+  src: url('../site/fonts/fraunces-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spline Sans Mono';
+  font-weight: 300 700;
+  src: url('../site/fonts/spline-sans-mono-latin-wght-normal.woff2') format('woff2');
+}
+:root {
+  --ash: #efe8de;
+  --paper: #fcf9f4;
+  --flap: #f4ede3;
+  --field: #fffefb;
+  --ink: #231917;
+  --muted: #645850;
+  --line: #dccfc1;
+  --edge: #8b7c72;
+  --wax: #9b1c1f;
+  --wax-deep: #6d1013;
+  --on-wax: #fff6f2;
+  --ember: #cf4a12;
+  --ember-text: #a03807;
+  --ember-wash: #fbe6d3;
+  --flame: #ff8a4c;
+  --sans: 'Commissioner', sans-serif;
+  --display: 'Fraunces', serif;
+  --mono: 'Spline Sans Mono', monospace;
+  --W: 1280px;
+  --H: 720px;
+  --cap: 150px;
+}
+[data-format='tall'] {
+  --W: 720px;
+  --H: 896px;
+  --cap: 236px;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  background: var(--ash);
+  overflow: hidden;
+}
+body {
+  color: var(--ink);
+  font: 400 26px/36px var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+ol {
+  list-style: none;
+}
+.defs {
+  position: absolute;
+}
+.wax {
+  fill: var(--wax);
+}
+.wax-ring {
+  fill: none;
+  stroke: var(--wax-deep);
+  stroke-width: 1.5;
+}
+.wax-flame {
+  fill: var(--flame);
+}
+.wax-key {
+  fill: var(--wax-deep);
+}
+.ash-edge {
+  fill: var(--flap);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+.ash-flame {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+#frame {
+  position: relative;
+  width: var(--W);
+  height: var(--H);
+  overflow: hidden;
+  background: var(--ash);
+}
+#desk {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, #d9cbbb 0 2.2px, transparent 2.6px);
+}
+#world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+#world > * {
+  position: absolute;
+}
+
+/* Sheets of paper on the desk */
+.sheet {
+  width: 640px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1.5px var(--line),
+    0 2px 3px rgb(52 28 18 / 0.06),
+    0 30px 44px -30px rgb(52 28 18 / 0.5);
+}
+.bar {
+  padding: 12px 28px;
+  border-bottom: 1.5px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  background: var(--flap);
+  color: var(--muted);
+  font: 600 20px/28px var(--sans);
+  white-space: nowrap;
+}
+.pane {
+  padding: 22px 28px 28px;
+}
+.who {
+  color: var(--muted);
+  font: 650 20px/28px var(--sans);
+}
+.bubble {
+  width: fit-content;
+  margin: 4px 0 18px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: var(--flap);
+  white-space: nowrap;
+}
+[data-lang='id'] .bubble {
+  font-size: 25px;
+}
+.said {
+  margin-top: 10px;
+}
+pre,
+code {
+  font-family: var(--mono);
+}
+code {
+  font-size: 0.88em;
+}
+.ran {
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font: 500 22px/32px var(--mono);
+  white-space: pre-wrap;
+}
+.ran .out {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font: 400 19.5px/28px var(--mono);
+}
+.ran .out > span {
+  display: block;
+}
+.ran .out i {
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 600;
+}
+.rest {
+  opacity: 0;
+}
+.typing .seen {
+  box-shadow: 3px 0 0 var(--ink);
+}
+
+/* The value itself: the thing to follow by eye */
+.chip {
+  display: inline-block;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--ember-wash);
+  box-shadow: inset 0 0 0 1.5px rgb(207 74 18 / 0.45);
+  color: var(--ember-text);
+  font: 600 22px/34px var(--mono);
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+.chip[data-slot]:not(.on) {
+  opacity: 0;
+}
+#flyers .chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+}
+.chip.cipher {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--muted);
+}
+#routes {
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+#routes path {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 10;
+}
+
+.chat {
+  left: 0;
+  top: 0;
+}
+#chat3 {
+  min-height: 600px;
+}
+.linkline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 12px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.linkline .mini {
+  width: 40px;
+  height: 40px;
+}
+.linkline .mini:not(.on) svg {
+  opacity: 0;
+}
+.linkline .href {
+  color: var(--wax);
+  font: 600 20px/30px var(--mono);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The server and its .env */
+.server {
+  left: 720px;
+  top: 0;
+}
+[data-format='tall'] .server {
+  left: 0;
+  top: 800px;
+}
+.file {
+  border-radius: 12px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.file .tab {
+  padding: 8px 16px;
+  border-bottom: 1.5px solid var(--line);
+  color: var(--muted);
+  font: 500 19px/26px var(--mono);
+}
+.file pre {
+  padding: 12px 16px 14px;
+  font: 400 22px/36px var(--mono);
+}
+.bench {
+  height: 0;
+  overflow: hidden;
+}
+.bench-in {
+  position: relative;
+  height: 356px;
+  padding-top: 76px;
+}
+.envelope {
+  position: relative;
+  width: 400px;
+  height: 250px;
+  margin: 0 auto;
+  perspective: 900px;
+}
+.envelope > svg,
+.env-flap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 400px;
+}
+.env-back rect {
+  fill: #e9dfd1;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+.env-front path {
+  fill: var(--paper);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.env-flap {
+  height: 140px;
+  transform-origin: 50% 1px;
+}
+.env-flap path {
+  fill: var(--flap);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.envelope .letter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 20px;
+  width: fit-content;
+  margin: 0 auto;
+}
+.envelope .stamp {
+  left: 144px;
+  top: 76px;
+  width: 112px;
+  overflow: visible;
+  filter: drop-shadow(0 3px 2px rgb(60 10 8 / 0.35));
+}
+.ripple {
+  position: absolute;
+  left: 140px;
+  top: 72px;
+  width: 120px;
+  height: 120px;
+  border: 4px solid var(--wax);
+  border-radius: 50%;
+  opacity: 0;
+}
+.bench-note {
+  margin-top: 12px;
+  color: var(--muted);
+  font: 600 20px/28px var(--sans);
+  text-align: center;
+}
+
+/* Left of the chat: everything outside the server */
+.side {
+  left: -720px;
+}
+#hist {
+  top: 40px;
+}
+#prov {
+  top: 310px;
+}
+.side .line {
+  font: 400 23px/34px var(--sans);
+}
+.side .line + .line {
+  margin-top: 8px;
+}
+.muted {
+  color: var(--muted);
+}
+.strong {
+  font-weight: 650;
+}
+#term {
+  top: 90px;
+}
+.terminal ol {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+.terminal li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.box {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+}
+.prompt {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 22px/32px var(--mono);
+}
+.caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  background: currentColor;
+  vertical-align: -0.2em;
+}
+
+/* Your browser, with the page that opens a seal (web/src/pages, simplified to what matters) */
+.browser {
+  left: -720px;
+  top: -20px;
+  height: 690px;
+  overflow: hidden;
+}
+.browser .bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.reload {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.reload svg {
+  width: 22px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.url {
+  flex: 1;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--ink);
+  font: 500 19px/28px var(--mono);
+}
+.page {
+  position: relative;
+  height: 633px;
+  padding: 28px 32px;
+  background: var(--ash);
+}
+.card {
+  position: absolute;
+  left: 40px;
+  top: 74px;
+  width: 560px;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1.5px var(--line),
+    0 24px 36px -28px rgb(52 28 18 / 0.5);
+}
+.cflap {
+  position: relative;
+  height: 96px;
+}
+.cflap > svg:first-child {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px 16px 0 0;
+}
+.cflap path {
+  fill: var(--flap);
+  stroke: var(--line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.cseal {
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  width: 92px;
+  margin-left: -46px;
+  overflow: visible;
+}
+#half-l,
+#half-r,
+.rest-l,
+.rest-r {
+  transform-origin: 32px 58px;
+}
+.rest-l {
+  transform: translate(-3px, 1px) rotate(-8deg);
+}
+.rest-r {
+  transform: translate(3.5px, 2px) rotate(10deg);
+}
+.cbody {
+  padding: 48px 36px 22px;
+}
+.display {
+  font: 600 36px/40px var(--display);
+  letter-spacing: -0.018em;
+  text-align: center;
+  text-wrap: balance;
+}
+.display.left {
+  text-align: left;
+}
+.tags {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tag {
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--flap);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font: 650 17px/26px var(--sans);
+  white-space: nowrap;
+}
+.label {
+  margin-top: 18px;
+  font: 650 20px/28px var(--sans);
+}
+.input {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  margin-top: 6px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: 600 22px/1 var(--mono);
+  letter-spacing: 0.14em;
+}
+.input.focus {
+  box-shadow:
+    inset 0 0 0 1.5px var(--edge),
+    0 0 0 2px var(--paper),
+    0 0 0 4.5px var(--ink);
+}
+.input .caret {
+  width: 2px;
+  height: 28px;
+  background: var(--ink);
+}
+.press {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  margin-top: 18px;
+  border-radius: 10px;
+  background: var(--wax);
+  box-shadow: inset 0 -3px 0 var(--wax-deep);
+  color: var(--on-wax);
+  font: 650 24px/1 var(--sans);
+}
+.press.down {
+  background: #7f1417;
+  box-shadow: none;
+  translate: 0 2px;
+}
+.note {
+  margin-top: 10px;
+  color: var(--muted);
+  font: 400 18px/26px var(--sans);
+  text-align: center;
+}
+.opened {
+  padding: 32px 36px 36px;
+}
+.opened .cseal {
+  position: static;
+  margin: 0 0 6px -6px;
+}
+.sub {
+  margin-top: 6px;
+  color: var(--muted);
+  font: 400 20px/28px var(--sans);
+}
+.sub.center {
+  text-align: center;
+}
+.last {
+  margin-top: 16px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--ember-wash);
+  font: 400 19px/27px var(--sans);
+}
+.textbox {
+  margin-top: 16px;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.thead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1.5px solid var(--line);
+  color: var(--muted);
+  font: 700 15px/20px var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.copybtn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--ink);
+  font: 650 18px/26px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.textbox pre {
+  padding: 16px;
+  font: 400 22px/34px var(--mono);
+}
+/* In the app the decrypted text is plain. The mark is ours: it is the value we have followed. */
+.textbox .chip {
+  margin-left: 2px;
+}
+.gone .cbody {
+  padding-bottom: 44px;
+}
+.burnline {
+  position: absolute;
+  left: 24px;
+  width: 592px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(var(--flame), var(--ember));
+  box-shadow:
+    0 0 0 1px rgb(207 74 18 / 0.5),
+    0 -14px 28px 6px rgb(255 138 76 / 0.55);
+  opacity: 0;
+}
+
+#cursor {
+  left: 0;
+  top: 0;
+  width: 46px;
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 4px 4px rgb(35 25 23 / 0.35));
+  transform-origin: 5px 2px;
+}
+#click {
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* Titles. The caption band is part of the frame, not of the world. */
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#hud::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--cap) + 40px);
+  background: linear-gradient(rgb(239 232 222 / 0), var(--ash) 40px);
+}
+#tag {
+  position: absolute;
+  left: 32px;
+  top: 26px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 20px 6px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 650 24px/32px var(--sans);
+  white-space: nowrap;
+}
+[data-format='tall'] #tag {
+  left: 24px;
+  top: 22px;
+}
+#tag .n {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ember);
+  color: #fff;
+  font: 700 20px/1 var(--mono);
+}
+#caps p {
+  position: absolute;
+  left: 44px;
+  right: 44px;
+  bottom: 32px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: calc(var(--cap) - 44px);
+  font: 600 46px/52px var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+#caps p.big {
+  font-size: 54px;
+  line-height: 58px;
+}
+[data-format='tall'] #caps p {
+  left: 32px;
+  right: 32px;
+  bottom: 28px;
+  font-size: 42px;
+  line-height: 48px;
+}
+[data-format='tall'] #caps p.big {
+  font-size: 48px;
+  line-height: 54px;
+}
+#caps p span {
+  display: block;
+  max-width: 1080px;
+}
+
+/* End frame */
+#end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 36px;
+  padding: 48px 56px 44px;
+  background: var(--ash);
+}
+.have {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.have li {
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1.5px var(--line),
+    0 30px 44px -30px rgb(52 28 18 / 0.5);
+}
+.have .k {
+  color: var(--muted);
+  font: 650 24px/32px var(--sans);
+}
+.have .v {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  margin: 14px 0 12px;
+  white-space: nowrap;
+}
+.have .chip {
+  font-size: 26px;
+  line-height: 44px;
+  padding: 0 14px;
+}
+.have .dead {
+  color: var(--muted);
+  font: 500 19px/28px var(--mono);
+}
+.have .dead span {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.have .dead svg {
+  width: 44px;
+  flex: none;
+}
+.have .hex {
+  color: var(--muted);
+  font: 500 22px/28px var(--mono);
+}
+.have .d {
+  margin-top: auto;
+  font: 600 30px/36px var(--display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.sign {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.sign svg {
+  width: 148px;
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 4px 3px rgb(60 10 8 / 0.3));
+}
+.sign .name {
+  color: var(--muted);
+  font: 650 28px/36px var(--display);
+}
+.sign .line {
+  font: 600 76px/80px var(--display);
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+[data-format='tall'] #end {
+  grid-template-rows: auto 1fr;
+  gap: 24px;
+  padding: 32px 32px 36px;
+}
+[data-format='tall'] .have {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+[data-format='tall'] .have li {
+  padding: 18px 24px 20px;
+}
+[data-format='tall'] .have .v {
+  min-height: 48px;
+  margin: 8px 0;
+}
+[data-format='tall'] .have .d {
+  font-size: 28px;
+  line-height: 34px;
+}
+[data-format='tall'] .sign {
+  gap: 18px;
+}
+[data-format='tall'] .sign svg {
+  width: 96px;
+}
+[data-format='tall'] .sign .line {
+  font-size: 44px;
+  line-height: 48px;
+}
+[data-format='tall'] .sign .name {
+  font-size: 24px;
+  line-height: 30px;
+}
+
+/* The one-time password of a seal: the second thing to follow. Never a string that looks like a credential. */
+.key {
+  display: inline-block;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 19.5px/30px var(--mono);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.key[data-slot]:not(.on) {
+  opacity: 0;
+}
+#flyers .key {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.keyline {
+  margin-top: 8px;
+}
+.input .key {
+  position: absolute;
+}
+.input {
+  position: relative;
+}
+.apphead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -12px 8px 14px;
+  font: 650 19px/28px var(--sans);
+}
+.apphead svg {
+  width: 32px;
+}
+.apphead .brand {
+  margin-right: auto;
+  font: 650 21px/28px var(--display);
+}
+.apphead .avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+}
+.have .dead {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.key.spent {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+#caps i {
+  font-style: normal;
+  white-space: nowrap;
+}

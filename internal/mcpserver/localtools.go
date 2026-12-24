@@ -19,8 +19,6 @@ import (
 type localTools struct {
 	client *client.Client
 	files  *fileDir // nil: file features are off
-	// personal is read for each seal, so that a new password counts at once.
-	personal personalFile
 
 	// busy is held by create_seal and open_seal. It bounds memory and keeps
 	// parallel calls for one seal from using two views.
@@ -41,13 +39,12 @@ type opening struct {
 // they start with the first request that reaches it.
 const viewTime = 14 * time.Minute
 
-func addLocalTools(s *mcp.Server, c *client.Client, files *fileDir, personal personalFile) {
-	t := &localTools{client: c, files: files, personal: personal, busy: make(chan struct{}, 1), pending: map[[sha256.Size]byte]*opening{}}
+func addLocalTools(s *mcp.Server, c *client.Client, files *fileDir) {
+	t := &localTools{client: c, files: files, busy: make(chan struct{}, 1), pending: map[[sha256.Size]byte]*opening{}}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  "create_seal",
 		Title: "Create a seal",
-		Description: "Hands a secret to someone without putting it into this conversation. Encrypts content on this computer, stores the ciphertext on the CinderSeal server and returns its link. " +
-			"Opening it needs a password too: the personal password that the user set up on this computer, which you never see, or else a new one, which is returned. " +
+		Description: "Hands a secret to someone without putting it into this conversation. Encrypts content on this computer, stores the ciphertext on the CinderSeal server and returns its link and a new password for it. Opening the seal needs both. " +
 			"By default only signed-in users of the server can open it, and it burns after 1 view or 24 hours. " +
 			"There is no way to pass content directly, because it would become part of this conversation: name a file with textFile or files, " +
 			"without reading it yourself, or use generateSecret for a new password.",
@@ -105,14 +102,13 @@ type createIn struct {
 	Access           string   `json:"access,omitempty" jsonschema:"login: only signed-in users of the server; public: anyone with the link and password"`
 	MaxViews         int      `json:"maxViews,omitempty" jsonschema:"burn the seal after this many views"`
 	UnlimitedViews   bool     `json:"unlimitedViews,omitempty" jsonschema:"no view limit. Only if the user asks"`
-	RandomPassword   bool     `json:"randomPassword,omitempty" jsonschema:"return a new seal password instead of using the personal password of the user. Only for a recipient who is not the user"`
 	ExpiresInSeconds int64    `json:"expiresInSeconds,omitempty" jsonschema:"lifetime of the seal"`
 }
 
 type createOut struct {
 	ID         string    `json:"id"`
 	Link       string    `json:"link"`
-	Password   string    `json:"password,omitempty" jsonschema:"missing if the seal has the personal password of the user"`
+	Password   string    `json:"password"`
 	Access     string    `json:"access"`
 	ExpiresAt  time.Time `json:"expiresAt"`
 	MaxViews   *int      `json:"maxViews"`
@@ -137,14 +133,6 @@ func (t *localTools) create(ctx context.Context, _ *mcp.CallToolRequest, in crea
 		return fail[createOut](err)
 	}
 	defer t.unlock()
-
-	personal := ""
-	if !in.RandomPassword {
-		var err error
-		if personal, err = t.personal.read(); err != nil {
-			return fail[createOut](fmt.Errorf("nothing was sealed: %w", err))
-		}
-	}
 
 	// Known limits avoid loading and encrypting what the server would refuse.
 	status, err := t.client.Status(ctx)
@@ -192,14 +180,14 @@ func (t *localTools) create(ctx context.Context, _ *mcp.CallToolRequest, in crea
 	}
 
 	made, err := t.client.Create(ctx, content, client.CreateOptions{Label: in.Label, Access: in.Access, MaxViews: views,
-		ExpiresIn: time.Duration(in.ExpiresInSeconds) * time.Second, Password: personal})
+		ExpiresIn: time.Duration(in.ExpiresInSeconds) * time.Second})
 	if err != nil {
 		if secretFile != "" {
 			t.files.root.Remove(secretFile)
 		}
 		return fail[createOut](err)
 	}
-	out := created(made, personal != "")
+	out := created(made)
 	out.SecretFile = secretFile
 	return reply(out)
 }
@@ -211,15 +199,15 @@ func joinText(a, b string) string {
 	return a + "\n" + b
 }
 
-func created(made client.Created, personal bool) createOut {
+func created(made client.Created) createOut {
+	who := "whoever has both can open it"
+	if made.Seal.Access == client.AccessLogin {
+		who = "every user of the server who has both can open it"
+	}
 	out := createOut{ID: made.Seal.ID, Link: made.Link, Password: made.Password, Access: made.Seal.Access,
 		ExpiresAt: made.Seal.ExpiresAt, MaxViews: made.Seal.MaxViews,
-		Advice: "Whoever has both the link and the password can open the seal, so send them through different channels. Neither can be recovered later. " +
-			"To keep the password out of this conversation next time, the user can choose a personal password: they run \"cinderseal password\" themselves in a terminal on this computer."}
-	if personal {
-		out.Password = ""
-		out.Advice = "Give the user the link. They open it with their personal password, which only they know. Never ask for it, read it or write it here."
-	}
+		Advice: "Give the user both the link and the password, and ask them to open the seal soon: until it burns, " + who +
+			". For someone else, send the two through different channels. Neither can be recovered later."}
 	if n := made.Seal.MaxViews; n != nil && *n == 1 {
 		out.Advice += " If the seal has already burned when the recipient opens it, someone else opened it: replace the secret."
 	}
@@ -249,7 +237,7 @@ func (t *localTools) inspect(ctx context.Context, _ *mcp.CallToolRequest, in ins
 
 type openIn struct {
 	inspectIn
-	Password string `json:"password,omitempty" jsonschema:"the seal password. Leave it out to use the personal password of the user"`
+	Password string `json:"password" jsonschema:"the seal password"`
 }
 
 type openOut struct {
@@ -280,13 +268,6 @@ func textAsFile(text string) client.File {
 func (t *localTools) open(ctx context.Context, _ *mcp.CallToolRequest, in openIn) (*mcp.CallToolResult, openOut, error) {
 	if t.files == nil {
 		return fail[openOut](errors.New("the seal was not opened and no view was used, because its content cannot be saved: " + filesOff))
-	}
-	usedPersonal := in.Password == ""
-	if usedPersonal {
-		var err error
-		if in.Password, err = t.personal.read(); err != nil {
-			return fail[openOut](fmt.Errorf("the seal was not opened: %w", err))
-		}
 	}
 	if in.Password == "" {
 		return fail[openOut](errors.New("the seal was not opened: its password is missing"))
@@ -324,10 +305,6 @@ func (t *localTools) open(ctx context.Context, _ *mcp.CallToolRequest, in openIn
 		}
 		if err != nil {
 			delete(t.pending, key) // the refusal shows that no view was used
-			if e, ok := errors.AsType[*client.Error](err); ok && usedPersonal && e.Code == "wrong_password" {
-				return fail[openOut](errors.New("the seal was not opened and no view was used: the personal password of the user does not open it, so it has a password of its own. " +
-					"Pass that one if the sender gave it. Never ask the user for their personal password"))
-			}
 			return fail[openOut](err)
 		}
 		o.unlocked, t.pending[key] = unlocked, o

@@ -1,0 +1,316 @@
+// Kata-kata halaman depan dalam bahasa Indonesia. Kuncinya sama dengan en.mjs.
+// Istilahnya mengikuti aplikasi (web/src/i18n/id.ts): segel, tautan, kata sandi, agen, hangus, percakapan.
+const REPO = 'https://github.com/kalfian/cinderseal'
+
+export default {
+  meta: {
+    title: 'CinderSeal: agen AI menyerahkan kata sandi tanpa menuliskannya di percakapan',
+    description:
+      'Open source dan dipasang di server sendiri. Agen AI menyegel rahasia langsung dari sumbernya, dan percakapan hanya mendapat tautan serta kata sandi sekali pakai. Anda membacanya di browser, lalu segelnya hangus.',
+    imageAlt: 'Amplop kertas yang ditutup segel lilin merah, di samping tulisan: Kata sandi tidak pernah masuk ke percakapan.',
+    howTitle: 'Cara kerja CinderSeal: apa yang dipegang tiap pihak, langkah demi langkah',
+    howDescription:
+      'Dari pemasangan sampai hangus: apa yang ada di komputer Anda, di percakapan beserta penyedia AI-nya, dan di server CinderSeal setelah tiap langkah, juga apa isi disk server.',
+    setupTitle: 'Memasang CinderSeal: server dan agen AI Anda',
+    setupDescription:
+      'Pasang server CinderSeal dengan satu file compose, lalu hubungkan Claude Code, Antigravity CLI, Hermes Agent, Codex CLI, atau agen apa pun yang punya shell.',
+  },
+  nav: {
+    skip: 'Langsung ke isi',
+    label: 'Utama',
+    language: 'Bahasa',
+    use: 'Cara pakai',
+    safe: 'Kenapa aman',
+    setup: 'Pasang',
+  },
+  foot: {
+    licence: `CinderSeal adalah perangkat lunak bebas berlisensi <a href="${REPO}/blob/main/LICENSE">AGPL-3.0</a>.`,
+    quiet: 'Halaman ini tidak memasang cookie dan tidak memuat apa pun dari situs lain.',
+    source: 'Kode sumber',
+    how: 'Cara kerja',
+    setup: 'Panduan pemasangan',
+    threat: 'Model ancaman',
+    security: 'Kebijakan keamanan',
+    llms: 'llms.txt untuk agen',
+  },
+  cta: { install: 'Pasang sekarang', source: 'Baca kodenya', guide: 'Panduan pemasangan lengkap', back: 'Kembali ke ringkasan' },
+
+  hero: {
+    eyebrow: 'Untuk Anda yang membiarkan agen AI bekerja di server',
+    h1: 'Kata sandi tidak pernah masuk ke percakapan.',
+    lead: 'Hari ini, kata sandi yang Anda minta dari agen ikut tersimpan di riwayat percakapan dan sampai ke penyedia AI. Dengan CinderSeal, agen menyegelnya di tempat, dan Anda membacanya sekali di browser. Yang pernah ada di percakapan hanyalah kunci sekali pakai.',
+  },
+  film: {
+    label: 'Film 46 detik tanpa suara: satu permintaan yang sama kepada tiga agen. Uraian tertulisnya ada setelah film.',
+    download: 'Unduh film sebagai MP4',
+    play: 'Putar film',
+    partsLabel: 'Bagian film',
+    parts: [
+      ['Agen yang menampilkannya', 'Anda dapat. Percakapan juga.'],
+      ['Agen yang hati-hati', 'Tidak bocor. Anda repot sendiri.'],
+      ['Dengan CinderSeal', 'Anda dapat. Percakapan tidak.'],
+    ],
+    scriptTitle: 'Isi film dalam kata-kata',
+    scriptNote: '46 detik, tanpa suara. Tiga kali permintaan yang sama: “Saya perlu kata sandi database staging.”',
+    script: [
+      [
+        'Agen yang menampilkannya',
+        'Agen menjalankan <code>grep \'^DB_PASSWORD=\' .env</code>. Nilainya keluar dari file di server dan muncul di percakapan, dua kali: di keluaran perintah dan di jawaban agen, “Ini dia”. Dari sana nilainya ikut tersimpan di riwayat percakapan, dan masih di sana berminggu-minggu kemudian, serta sampai ke penyedia AI yang menerima setiap pesan. Anda dapat kata sandinya. Begitu juga siapa pun yang bisa membaca percakapan itu.',
+      ],
+      [
+        'Agen yang hati-hati',
+        'Agen menjawab: “Kata sandi tidak akan saya tampilkan di sini. Percakapan ini akan menyimpannya. Silakan masuk ke server dan baca sendiri di .env.” Tidak ada yang bocor, tetapi sekarang itu jadi tugas Anda: minta akses ke server, masuk lewat SSH, cari file-nya, lalu baca.',
+      ],
+      [
+        'Dengan CinderSeal',
+        'Agen menjalankan <code>grep \'^DB_PASSWORD=\' .env | cinderseal seal</code>. Nilainya berpindah dari file langsung ke dalam amplop, berubah menjadi isi terenkripsi di perjalanan, lalu amplop ditutup segel lilin: dienkripsi di mesin itu, tidak pernah ditampilkan. Program mencetak tautan, kata sandi sekali pakai, dan “Opens 1 time(s) for users of this server”, lalu agen meneruskan keduanya. Anda membuka tautan di browser, dalam keadaan masuk ke server CinderSeal Anda sendiri, lalu menempelkan kata sandi sekali pakai itu. Segel terbuka dan halaman menampilkan <code>DB_PASSWORD=</code> beserta nilai aslinya, didekripsi di browser Anda. Setelah satu kali dibuka, segel hangus: tautan yang sama kini menampilkan “Segel ini tidak bisa dibuka”.',
+      ],
+      [
+        'Yang dipegang tiap pihak pada akhirnya',
+        'Anda: kata sandinya, dibaca sekali di browser. Percakapan: tautan dan kata sandi yang sudah tidak membuka apa-apa. Server CinderSeal: isi terenkripsi yang tidak bisa dibacanya, dihapus setelah hangus.',
+      ],
+    ],
+    honest: 'Animasi dari perintah asli, keluaran aslinya, dan halaman pembuka segel yang sebenarnya. “Nilai aslinya” dan “kata sandi sekali pakai” menggantikan teks yang tidak ingin kami tampilkan.',
+  },
+  facts: [
+    ['Open source', 'AGPL-3.0, setiap barisnya ada di GitHub'],
+    ['Di server sendiri', 'Satu kontainer kecil di server Anda'],
+    ['Terenkripsi ujung ke ujung', 'Server menyimpan yang tidak bisa dibacanya'],
+    ['Tanpa telemetri', 'Tanpa analitik, tanpa permintaan ke pihak lain'],
+  ],
+
+  compare: {
+    h2: 'Hari ini pilihannya cuma dua: bocor, atau repot',
+    lead: 'Agen di server Anda bisa menjangkau rahasianya. Yang jadi soal adalah jalan pulangnya ke Anda.',
+    cols: ['Jawaban agen', 'Apakah Anda dapat kata sandinya?', 'Yang tertinggal di percakapan'],
+    rows: [
+      ['Menampilkan kata sandinya', 'Ya', 'Kata sandinya, selama percakapan itu masih ada. Penyedia AI juga sudah menerimanya.', 'bad'],
+      ['Menolak, karena berhati-hati', 'Tidak. Anda masuk lewat SSH dan mencarinya sendiri.', 'Tidak ada', 'meh'],
+      ['Menyegelnya dengan CinderSeal', 'Ya, sekali, di browser Anda', 'Tautan dan kata sandi sekali pakai. Bukan rahasianya.', 'good'],
+    ],
+  },
+
+  use: {
+    h2: 'Satu perintah untuk agen. Satu tautan untuk Anda.',
+    lead: 'Tidak ada kebiasaan baru. Anda meminta seperti biasa, dan jawabannya berupa tautan.',
+    steps: [
+      {
+        h: 'Anda meminta. Agen menyegel.',
+        p: 'Barisnya mengalir dari file langsung ke enkripsi, di mesin tempat agen bekerja. Yang dicetak hanya ini:',
+        after: 'Agen meneruskan tautan dan kata sandi sekali pakai itu kepada Anda.',
+      },
+      {
+        h: 'Anda membuka tautannya.',
+        p: 'Di browser, dalam keadaan masuk ke server CinderSeal Anda sendiri. Tempel kata sandi sekali pakainya, lalu buka segel.',
+        alt: 'Halaman CinderSeal untuk membuka segel: amplop bersegel lilin merah, judul “Ada kiriman tersegel untuk Anda”, keterangan “Hangus dalam 23 jam” dan “Bisa dibuka 1 kali lagi”, kolom kata sandi yang sudah terisi, dan tombol “Buka segel”.',
+      },
+      {
+        h: 'Anda membacanya. Lalu hangus.',
+        p: 'Browser mendekripsinya dan menampilkannya sekali. Setelah itu, tautan dan kata sandi di percakapan tidak membuka apa-apa.',
+        alt: 'Halaman setelah segel dibuka: segel lilin yang patah, judul “Segel terbuka”, keterangan “Ini kesempatan terakhir membuka”, dan teks hasil dekripsi DB_PASSWORD=the real value dengan tombol untuk menyalinnya.',
+      },
+    ],
+    key: 'kata sandi sekali pakai',
+    aside: 'Arah sebaliknya juga bisa. Anda menyegel kunci API di browser, lalu memberi agen tautan beserta kata sandinya. Agen membukanya di mesinnya, menyimpan kunci itu ke file, dan hanya melihat path-nya.',
+  },
+
+  safe: {
+    h2: 'Server menyimpan yang tidak bisa dibacanya',
+    lead: 'Enkripsi terjadi di mesin agen dan di browser Anda. Untuk membaca sebuah segel, perlu dua hal yang tidak pernah ada di disk server.',
+    parts: [
+      ['https://<wbr>seal.example.com<wbr>/s/ID', 'Hanya bagian tautan ini yang sampai ke server. Dengan itu server menemukan file terenkripsinya.'],
+      ['#KEY', 'Sisa tautannya. Browser tidak mengirimkannya ke server.'],
+      ['+ kata sandi', 'Kata sandi khusus untuk segel ini. Server tidak pernah menerimanya.'],
+    ],
+    points: [
+      ['Disegel di sumbernya', 'Teks, file, dan nama file dienkripsi bersama sebelum ada yang diunggah. Tidak ada perintah atau tool yang menerima rahasia sebagai argumen, atau menampilkannya.'],
+      ['Sekali buka, dihitung sekali', 'Secara bawaan, segel dari agen hanya bisa dibuka satu kali, dalam 24 jam, dan hanya oleh pemilik akun di server Anda.'],
+      ['Hangus berarti dihapus', 'Salt dan hash pemeriksa langsung dihapus, isi terenkripsinya dalam waktu sekitar 16 menit.'],
+    ],
+    more: 'Lihat apa yang dipegang tiap pihak, langkah demi langkah',
+    openH: 'Tidak ada yang disembunyikan',
+    openLead: 'Anda tidak perlu percaya begitu saja pada kata-kata kami. Semuanya bisa Anda periksa.',
+    open: [
+      `<a href="${REPO}">Seluruh kode sumbernya</a> terbuka dengan lisensi AGPL-3.0, lengkap dengan <a href="${REPO}/blob/main/docs/CRYPTO.md">format enkripsinya</a>: AES-256-GCM, Argon2id, HKDF-SHA256.`,
+      `<a href="${REPO}/blob/main/docs/THREAT_MODEL.md">Model ancamannya</a> memuat apa yang dilindungi dan apa yang tidak.`,
+      'Aplikasinya tidak punya akses internet, tidak mengirim telemetri, dan berjalan dalam satu kontainer di server Anda sendiri.',
+      '<a href="#limits">Batasannya</a> ditulis di halaman ini, bukan di catatan kaki.',
+    ],
+    noticeH: 'CinderSeal masih baru dan belum pernah diaudit keamanannya oleh pihak independen.',
+    noticeP: `Baca <a href="#limits">apa saja yang harus Anda percayai</a> dan <a href="${REPO}/blob/main/docs/THREAT_MODEL.md">model ancamannya</a> sebelum mengandalkannya.`,
+    noticeLabel: 'Sebelum Anda mengandalkannya',
+  },
+
+  agents: {
+    h2: 'Cocok dengan agen yang sudah Anda pakai',
+    lead: 'Satu program di shell, atau hal yang sama lewat MCP. Program ini mengambil rahasia dari sumbernya dan hanya mencetak tautan, kata sandi sekali pakai, atau path.',
+    listLabel: 'Agen',
+    list: ['Claude Code', 'Antigravity CLI', 'Hermes Agent', 'Codex CLI', 'Klien MCP apa pun', 'Agen apa pun yang punya shell'],
+    commands: [
+      ['Menyerahkan nilai yang sudah ada', 'Barisnya mengalir dari file langsung ke enkripsi.'],
+      ['Menyerahkan file', 'Nama dan isinya dienkripsi bersama. Server tidak melihat keduanya.'],
+      ['Membuat kata sandi baru', 'Satu salinan masuk ke file baru, satu lagi ke dalam segel. Tidak ada yang ditampilkan.'],
+      ['Menerima rahasia dari Anda', 'Untuk segel yang Anda buat di browser. Agen membaca kata sandinya dari stdin dan hanya mencetak path file yang disimpan.'],
+    ],
+  },
+
+  people: {
+    h2: 'Orang juga bisa memakainya, tanpa agen',
+    p: [
+      'Tulis teks atau tambahkan file di browser, tentukan kapan hangus dan siapa yang boleh membuka, lalu kirim tautannya. Semuanya dienkripsi sebelum diunggah.',
+      'Kirim kata sandinya lewat jalur lain, misalnya telepon. Untuk orang yang tidak punya akun, pilih “Siapa pun yang punya tautan dan kata sandi”.',
+    ],
+    list: ['Hangus setelah 1 kali dibuka, atau sebanyak yang Anda tentukan', 'Hangus setelah 24 jam secara bawaan, paling lama 30 hari', 'Untuk siapa pun yang punya tautan dan kata sandi, atau hanya untuk akun di server Anda', 'Bahasa Indonesia dan Inggris, tema terang dan gelap'],
+    alt: 'Halaman Segel baru di CinderSeal. Di kiri, surat dengan teks singkat dan dua file terlampir; di kanan, aturan hangus: hangus setelah 24 jam, batas buka, dan siapa yang bisa membuka.',
+  },
+
+  limits: {
+    h2: 'Yang tetap harus Anda percayai',
+    lead: `CinderSeal tidak melindungi Anda dari hal-hal berikut. Daftar lengkapnya ada di <a href="${REPO}/blob/main/docs/THREAT_MODEL.md">model ancaman</a>.`,
+    items: [
+      ['Agen, dan komputernya', 'CinderSeal membuat agen tidak perlu membaca rahasia, tetapi agen yang punya akses ke sumbernya tetap bisa menampilkannya. Agen berjalan sebagai pengguna Anda, jadi ia juga bisa membaca file yang berisi token API Anda.'],
+      ['Percakapan, sampai segelnya Anda buka', 'Percakapan memegang tautan dan kata sandi sekali pakainya, begitu juga penyedia AI. Sebelum segel hangus, orang yang membaca percakapan dan punya akun di server Anda bisa membukanya lebih dulu. Jadi, segeralah buka. Kalau segel ternyata sudah hangus saat Anda membukanya, ganti rahasianya.'],
+      ['Percakapan ditambah disk server', 'Tautan dan kata sandi bersama-sama adalah kunci lengkapnya. Orang yang memegang keduanya dan salinan disk server dari saat segel masih ada bisa mendekripsinya, bahkan setelah hangus. Snapshot disk atau mesin virtual bisa masih menyimpan isi terenkripsi dari segel yang sudah hangus.'],
+      ['Server yang mengirimkan halamannya', 'Siapa pun yang menguasai server bisa mengubah halaman web yang dikirimkannya, lalu menangkap kata sandi yang diketik di sana. Ia juga bisa mengabaikan aturan hangus.'],
+      ['Orang yang membuka segel', 'Isinya ada di layar, clipboard, dan perangkat mereka. Mereka bisa menyimpannya.'],
+      ['Administrator', 'Mereka tidak bisa membaca isi. Mereka bisa menghanguskan segel, mengubah segel khusus akun menjadi publik, dan mereset akun.'],
+      ['Kata-kata kami, untuk saat ini', `Belum ada audit keamanan independen. Mohon <a href="${REPO}/security/advisories/new">laporkan kerentanan secara tertutup</a>.`],
+    ],
+  },
+
+  setup: {
+    h2: 'Jalan dalam hitungan menit',
+    lead: 'Ada dua bagian: satu server yang menyimpan segel, dan satu program di tiap komputer tempat agen bekerja. Ganti <code>seal.example.com</code> dengan domain Anda sendiri.',
+    serverH: 'Di server Anda',
+    serverP: 'Cukup sekali, dengan satu file compose. Aplikasinya menyimpan data di SQLite dan disk lokal, tidak punya akses internet, dan tidak mengirim telemetri.',
+    startH: 'Jalankan servernya',
+    startP: 'Anda perlu server dengan Docker dan domain yang mengarah ke sana. Tulis domain Anda di baris ketiga. Caddy, yang sudah disertakan, mengurus sertifikat HTTPS-nya.',
+    proxy: `Kalau Anda sudah punya reverse proxy sendiri, pakai <a href="${REPO}#behind-your-own-reverse-proxy">file compose yang satunya</a>.`,
+    adminH: 'Buat administrator pertama',
+    adminP: 'Perintah terakhir menampilkan token penyiapan sekali pakai. Buka domain Anda di browser dan masukkan token itu.',
+    agentH: 'Di agen AI Anda',
+    agentP: 'Di komputer tempat agen berjalan, sebagai pengguna yang menjalankannya.',
+    agentLlms: 'Agen juga bisa membaca <code>https://seal.example.com/llms.txt</code>. Setiap server CinderSeal menjelaskan dirinya di sana.',
+    shortGet: 'Ambil programnya',
+    shortGetP: (href) => `Satu file untuk sistem Anda, lengkap dengan checksum. <a href="${href}">Perintah unduhnya</a> ada di panduan.`,
+    shortLogin: 'Masuk, cukup sekali',
+    shortLoginP: 'Program meminta token API dari server Anda, dan tidak menampilkannya saat Anda mengetik.',
+    shortConnect: 'Hubungkan agen Anda',
+    shortConnectP: (href) => `Ini untuk Claude Code. <a href="${href}">Agen lain</a> juga cukup satu baris, dan agen yang punya shell tidak perlu dihubungkan.`,
+    promptH: 'Satu prompt untuk memasang semuanya',
+    promptP: 'Tempel prompt ini ke agen Anda, dan ganti alamat contohnya dengan alamat server Anda sendiri. Agen memasang programnya dan memeriksa checksum-nya, menghubungkan server MCP-nya sendiri, lalu memeriksa apakah Anda sudah masuk. Yang tersisa untuk Anda hanya <code>cinderseal login</code>, sekali di tiap komputer. CinderSeal Anda menampilkan prompt ini dengan alamat yang benar di Menu &gt; API &amp; integrasi. Prompt-nya sengaja berbahasa Inggris.',
+    promptNote: 'Prompt yang sama bisa dipakai di agen mana pun: agen kedua akan menemukan program dan sesi masuknya, lalu cukup menghubungkan dirinya sendiri. Tool MCP baru muncul setelah agen dimulai ulang, sedangkan shell langsung bisa dipakai. <code>cinderseal status</code> menampilkan versi, server, dan nama pengguna Anda, tidak pernah tokennya. Pemasangan otomatis berlaku untuk Linux dan macOS. Di Windows, unduh programnya sendiri.',
+    promptOr: 'Atau kerjakan sendiri, langkah demi langkah:',
+    getH: 'Ambil programnya',
+    getP: 'Untuk Linux dengan prosesor Intel atau AMD 64-bit:',
+    getOther: `Untuk sistem lain, lihat <a href="${REPO}/releases">semua unduhan</a>. Dengan Go: <code>go install github.com/kalfian/cinderseal/cmd/cinderseal@latest</code>`,
+    getPath: 'Kalau terminal Anda belum menemukan <code>cinderseal</code> setelah itu, tambahkan <code>~/.local/bin</code> ke <code>PATH</code>.',
+    loginH: 'Masuk, cukup sekali',
+    loginP: 'Jalankan sendiri di terminal, dengan alamat server Anda:',
+    loginAsk: 'Program meminta satu hal, dan tidak menampilkannya saat Anda mengetik:',
+    loginToken: '<strong>Token API.</strong> Buat di server Anda, lewat Menu &gt; API &amp; integrasi, dengan izin “Membuat dan mengelola segel”. Tambahkan “Membuka segel yang mengharuskan masuk” kalau Anda juga akan memberi agen rahasia. Program memeriksanya ke server lalu menyimpannya di <code>~/.config/cinderseal/account</code>, sebagai teks biasa yang hanya bisa dibaca pengguna Anda.',
+    loginFolder: 'Program juga membuat folder <code>~/received</code> untuk file yang Anda kirim ke agen.',
+    connectH: 'Hubungkan agen Anda',
+    connectP: 'Jalankan perintah untuk agen Anda. Agen yang memakai shell tidak perlu dihubungkan: <code>cinderseal seal</code> langsung bisa dipakai begitu Anda masuk.',
+    untested: 'Diambil dari dokumentasinya. Belum kami uji.',
+    reload: 'Di percakapan yang sudah terbuka, ketik <code>/reload mcp</code>.',
+    another: 'Agen lain',
+    anotherP: `Agen apa pun yang bisa menjalankan server MCP lokal bisa dipakai. Lihat <a href="${REPO}/blob/main/docs/MCP.md#connect-your-agent">cara menghubungkannya</a>.`,
+    tokenNote: 'Tidak ada agen yang menyimpan token di konfigurasinya sendiri. Token hanya ada di <code>~/.config/cinderseal/account</code>. Kalau komputernya hilang, cabut token itu di menu yang sama.',
+    tryH: 'Coba',
+    tryP: 'Minta ke agen Anda:',
+    tryAsk: 'Buat kata sandi acak baru dan berikan kepada saya lewat CinderSeal.',
+    tryAfter: 'Anda mendapat tautan dan kata sandi sekali pakai. Buka tautannya, masuk, lalu tempel kata sandinya.',
+    pageH1: 'Memasang CinderSeal',
+  },
+
+  faq: {
+    h2: 'Pertanyaan',
+    items: [
+      ['Apakah penyedia AI melihat kata sandinya?', 'Penyedia AI melihat seluruh percakapan: tautan dan kata sandi sekali pakai segelnya, tetapi bukan rahasianya. Tidak ada tool atau perintah CinderSeal yang menampilkan isi atau menerimanya sebagai argumen. Untuk membuka segel juga perlu akun di server Anda, dan segel hanya bisa dibuka sekali. Agen yang punya akses ke sumbernya tetap bisa menampilkan rahasia itu sendiri.'],
+      ['Bagaimana kalau orang lain membuka tautannya lebih dulu?', 'Maka segel sudah hangus saat Anda membukanya, dan itu tanda bagi Anda untuk mengganti rahasianya. Secara bawaan, segel buatan agen hanya bisa dibuka oleh pemilik akun di server Anda. Jadi, segeralah buka.'],
+      ['Apakah agen saya perlu MCP?', 'Tidak. Agen yang punya shell bisa langsung memakai program cinderseal, setelah Anda masuk dengan cinderseal login. Untuk klien lain ada dua server MCP: satu di server CinderSeal Anda untuk melihat, mengubah, dan menghanguskan segel, dan satu lagi di komputer Anda yang juga bisa membuat dan membukanya.'],
+      ['Apakah server CinderSeal bisa membaca rahasia saya?', 'Server hanya menyimpan isi dalam bentuk terenkripsi, dan kuncinya berada setelah tanda # di tautan, yang tidak dikirim browser. Namun server juga yang mengirimkan halaman web pelaku enkripsinya, jadi siapa pun yang menguasai server bisa mengubah halaman itu dan menangkap kata sandi yang diketik di sana. Jalankan sendiri, atau pakai server milik orang yang Anda percaya.'],
+      ['Bisakah dipakai tanpa agen AI?', 'Bisa. Orang membuat dan membuka segel di browser, dengan batas waktu dan batas buka sendiri. Setiap segel perlu kata sandi, yang sebaiknya dikirim lewat jalur yang berbeda dari tautannya.'],
+      ['Apakah sudah diaudit?', 'Belum. CinderSeal masih baru dan belum pernah diaudit keamanannya oleh pihak independen. Model ancamannya memuat apa yang dilindungi dan apa yang tidak.'],
+      ['Berapa biayanya?', 'Gratis. CinderSeal adalah perangkat lunak bebas berlisensi AGPL-3.0, dan Anda menjalankannya di server sendiri.'],
+    ],
+  },
+
+  closing: {
+    h2: 'Lain kali, agen cukup memberi Anda tautan.',
+    p: 'Satu file compose di server, satu program di samping agen Anda. Gratis dan open source.',
+  },
+
+  how: {
+    h1: 'Dari pemasangan sampai hangus, tanpa ada yang disembunyikan',
+    lead: 'Enam langkah, dan apa yang dipegang tiap pihak setelah masing-masing langkah. <b class="bare">Tanda ini</b> menunjukkan tempat rahasia bisa dibaca. <b class="once">Tanda ini</b> adalah kata sandi sekali pakai sebuah segel: kunci yang hanya berlaku sekali, dan hanya bersama tautannya.',
+    cols: ['Langkah', 'Komputer Anda', 'Percakapan dan penyedia AI-nya', 'Server CinderSeal'],
+    short: ['Anda', 'Chat', 'Server'],
+    nothing: 'Tidak ada',
+    rows: [
+      {
+        step: 'Pasang servernya',
+        what: 'Anda membuat akun untuk orang-orang yang memakainya.',
+        you: 'Anda menentukan kata sandi untuk masuk. Administrator pertama juga perlu token sekali pakai dari log server.',
+        chat: '<span class="none">Tidak ada</span>',
+        server: 'Akun Anda. Dari kata sandi masuknya, hanya hash Argon2id.',
+      },
+      {
+        step: 'Masuk, cukup sekali',
+        what: 'Anda menjalankan <code>cinderseal login</code> di komputer agen.',
+        you: '<code>~/.config/<wbr>cinderseal/<wbr>account</code>: alamat dan <b class="bare">token API</b>, sebagai teks biasa yang hanya bisa dibaca pengguna Anda. Di Windows letaknya di <code>%LocalAppData%\\<wbr>cinderseal</code>, dan sama tertutupnya dengan folder itu.',
+        chat: '<span class="none">Tidak ada</span>',
+        server: 'Hanya hash dari token itu.',
+      },
+      {
+        step: 'Agen menyegel',
+        what: 'Anda meminta kata sandi. Agen menjalankan <code>cinderseal seal</code>, atau hal yang sama lewat MCP.',
+        you: '<b class="bare">Kata sandinya</b> mengalir dari sumbernya ke enkripsi, di komputer ini.',
+        chat: 'Permintaan Anda, perintahnya, tautan beserta #KEY-nya, dan <b class="once">kata sandi sekali pakai</b> segelnya. Bukan rahasianya.',
+        server: 'Belum <span class="none">ada apa-apa</span>',
+      },
+      {
+        step: 'Server menyimpannya',
+        what: 'Server menerima segel yang sudah terenkripsi.',
+        you: '<span class="none">Tidak ada</span> yang baru',
+        chat: 'Masih tautan dan <b class="once">kata sandi sekali pakai</b> itu. Sebelum segel Anda buka, orang yang membaca percakapan dan punya akun di server Anda bisa membukanya lebih dulu.',
+        server: '<b>Tidak terbaca:</b> isi terenkripsi, salt, dan dua hash pemeriksa.<br><b>Terbaca:</b> pemilik, label, akses, ukuran, waktu, dan jumlah buka.<br>Server juga melihat alamat IP setiap orang yang terhubung, untuk pembatasan laju. Log reverse proxy bisa ikut menyimpannya.',
+      },
+      {
+        step: 'Anda membuka tautannya',
+        what: 'Anda masuk dan menempelkan kata sandi sekali pakainya.',
+        you: 'Browser Anda memuat halaman dari server, membuat kuncinya, dan mendekripsi. <b class="bare">Kata sandinya</b> ada di layar Anda.',
+        chat: '<span class="none">Tidak ada</span> yang baru',
+        server: 'Bahwa segel dibuka, dan kapan. Bukan isinya. Setelah 10 kata sandi salah, segel dikunci 15 menit.',
+      },
+      {
+        step: 'Segel hangus',
+        what: 'Setelah satu kali dibuka atau 24 jam, kecuali Anda mengaturnya lain.',
+        you: 'Hanya yang Anda salin atau simpan.',
+        chat: 'Tautan dan kata sandinya masih di sana. Keduanya tidak membuka apa-apa. Hanya bersama salinan disk server dari sebelum hangus, keduanya masih bisa mendekripsinya.',
+        server: 'Salt dan hash langsung dihapus, isi terenkripsinya dalam waktu sekitar 16 menit. Label, ukuran, waktu, jumlah buka, dan riwayat disimpan 30 hari.',
+      },
+    ],
+    aside: 'Arah sebaliknya juga bisa. Anda menyegel kunci API di browser, lalu menempelkan tautan dan kata sandinya ke percakapan. Agen membukanya di komputernya, menyimpan kunci itu ke file, dan hanya melihat path-nya.',
+    diskH: 'Langkah 4 dari dekat: disk server',
+    diskBar: 'Disk server: /data',
+    blobNote: 'Isinya, sebagai satu file terenkripsi',
+    blobAfter: 'Teks, file, dan nama file dienkripsi bersama, dan ukurannya dibulatkan ke atas.',
+    dbNote: 'Baris basis data untuk segel ini',
+    row: [
+      ['Pemilik', 'Anda'],
+      ['Label', 'Database staging'],
+      ['Siapa yang boleh membuka', 'pengguna server ini'],
+      ['Ukuran', '1 KiB'],
+      ['Dibuat, hangus', 'hari ini, besok'],
+      ['Dibuka', '0 dari 1'],
+    ],
+    salt: ['Salt', 'byte acak'],
+    hashes: ['Dua hash pemeriksa', 'hash SHA-256'],
+    needsH: 'Untuk membacanya perlu dua hal yang tidak ada di disk itu',
+    after: 'Basis data atau cadangan yang dicuri saja tidak cukup untuk membaca sebuah segel: masih perlu tautan dan kata sandinya. Orang yang memegang ketiganya, misalnya percakapan dan salinan disk dari saat segel masih ada, bisa mendekripsinya bahkan setelah hangus.',
+    check: `<strong>Periksa sendiri:</strong> <a href="${REPO}/blob/main/docs/CRYPTO.md">format enkripsinya</a> (AES-256-GCM, Argon2id, HKDF-SHA256), kode yang mengenkripsi <a href="${REPO}/tree/main/client">di komputer agen</a> dan <a href="${REPO}/tree/main/web/src/lib/crypto">di browser Anda</a>, serta <a href="${REPO}/blob/main/docs/THREAT_MODEL.md">model ancamannya</a>.`,
+    next: 'Yang tetap harus Anda percayai',
+  },
+}

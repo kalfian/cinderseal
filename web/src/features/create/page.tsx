@@ -104,7 +104,7 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
         const created = await api.createSeal(meta, blob, setUpload)
         onSealed({
           link: `${publicOrigin(baseUrl)}/s/${created.seal.id}#${linkKey}`,
-          // Whoever typed it knows it. It can be a personal password, which nobody else should see.
+          // Whoever typed it knows it, and may use it elsewhere.
           password: password.source === 'auto' ? password.value : null,
           expiresInSeconds,
           maxViews,

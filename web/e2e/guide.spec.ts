@@ -15,5 +15,5 @@ test('agents can read the setup instructions without an account or JavaScript', 
 test('people can read the guide without an account', async ({ page, server }) => {
   await page.goto(`${server.url}/integrations`)
   await expect(page.getByRole('heading', { level: 1, name: 'Integrations' })).toBeVisible()
-  await expect(page.getByLabel('Give this address to your AI agent')).toHaveValue(`${server.url}/llms.txt`)
+  await expect(page.getByLabel('Paste this prompt into your AI agent')).toHaveValue(new RegExp(`${server.url}/llms.txt`))
 })

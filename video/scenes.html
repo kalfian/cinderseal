@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CinderSeal film: scenes</title>
+<link rel="stylesheet" href="scenes.css">
+<script src="scenes.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="seal" viewBox="0 0 64 64"><path class="wax" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><circle class="wax-ring" cx="32" cy="32" r="23"/><path class="wax-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/><path class="wax-key" d="M32 33.6a3.9 3.9 0 0 0-2.1 7.2L28.8 46h6.4l-1.1-5.2A3.9 3.9 0 0 0 32 33.6Z"/></symbol>
+  <symbol id="ash" viewBox="0 0 64 64"><path class="ash-edge" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><path class="ash-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/></symbol>
+  <clipPath id="cut-l"><path d="M0 0H34L29 13L36 23L28 34L35 44L30 53L33 64H0Z"/></clipPath>
+  <clipPath id="cut-r"><path d="M64 0H34L29 13L36 23L28 34L35 44L30 53L33 64H64Z"/></clipPath>
+</svg>
+
+<div id="frame">
+  <div id="desk"></div>
+  <div id="world">
+    <svg id="routes" aria-hidden="true"></svg>
+
+    <!-- Act 1: an agent that prints it -->
+    <section class="sheet chat" id="chat1">
+      <p class="bar" data-s="chat.bar"></p>
+      <div class="pane">
+        <p class="who" data-s="you"></p>
+        <p class="bubble" data-type data-s="ask"></p>
+        <div class="turn" id="c1-agent">
+          <p class="who" data-s="agent"></p>
+          <pre class="ran">$ <span data-type id="c1-cmd">grep '^DB_PASSWORD=' .env</span>
+<span id="c1-out">DB_PASSWORD=<b class="chip" data-slot="c1-out" data-s="value"></b></span></pre>
+          <p class="said" id="c1-said"><span data-s="c1.said"></span> <b class="chip" data-slot="c1-said" data-s="value"></b></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Act 2: a careful agent -->
+    <section class="sheet chat" id="chat2">
+      <p class="bar" data-s="chat.bar"></p>
+      <div class="pane">
+        <p class="who" data-s="you"></p>
+        <p class="bubble" data-s="ask"></p>
+        <div class="turn" id="c2-agent">
+          <p class="who" data-s="agent"></p>
+          <p class="said" id="c2-a" data-s="c2.a"></p>
+          <p class="said" id="c2-b" data-s="c2.b"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Act 3: with CinderSeal -->
+    <section class="sheet chat" id="chat3">
+      <p class="bar" data-s="chat.bar"></p>
+      <div class="pane">
+        <p class="who" data-s="you"></p>
+        <p class="bubble" data-s="ask"></p>
+        <div class="turn" id="c3-agent">
+          <p class="who" data-s="agent"></p>
+          <pre class="ran">$ <span data-type id="c3-cmd">grep '^DB_PASSWORD=' .env |
+    cinderseal seal</span>
+<span class="out"><span id="c3-o1">Link:     <i>https://seal.example.com/s/ID#KEY</i></span>
+<span id="c3-o2">Password: <b class="key" data-slot="c3-key0" data-s="key"></b></span>
+<span id="c3-o3">Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></span></pre>
+          <p class="said" id="c3-said" data-s="c3.said"></p>
+          <p class="linkline" id="c3-link"><span class="mini" data-slot="c3-seal"><svg viewBox="0 0 64 64"><use href="#seal"/></svg></span><span class="href" id="c3-href">https://seal.example.com/s/ID#KEY</span></p>
+          <p class="keyline" id="c3-keyline"><b class="key" data-slot="c3-key" data-s="key"></b></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- The source -->
+    <section class="sheet server" id="server">
+      <p class="bar" data-s="server.bar"></p>
+      <div class="pane">
+        <div class="file" id="envfile">
+          <p class="tab">~/app/.env</p>
+          <pre>APP_ENV=staging
+DB_HOST=db.internal
+DB_PASSWORD=<b class="chip on" data-slot="env" id="origin" data-s="value"></b></pre>
+        </div>
+        <div class="bench" id="bench">
+          <div class="bench-in">
+            <div class="envelope" id="envelope">
+              <svg class="env-back" viewBox="0 0 400 250"><rect x="1" y="1" width="398" height="248" rx="12"/></svg>
+              <b class="chip letter" data-slot="mouth" id="letter" data-s="value"></b>
+              <svg class="env-front" viewBox="0 0 400 250"><path d="M1 13Q1 6 8 9L200 132L392 9Q399 6 399 13V237Q399 249 387 249H13Q1 249 1 237Z"/></svg>
+              <div class="env-flap" id="flap"><svg viewBox="0 0 400 140"><path d="M6 1H394L206 133Q200 137 194 133Z"/></svg></div>
+              <span class="ripple" id="ripple"></span>
+              <svg class="stamp" id="stamp" viewBox="0 0 64 64"><use href="#seal"/></svg>
+            </div>
+            <p class="bench-note" id="bench-note" data-s="bench.note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Where the printed value ends up -->
+    <section class="sheet side" id="hist">
+      <p class="bar" data-s="hist.bar"></p>
+      <div class="pane">
+        <p class="line muted" data-s="hist.you"></p>
+        <p class="line"><span data-s="hist.agent"></span> <b class="chip" data-slot="hist" data-s="value"></b></p>
+      </div>
+    </section>
+    <section class="sheet side" id="prov">
+      <p class="bar" data-s="prov.bar"></p>
+      <div class="pane">
+        <p class="line muted" data-s="prov.note"></p>
+        <p class="line"><span data-s="prov.got"></span> <b class="chip" data-slot="prov" data-s="value"></b></p>
+      </div>
+    </section>
+
+    <!-- Act 2: now it is your job -->
+    <section class="sheet side terminal" id="term">
+      <p class="bar" data-s="term.bar"></p>
+      <div class="pane">
+        <p class="line strong" data-s="term.lead"></p>
+        <ol>
+          <li id="todo1"><span class="box"></span><span data-s="todo1"></span></li>
+          <li id="todo2"><span class="box"></span><span data-s="todo2"></span></li>
+          <li id="todo3"><span class="box"></span><span data-s="todo3"></span></li>
+        </ol>
+        <pre class="prompt">$ <span class="caret" id="caret"></span></pre>
+      </div>
+    </section>
+
+    <!-- Act 3: your browser, with the page that opens a seal -->
+    <section class="sheet browser" id="browser">
+      <p class="bar"><span class="reload" id="reload"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4"/></svg></span><span class="url">https://seal.example.com/s/ID#KEY</span></p>
+      <div class="page">
+        <p class="apphead"><svg viewBox="0 0 64 64"><use href="#seal"/></svg><span class="brand">CinderSeal</span><span class="avatar">A</span><span>ada</span></p>
+        <div class="card closed" id="closed">
+          <div class="cflap"><svg viewBox="0 0 560 96" preserveAspectRatio="none"><path d="M0 0L280 84L560 0"/></svg>
+            <svg class="cseal" id="cseal" viewBox="0 0 64 64"><use href="#seal"/></svg>
+            <svg class="cseal broken" id="cbroken" viewBox="0 0 64 64"><g id="half-l"><g clip-path="url(#cut-l)"><use href="#seal" width="64" height="64"/></g></g><g id="half-r"><g clip-path="url(#cut-r)"><use href="#seal" width="64" height="64"/></g></g></svg>
+          </div>
+          <div class="cbody">
+            <p class="display" data-s="app.title"></p>
+            <p class="tags"><span class="tag ember" data-s="app.burns"></span><span class="tag" data-s="app.views"></span></p>
+            <p class="label" data-s="app.password"></p>
+            <p class="input" id="field"><b class="key" data-slot="paste" data-s="key"></b><span id="dots"></span><span class="caret" id="fcaret"></span></p>
+            <p class="press" id="break" data-s="app.break"></p>
+            <p class="note" data-s="app.uses"></p>
+          </div>
+        </div>
+        <div class="card opened" id="opened">
+          <svg class="cseal broken rest" viewBox="0 0 64 64"><g class="rest-l"><g clip-path="url(#cut-l)"><use href="#seal" width="64" height="64"/></g></g><g class="rest-r"><g clip-path="url(#cut-r)"><use href="#seal" width="64" height="64"/></g></g></svg>
+          <p class="display left" data-s="app.done"></p>
+          <p class="sub" data-s="app.doneBody"></p>
+          <p class="last" data-s="app.last"></p>
+          <div class="textbox" id="textbox">
+            <p class="thead"><span data-s="app.text"></span><span class="copybtn" data-s="app.copy"></span></p>
+            <pre>DB_PASSWORD=<b class="chip on" data-slot="read" id="readchip" data-s="value"></b></pre>
+          </div>
+        </div>
+        <div class="card gone" id="gone">
+          <div class="cflap"><svg viewBox="0 0 560 96" preserveAspectRatio="none"><path d="M0 0L280 84L560 0"/></svg>
+            <svg class="cseal" viewBox="0 0 64 64"><use href="#ash"/></svg>
+          </div>
+          <div class="cbody">
+            <p class="display" data-s="app.gone"></p>
+            <p class="sub center" data-s="app.goneBody"></p>
+          </div>
+        </div>
+        <span class="burnline" id="burnline"></span>
+      </div>
+    </section>
+
+    <div id="flyers"></div>
+    <svg id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l14 11-6.5.8L9 20z"/></svg>
+    <span id="click"></span>
+  </div>
+
+  <div id="hud">
+    <p id="tag"><span class="n" id="tag-n">1</span><span id="tag-name"></span></p>
+    <div id="caps"></div>
+  </div>
+
+  <!-- End frame: what each party has -->
+  <div id="end">
+    <ul class="have">
+      <li id="have1"><p class="k" data-s="end.you"></p><p class="v"><b class="chip on" data-s="value"></b></p><p class="d" data-s="end.youD"></p></li>
+      <li id="have2"><p class="k" data-s="end.chat"></p><p class="v dead"><svg viewBox="0 0 64 64"><use href="#ash"/></svg><span>seal.example.com/s/ID#KEY</span><b class="key spent" data-s="key"></b></p><p class="d" data-s="end.chatD"></p></li>
+      <li id="have3"><p class="k" data-s="end.server"></p><p class="v hex">82 b7 0e ee 7f 1a 50 39</p><p class="d" data-s="end.serverD"></p></li>
+    </ul>
+    <div class="sign" id="sign">
+      <svg viewBox="0 0 64 64"><use href="#seal"/></svg>
+      <div><p class="name">CinderSeal</p><p class="line" data-s="end.line"></p></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

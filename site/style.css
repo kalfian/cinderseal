@@ -2,6 +2,8 @@
  * The writing desk of the app (web/src/index.css), as plain CSS. Warm parchment or a charred desk; paper lies on it.
  * Wax red commits: sealing and primary actions. Ember is what burns: here, the route the secret takes.
  * Controls 8px, sheets 14px, tags round. Spacing on a 4px grid.
+ * Two marks run through every page: .bare is where a secret can be read, .once is the one-time password of a seal.
+ * The pages are written by site-src/build.mjs. This file and the scripts are kept by hand.
  */
 @font-face {
   font-family: 'Commissioner';
@@ -91,12 +93,14 @@ h2,
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(2.5rem, 6.2vw, 4.75rem);
-  line-height: 1.04;
+  font-size: clamp(2.5rem, 7.2vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 h2 {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  line-height: 1.12;
+  font-size: clamp(1.875rem, 4.6vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.024em;
 }
 h3,
 h4 {
@@ -206,7 +210,6 @@ img {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0 24px;
   padding-block: 12px;
 }
@@ -275,24 +278,6 @@ img {
   background: var(--flap);
 }
 
-/* Opening: headline, then the hand-over */
-.intro {
-  padding-top: 28px;
-}
-.intro-row {
-  display: grid;
-  gap: 24px;
-  margin-top: 20px;
-}
-.intro .lead {
-  max-width: 60ch;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
 .sheet {
   border-radius: 14px;
   background: var(--paper);
@@ -303,33 +288,10 @@ img {
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
-.who {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  font-weight: 650;
-}
-.said {
-  margin-top: 4px;
-}
-.ran {
-  margin-top: 8px;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.5rem;
-}
-.ran .out {
-  color: var(--muted);
-}
-.ran .link {
-  color: var(--ink);
-  font-weight: 600;
 }
 /* The envelope of the page that is not there (404.html). */
 .envelope {
@@ -362,125 +324,8 @@ pre {
 .envelope-body {
   padding: 12px 20px 24px;
 }
-.letter {
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: 8px;
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--line);
-  text-align: left;
-}
-.half-l,
-.half-r {
-  transform-origin: 32px 58px;
-}
-.half-l {
-  transform: translate(-3px, 1px) rotate(-8deg);
-}
-.half-r {
-  transform: translate(3.5px, 2px) rotate(10deg);
-}
-
-/* The demo. Three chapters lie on top of each other, so the tallest one keeps the height for all. */
-.demo {
-  margin-top: 28px;
-  padding-top: 0;
-}
-.chapters,
-.controls {
-  display: none;
-}
-.player .chapters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.chapters li {
-  display: grid;
-}
-.chapters button {
-  position: relative;
-  overflow: hidden;
-  padding: 8px 8px 14px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--muted);
-  font: 500 0.875rem/1.25rem var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-.chapters button:hover {
-  background: var(--flap);
-}
-.chapters button[aria-current] {
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--edge);
-}
-.chapters button:active {
-  translate: 0 1px;
-}
-.chapters button::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 4px;
-  background: var(--ember);
-  transform: scaleX(var(--done, 0));
-  transform-origin: left;
-}
-.chapters span {
-  display: block;
-}
-.chapters .name {
-  color: var(--ink);
-  font-weight: 650;
-}
-.chapters .wide {
-  display: none;
-}
-.stage {
-  display: grid;
-  gap: 40px;
-  margin-top: 12px;
-}
-.chapter {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
-}
-.chapter h2 {
-  font: 650 1.25rem/1.75rem var(--sans);
-}
-.player .stage {
-  gap: 0;
-}
-.player .chapter {
-  grid-area: 1 / 1;
-  grid-template-rows: auto auto 1fr;
-}
-.player .chapter:not(.is-current) {
-  opacity: 0;
-  pointer-events: none;
-  user-select: none;
-}
-.player .chapter h2 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-/* Hidden by opacity, not removed: nothing moves, and a screen reader finds the whole conversation at any time. */
-.player [data-show]:not(.is-on),
-.rest {
-  opacity: 0;
-}
+/* Windows: the server's disk, and what the program prints. */
 .window {
-  align-self: start;
   min-width: 0;
   overflow: hidden;
   border-radius: 14px;
@@ -496,190 +341,10 @@ pre {
   line-height: 1.25rem;
   font-weight: 600;
 }
-.browser .bar {
-  font-family: var(--mono);
-  font-weight: 500;
-}
 .pane {
   display: grid;
   gap: 12px;
   padding: 12px 14px 14px;
-}
-.chapter .who {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-.bubble {
-  width: fit-content;
-  margin-top: 4px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--flap);
-}
-.is-typing .seen {
-  box-shadow: 2px 0 0 var(--ink);
-}
-.chapter .said {
-  margin-top: 6px;
-}
-.side > .pane > .said {
-  margin: 0;
-}
-.chapter pre {
-  line-height: 1.375rem;
-}
-.linked {
-  color: var(--wax-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.terminal ol {
-  display: grid;
-  gap: 4px;
-  padding-left: 20px;
-  list-style: decimal;
-}
-.cursor {
-  display: inline-block;
-  width: 0.6em;
-  height: 1.1em;
-  background: var(--ink);
-  vertical-align: -0.2em;
-}
-.player .browser .pane {
-  align-items: center;
-}
-.player .browser .pane > * {
-  grid-area: 1 / 1;
-}
-.browser .display {
-  font-size: 1.375rem;
-  line-height: 1.75rem;
-}
-.closed {
-  text-align: center;
-}
-.press {
-  display: grid;
-  justify-content: center;
-}
-.press svg {
-  grid-area: 1 / 1;
-  width: 64px;
-  overflow: visible;
-}
-html:not(.player) .broken,
-html:not(.player) .pointer {
-  display: none;
-}
-.field {
-  margin-top: 8px;
-  text-align: left;
-}
-.field .who {
-  display: block;
-}
-.dots {
-  display: block;
-  margin-top: 4px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  letter-spacing: 0.1em;
-}
-.mock {
-  position: relative;
-  margin-top: 8px;
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--wax);
-  box-shadow: inset 0 -2px 0 var(--wax-deep);
-  color: var(--on-wax);
-  font-weight: 650;
-}
-.pointer {
-  position: absolute;
-  top: 50%;
-  left: 66%;
-  width: 26px;
-  fill: var(--ink);
-  stroke: var(--paper);
-  stroke-width: 1.5;
-}
-.opened {
-  display: grid;
-  gap: 14px;
-}
-.chapter .letter {
-  margin-block: 8px;
-}
-.again {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.again svg {
-  width: 44px;
-  flex: none;
-}
-.verdict {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  align-self: end;
-}
-.verdict > div {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.verdict .bad {
-  background: var(--ember-wash);
-  box-shadow: none;
-}
-.verdict .bad dt {
-  color: var(--ink);
-}
-.verdict dd {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 650;
-}
-.verdict svg {
-  width: 20px;
-  flex: none;
-}
-.verdict .bad dd {
-  color: var(--ember-text);
-}
-.cut {
-  fill: none;
-  stroke: var(--paper);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.player .controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-.controls .copy {
-  margin: 0;
-}
-#demo-clock {
-  margin-left: 4px;
-  color: var(--muted);
-  font: 500 0.875rem/1.25rem var(--mono);
-}
-.demo > .sheet-note {
-  margin-top: 8px;
 }
 
 /* The honest slip under the scene */
@@ -706,8 +371,7 @@ section > .lead,
   color: var(--muted);
 }
 
-.bare,
-.letter b {
+.bare {
   padding: 1px 4px;
   border-radius: 3px;
   background: var(--ember-wash);
@@ -965,7 +629,7 @@ section > .lead,
 .phase + .phase {
   margin-top: 64px;
 }
-.phase h3 {
+.phase .head > :is(h2, h3) {
   font: 600 1.75rem/2.125rem var(--display);
   letter-spacing: -0.018em;
 }
@@ -1003,10 +667,10 @@ section > .lead,
 .steps > li {
   counter-increment: step;
 }
-.steps h4::before {
+.steps > li > :is(h3, h4)::before {
   content: counter(step) '. ';
 }
-.steps h5 {
+.choices :is(h4, h5) {
   font-size: 1rem;
   font-weight: 650;
 }
@@ -1052,6 +716,542 @@ section > .lead,
   margin-block: 12px 20px;
 }
 
+/* Language: words, not flags. The current one is ink on paper. */
+.top nav {
+  order: 3;
+  width: 100%;
+}
+.lang {
+  order: 2;
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lang a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 40px;
+  border-radius: 999px;
+  color: var(--muted);
+  font: 650 0.875rem/1 var(--sans);
+  text-decoration: none;
+}
+.lang a:hover {
+  color: var(--ink);
+  background: var(--flap);
+}
+.lang a[aria-current] {
+  background: var(--ink);
+  color: var(--ash);
+}
+.lang abbr {
+  text-decoration: none;
+}
+
+/* Opening: the pain in one line, the promise as the headline, then the film. */
+.hero,
+.page-head {
+  padding-top: clamp(24px, 5vw, 56px);
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--ember-text);
+  font-weight: 650;
+}
+.eyebrow::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ember);
+}
+.eyebrow a {
+  color: inherit;
+}
+.hero h1 {
+  max-width: 14ch;
+}
+.page-head h1 {
+  max-width: 18ch;
+  font-size: clamp(2.25rem, 5.4vw, 4rem);
+}
+.page-head .lead {
+  max-width: 68ch;
+  margin-top: 20px;
+  color: var(--muted);
+}
+.hero-row {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+.hero .lead {
+  max-width: 58ch;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The film. Two cuts, one shown: the wide one, or below 640px the tall one. The other is never loaded. */
+.film {
+  margin-top: clamp(28px, 4vw, 44px);
+}
+.film-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #efe8de;
+  box-shadow: var(--sheet);
+}
+.film-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #efe8de;
+}
+.film-video.tall {
+  display: none;
+  aspect-ratio: 45 / 56;
+}
+.film-video:focus-visible {
+  outline-offset: -4px;
+}
+.film-play {
+  position: absolute;
+  /* The poster has its caption at the bottom left and the chapter at the bottom right. */
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 22px 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wax);
+  box-shadow:
+    inset 0 -2px 0 var(--wax-deep),
+    0 10px 24px -10px rgb(40 4 4 / 0.6);
+  color: var(--on-wax);
+  font: 650 1.0625rem/1.5rem var(--sans);
+  cursor: pointer;
+}
+.film-play::before {
+  content: '';
+  border: solid transparent;
+  border-width: 8px 0 8px 13px;
+  border-left-color: currentColor;
+}
+.film-play:hover {
+  background: var(--wax-hover);
+}
+.film-play:active {
+  translate: 0 1px;
+}
+.film-play:focus-visible {
+  outline-color: #231917;
+}
+.film-play[hidden] {
+  display: none;
+}
+.film-parts {
+  display: none;
+}
+.js .film-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+.film-parts li {
+  display: grid;
+}
+.film-parts button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 10px;
+  align-content: start;
+  overflow: hidden;
+  padding: 10px 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  font: 500 0.875rem/1.25rem var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.film-parts button:hover {
+  background: var(--flap);
+}
+.film-parts button:active {
+  translate: 0 1px;
+}
+.film-parts button[aria-current] {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.film-parts button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--ember);
+  transform: scaleX(var(--done, 0));
+  transform-origin: left;
+}
+.film-parts .n {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--ember);
+  border-radius: 50%;
+  color: var(--ink);
+  font: 600 0.8125rem/1 var(--mono);
+}
+.film-parts .name {
+  align-self: center;
+  color: var(--ink);
+  font-weight: 650;
+}
+.film-parts .what {
+  display: none;
+  grid-column: 2;
+}
+.script {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.script summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+.script summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.script > p,
+.script ol {
+  max-width: 76ch;
+}
+.script ol {
+  display: grid;
+  gap: 12px;
+  margin-block: 12px;
+  padding-left: 24px;
+  list-style: decimal;
+}
+.script strong {
+  color: var(--ink);
+}
+
+/* Four plain facts under the film. */
+.facts {
+  display: grid;
+  gap: 16px 32px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 2px solid var(--ink);
+}
+.facts strong {
+  display: block;
+  font: 600 1.25rem/1.75rem var(--display);
+  letter-spacing: -0.012em;
+}
+.facts span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* The choice of today, on ink. */
+.band {
+  margin-top: clamp(72px, 10vw, 120px);
+  padding-block: clamp(56px, 8vw, 104px);
+  background: var(--ink);
+  color: var(--ash);
+}
+.band .lead {
+  max-width: 62ch;
+  margin-top: 16px;
+  color: color-mix(in srgb, var(--ash) 78%, var(--ink));
+}
+.ways,
+.ways tbody,
+.ways tr,
+.ways th,
+.ways td {
+  display: block;
+  text-align: left;
+}
+.ways {
+  margin-top: 36px;
+}
+.ways thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ways tbody {
+  display: grid;
+  gap: 12px;
+}
+.ways tr {
+  padding: 20px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ash) 28%, var(--ink));
+}
+.ways th {
+  font: 600 1.375rem/1.75rem var(--display);
+  letter-spacing: -0.012em;
+}
+.ways td {
+  margin-top: 12px;
+}
+.ways td::before {
+  content: attr(data-col);
+  display: block;
+  color: color-mix(in srgb, var(--ash) 70%, var(--ink));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.ways .bad td:last-child {
+  color: light-dark(#ffb38a, #8f3206);
+  font-weight: 600;
+}
+.ways .good {
+  background: var(--wax);
+  box-shadow: inset 0 -3px 0 var(--wax-deep);
+  color: var(--on-wax);
+}
+.ways .good td::before {
+  color: #ffd9cf;
+}
+
+/* In use: what the program prints, then the two real pages. */
+.use {
+  display: grid;
+  gap: 48px 32px;
+  margin-top: 40px;
+  counter-reset: use;
+}
+.use > li {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  counter-increment: use;
+}
+.use h3 {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  font: 600 1.5rem/1.875rem var(--display);
+  letter-spacing: -0.016em;
+}
+.use h3::before {
+  content: counter(use);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  translate: 0 -2px;
+  border: 2px solid var(--ember);
+  border-radius: 50%;
+  font: 600 0.875rem/1 var(--mono);
+}
+.use .shot,
+.use .term {
+  align-self: start;
+}
+.term pre {
+  padding: 16px;
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+}
+.term .out {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.once {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--ash);
+  font-weight: 600;
+}
+.more {
+  margin-top: 32px;
+}
+
+.points {
+  display: grid;
+  gap: 24px 48px;
+  margin-top: 40px;
+}
+.points p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.open {
+  display: grid;
+  gap: 20px 64px;
+  margin-top: clamp(56px, 8vw, 88px);
+  padding-top: 32px;
+  border-top: 2px solid var(--ink);
+}
+.open h3 {
+  font: 600 1.75rem/2.125rem var(--display);
+  letter-spacing: -0.018em;
+}
+.open p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.open ul,
+.ticks {
+  display: grid;
+  gap: 12px;
+}
+.open li,
+.ticks li {
+  position: relative;
+  padding-left: 28px;
+}
+.open li::before,
+.ticks li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.45rem;
+  width: 12px;
+  height: 7px;
+  border: solid var(--ember);
+  border-width: 0 0 2.5px 2.5px;
+  rotate: -45deg;
+}
+.ticks {
+  margin-top: 20px;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.tags li {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* The ready prompt: the first thing to try in the set-up. */
+.prompt {
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--sheet);
+}
+.prompt p {
+  max-width: 62ch;
+  margin-top: 8px;
+}
+.prompt .code pre {
+  font-family: var(--sans);
+  font-size: 1rem;
+}
+.prompt .sheet-note {
+  margin-top: 12px;
+}
+.or {
+  margin: 32px 0 20px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* The last word, in wax. */
+.closing {
+  margin-top: clamp(72px, 10vw, 120px);
+  padding-block: clamp(56px, 8vw, 96px);
+  background: var(--wax);
+  color: var(--on-wax);
+}
+.closing + .foot {
+  margin-top: 0;
+  border-top: 0;
+}
+.closing .wrap {
+  display: grid;
+  gap: 24px 48px;
+  align-items: center;
+}
+.closing svg {
+  width: clamp(96px, 14vw, 168px);
+  overflow: visible;
+  filter: drop-shadow(0 6px 5px rgb(40 4 4 / 0.45));
+}
+.closing .wax {
+  fill: #b9312c;
+}
+.closing h2 {
+  max-width: 18ch;
+}
+.closing p {
+  max-width: 52ch;
+  margin-top: 16px;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.closing .actions {
+  margin-top: 28px;
+}
+.closing .button {
+  background: var(--on-wax);
+  box-shadow: inset 0 -2px 0 #e2c9c0;
+  color: #6d1013;
+}
+.closing .button:hover {
+  background: #fff;
+}
+.closing .button.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--on-wax);
+  color: var(--on-wax);
+}
+.closing .button.quiet:hover {
+  background: rgb(255 246 242 / 0.12);
+}
+.closing :focus-visible,
+.band :focus-visible {
+  outline-color: currentColor;
+}
+
 @media (max-width: 359px) {
   .disk pre .off {
     display: none;
@@ -1064,11 +1264,16 @@ section > .lead,
   }
 }
 
-@media (max-width: 559px) {
-  /* The chat and the second window fit on one screen. */
-  .ran .more {
+@media (max-width: 639px) {
+  .film-video.wide {
     display: none;
   }
+  .film-video.tall {
+    display: block;
+  }
+}
+
+@media (max-width: 559px) {
   .top ul {
     column-gap: 12px;
     font-size: 0.875rem;
@@ -1080,35 +1285,36 @@ section > .lead,
 }
 
 @media (min-width: 720px) {
-  .chapters button {
-    padding: 10px 16px 16px;
+  .top nav {
+    order: 2;
+    width: auto;
+    margin-left: auto;
   }
-  .chapters .name {
-    font-size: 1.125rem;
-    line-height: 1.5rem;
+  .top .lang {
+    order: 3;
+    margin-left: 0;
   }
-  .chapters .wide {
-    display: block;
+  .film-parts button {
+    padding: 12px 16px 18px;
   }
-  .chapters .narrow {
-    display: none;
-  }
-  .player .chapters {
+  .js .film-parts {
     gap: 12px;
   }
-  .chapter {
-    grid-template: auto 1fr auto / minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: 16px 20px;
+  .film-parts .name {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
   }
-  .chapter h2,
-  .verdict {
-    grid-column: 1 / -1;
+  .film-parts .what {
+    display: block;
   }
-  .player .chapter {
-    grid-template-rows: 1fr auto;
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .player .side {
-    margin-top: 28px;
+  .points {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .closing .wrap {
+    grid-template-columns: auto 1fr;
   }
   .pane {
     padding: 14px 20px 18px;
@@ -1119,17 +1325,6 @@ section > .lead,
   .disk .pane {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .verdict {
-    gap: 12px;
-  }
-  .verdict > div {
-    padding: 10px 20px;
-  }
-  .verdict dd {
-    font-size: 1.25rem;
-    line-height: 1.75rem;
-  }
-
   .flow {
     display: table;
     width: 100%;
@@ -1228,10 +1423,86 @@ section > .lead,
   }
 }
 
+@media (min-width: 880px) {
+  .ways {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 12px;
+  }
+  .ways thead {
+    display: table-header-group;
+    position: static;
+    clip-path: none;
+  }
+  .ways tbody {
+    display: table-row-group;
+  }
+  .ways tr {
+    display: table-row;
+    box-shadow: none;
+  }
+  .ways th,
+  .ways td {
+    display: table-cell;
+    padding: 20px 24px;
+    vertical-align: top;
+  }
+  .ways thead th {
+    padding-block: 0 4px;
+    color: color-mix(in srgb, var(--ash) 70%, var(--ink));
+    font: 600 0.9375rem/1.25rem var(--sans);
+    letter-spacing: 0;
+  }
+  .ways tbody th {
+    width: 32%;
+    border-radius: 14px 0 0 14px;
+  }
+  .ways tbody td:last-child {
+    width: 38%;
+    border-radius: 0 14px 14px 0;
+  }
+  .ways tbody :is(th, td) {
+    background: color-mix(in srgb, var(--ash) 7%, var(--ink));
+  }
+  .ways .good :is(th, td) {
+    background: none;
+  }
+  .ways .good :is(th, td) {
+    box-shadow: inset 0 -3px 0 var(--wax-deep);
+  }
+  .ways td {
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+  .ways td::before {
+    display: none;
+  }
+  .use {
+    grid-template-columns: 1.25fr 1fr 1fr;
+  }
+}
+
 @media (min-width: 1040px) {
-  .intro-row {
-    grid-template-columns: 1fr auto;
-    align-items: end;
+  /* Headline on the left, the promise and the actions on the right: the film starts higher on the screen. */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    column-gap: 56px;
+  }
+  .hero > * {
+    grid-column: 1 / -1;
+  }
+  .hero > h1 {
+    grid-column: 1;
+  }
+  .hero > .hero-row {
+    grid-column: 2;
+    align-self: end;
+    margin: 0 0 8px;
+  }
+  .open {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
   }
   .split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
@@ -1247,44 +1518,9 @@ section > .lead,
 
 }
 
-/* The demo: things arrive, and the seal breaks. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
-  }
-  .player [data-show] {
-    transition: opacity 240ms, translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-  .player .pointer {
-    transition: opacity 120ms, translate 600ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .player .side:not(.is-on) {
-    translate: 0 16px;
-  }
-  .player .pointer:not(.is-on) {
-    translate: 72px 64px;
-  }
-  .is-on .half-l {
-    animation: half-l 620ms cubic-bezier(0.3, 0, 0.2, 1) both;
-  }
-  .is-on .half-r {
-    animation: half-r 620ms cubic-bezier(0.3, 0, 0.2, 1) both;
-  }
-}
-@keyframes half-l {
-  0% {
-    transform: none;
-  }
-  52% {
-    transform: translate(-5.5px, 0.5px) rotate(-13deg);
-  }
-}
-@keyframes half-r {
-  0% {
-    transform: none;
-  }
-  52% {
-    transform: translate(6px, 1px) rotate(15deg);
   }
 }
 
@@ -1294,7 +1530,8 @@ section > .lead,
   .button,
   .copy,
   .window,
-  .chapters button {
+  .film-play,
+  .film-parts button {
     border: 1px solid;
   }
 }
