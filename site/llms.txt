@@ -21,6 +21,44 @@ It needs a running CinderSeal server. If the user has none, they must run one: a
 
 **Every running CinderSeal server has its own `/llms.txt`**, for example `https://seal.example.com/llms.txt`. It is public and gives the exact set-up steps for that server, with its address filled in: the API token and its scopes, the `cinderseal` program, the shell, and both MCP servers. If the user has a server, read that page next. Never ask the user to paste the API token into the chat.
 
+Connect an agent to the local MCP server, `cinderseal mcp`. The program is at https://github.com/kalfian/cinderseal/releases. **Let the user do the token step themselves, in their own terminal.** They create the token on their server under Menu > API & integrations. Never ask for its value, and do not read it from the agent's configuration file. They also run `cinderseal password` there once.
+
+```sh
+# The user runs this, then one of the commands below in the same terminal
+mkdir -p ~/received
+printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo
+
+# Claude Code
+claude mcp add --scope user cinderseal-local \
+  -e CINDERSEAL_URL=https://seal.example.com \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
+
+# Antigravity CLI (agy) (from its documentation, not tested by us)
+agy mcp add \
+  -e CINDERSEAL_URL=https://seal.example.com \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
+  cinderseal-local -- cinderseal mcp
+
+# Hermes Agent, then /reload mcp in an open chat
+hermes mcp add cinderseal-local \
+  --env CINDERSEAL_URL=https://seal.example.com \
+    CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+    CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
+
+# Codex CLI
+codex mcp add cinderseal-local \
+  --env CINDERSEAL_URL=https://seal.example.com \
+  --env CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  --env CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
+```
+
+Other agents: https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md#connect-your-agent
+
 Shell commands. They need `CINDERSEAL_URL` and `CINDERSEAL_TOKEN` in the environment:
 
 ```sh

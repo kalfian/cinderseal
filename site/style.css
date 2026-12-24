@@ -66,6 +66,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 ul,
 ol,
@@ -96,7 +97,8 @@ h2 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   line-height: 1.12;
 }
-h3 {
+h3,
+h4 {
   font-size: 1.25rem;
   line-height: 1.75rem;
   font-variation-settings: 'FLAR' 100;
@@ -811,6 +813,7 @@ section > .lead,
 /* Commands */
 .split {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px 64px;
 }
 .commands {
@@ -992,16 +995,79 @@ section > .lead,
   border-bottom: 1px solid var(--line);
 }
 
-/* Set-up */
+/* Set-up, in two parts: the server, then the agent. */
+.part {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 2px solid var(--ink);
+}
+.part + .part {
+  margin-top: 64px;
+}
+.part h3 {
+  font: 600 1.75rem/2.125rem var(--display);
+  letter-spacing: -0.018em;
+}
+.part .head p {
+  max-width: 62ch;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.choices {
+  margin-top: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.choices details {
+  border-top: 1px solid var(--line);
+}
+.choices details[open] {
+  padding-bottom: 20px;
+}
+.choices summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.choices summary::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-inline: 4px;
+  border: solid var(--edge);
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+}
+.choices details[open] summary::before {
+  rotate: 45deg;
+}
+.choices summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.choices summary::-webkit-details-marker {
+  display: none;
+}
+.choices .code {
+  margin-top: 4px;
+}
+/* One option per line. On a phone a long line scrolls inside its box instead of breaking in the middle of a value. */
+.choices pre {
+  overflow-x: auto;
+  white-space: pre;
+}
 .steps {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 48px;
   counter-reset: step;
 }
 .steps > li {
   counter-increment: step;
 }
-.steps h3::before {
+.steps h4::before {
   content: counter(step) '. ';
 }
 .steps p {
@@ -1233,7 +1299,7 @@ section > .lead,
     align-items: end;
   }
   .split {
-    grid-template-columns: 1fr 1.9fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
   }
   .split > .head {
     position: sticky;

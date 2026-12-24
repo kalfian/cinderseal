@@ -497,14 +497,17 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></spa
     </ul>
   </section>
 
-  <section class="wrap split" id="setup" aria-labelledby="setup-title">
-    <div class="head">
-      <h2 id="setup-title">Set it up</h2>
-      <p class="lead">One compose file, on a server of yours. The app keeps its data in SQLite and on local disk, has no internet access and sends no telemetry.</p>
-    </div>
+  <section class="wrap" id="setup" aria-labelledby="setup-title">
+    <h2 id="setup-title">Set it up</h2>
+    <p class="lead">Two parts: one server that keeps the seals, and the program on each computer where an agent works. Replace <code>seal.example.com</code> with your own domain.</p>
+    <div class="split part">
+      <div class="head">
+        <h3>On your server</h3>
+        <p>Once, with one compose file. The app keeps its data in SQLite and on local disk, has no internet access and sends no telemetry.</p>
+      </div>
     <ol class="steps">
       <li>
-        <h3>Start the server</h3>
+        <h4>Start the server</h4>
         <p>You need a server with Docker and a domain that points to it. Put your own domain in the third line. Caddy, which is included, gets the HTTPS certificate.</p>
         <div class="code"><pre>mkdir cinderseal &amp;&amp; cd cinderseal
 curl -fsSL -o compose.yaml https://raw.githubusercontent.com/kalfian/cinderseal/main/compose.https.yaml
@@ -514,16 +517,92 @@ docker compose logs cinderseal</pre></div>
         <p>If you already run a reverse proxy, use <a href="https://github.com/kalfian/cinderseal#behind-your-own-reverse-proxy">the other compose file</a>.</p>
       </li>
       <li>
-        <h3>Create the first administrator</h3>
+        <h4>Create the first administrator</h4>
         <p>The last command shows a one-time setup token. Open your domain in a browser and enter it.</p>
       </li>
-      <li>
-        <h3>Point your agent at it</h3>
-        <p>Every CinderSeal server explains itself to agents at <code>/llms.txt</code>, with your address already filled in. Tell your agent:</p>
-        <div class="code"><pre>Read https://seal.example.com/llms.txt and set up CinderSeal.</pre></div>
-        <p>The agent will need the <code>cinderseal</code> program and an API token. You create the token in your account and put it in place yourself, never in the chat. Run <code>cinderseal password</code> once in a terminal there to choose your personal password. The same page covers <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md">the two MCP servers</a>.</p>
-      </li>
     </ol>
+    </div>
+    <div class="split part" id="agents">
+      <div class="head">
+        <h3>In your AI agent</h3>
+        <p>On the computer where the agent runs. Do all steps in the same terminal.</p>
+        <p>Agents can also read <code>https://seal.example.com/llms.txt</code>. Every CinderSeal server explains itself there.</p>
+      </div>
+      <ol class="steps">
+      <li>
+        <h4>Get the program</h4>
+        <p>For Linux on a 64-bit Intel or AMD processor:</p>
+        <div class="code"><pre>curl -fsSLO https://github.com/kalfian/cinderseal/releases/latest/download/cinderseal-linux-amd64
+curl -fsSLO https://github.com/kalfian/cinderseal/releases/latest/download/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS &amp;&amp;
+  install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal</pre></div>
+        <p>For other systems, see <a href="https://github.com/kalfian/cinderseal/releases">all downloads</a>. With Go: <code>go install github.com/kalfian/cinderseal/cmd/cinderseal@latest</code></p>
+        <p>If your terminal does not find <code>cinderseal</code> afterwards, add <code>~/.local/bin</code> to your <code>PATH</code>.</p>
+      </li>
+      <li>
+        <h4>Choose a personal password</h4>
+        <p>You will type it in the browser to open what the agent seals for you.</p>
+        <div class="code"><pre>cinderseal password</pre></div>
+      </li>
+      <li>
+        <h4>Enter an API token</h4>
+        <p>Create it on your CinderSeal server, under Menu &gt; API &amp; integrations, with “Create and manage seals”. Add “Open login-only seals” if you will give the agent secrets too. Then run this and paste the token when asked. It stays hidden, and out of the chat and the shell history.</p>
+        <div class="code"><pre>mkdir -p ~/received
+printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo</pre></div>
+      </li>
+      <li>
+        <h4>Connect your agent</h4>
+        <p>Choose yours and run its command.</p>
+        <div class="choices">
+            <details open>
+              <summary>Claude Code</summary>
+              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Claude Code">claude mcp add --scope user cinderseal-local \
+  -e CINDERSEAL_URL=https://seal.example.com \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp</pre></div>
+            </details>
+            <details>
+              <summary>Antigravity CLI (agy)</summary>
+              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Antigravity CLI (agy)">agy mcp add \
+  -e CINDERSEAL_URL=https://seal.example.com \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
+  cinderseal-local -- cinderseal mcp</pre></div>
+              <p>This follows the documentation of Antigravity. We have not tested it.</p>
+            </details>
+            <details>
+              <summary>Hermes Agent</summary>
+              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Hermes Agent">hermes mcp add cinderseal-local \
+  --env CINDERSEAL_URL=https://seal.example.com \
+    CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+    CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp</pre></div>
+              <p>In a chat that is already open, type <code>/reload mcp</code>.</p>
+            </details>
+            <details>
+              <summary>Codex CLI</summary>
+              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Codex CLI">codex mcp add cinderseal-local \
+  --env CINDERSEAL_URL=https://seal.example.com \
+  --env CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  --env CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp</pre></div>
+            </details>
+            <details>
+              <summary>Another agent</summary>
+              <p>Any agent that can start a local MCP server will do. See <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md#connect-your-agent">how to connect it</a>.</p>
+            </details>
+        </div>
+        <p>The agent keeps the token in its own configuration file on this computer. Give the token only the permissions it needs, and revoke it in the same menu if you lose the computer.</p>
+      </li>
+      <li>
+        <h4>Try it</h4>
+        <p>Ask your agent:</p>
+        <div class="code"><pre>Make a new random password and give it to me with CinderSeal.</pre></div>
+        <p>You get a link. Open it and type your personal password.</p>
+      </li>
+      </ol>
+    </div>
   </section>
 
   <section class="wrap" id="questions" aria-labelledby="faq-title">

@@ -62,13 +62,13 @@ install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal
 cinderseal version
 ```
 
-An AI client that does not find the program needs its absolute path instead of `cinderseal`.
+If the shell does not find `cinderseal`, add `~/.local/bin` to the `PATH`. An AI client that does not find the program needs its absolute path instead of `cinderseal`.
 
-The user connects the agent in a terminal, so that the token stays out of the chat. The first line asks for the token without showing it, and the second makes the directory for files:
+The user connects the agent in a terminal, so that the token stays out of the chat. The first line makes the directory for files, and the second asks for the token without showing it:
 
 ```sh
-printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo
 mkdir -p ~/received
+printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo
 ```
 
 Then, in the same terminal, the command for the agent. Claude Code:
