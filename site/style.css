@@ -1,0 +1,965 @@
+/*
+ * The writing desk of the app (web/src/index.css), as plain CSS. Warm parchment or a charred desk; paper lies on it.
+ * Wax red commits: sealing and primary actions. Ember is what burns: here, the route the secret takes.
+ * Controls 8px, sheets 14px, tags round. Spacing on a 4px grid.
+ */
+@font-face {
+  font-family: 'Commissioner';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/commissioner-latin-flar-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/fraunces-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spline Sans Mono';
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('fonts/spline-sans-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+  --ash: light-dark(#efe8de, #151110);
+  --paper: light-dark(#fcf9f4, #1f1a18);
+  --flap: light-dark(#f4ede3, #2a2321);
+  --field: light-dark(#fffefb, #110d0c);
+  --ink: light-dark(#231917, #f4ede7);
+  --muted: light-dark(#645850, #b8aba2);
+  --line: light-dark(#dccfc1, #3a302d);
+  --edge: light-dark(#8b7c72, #85776e);
+  --wax: light-dark(#9b1c1f, #b52a26);
+  --wax-hover: light-dark(#7f1417, #c43731);
+  --wax-deep: light-dark(#6d1013, #7a1512);
+  --on-wax: #fff6f2;
+  --wax-text: light-dark(#9b1c1f, #ff9a84);
+  --ember: light-dark(#cf4a12, #ff7a3d);
+  --ember-text: light-dark(#a03807, #ff9a5c);
+  --ember-wash: light-dark(#fbe6d3, #37221a);
+  --flame: #ff8a4c;
+  --sheet: 0 0 0 1px var(--line), 0 1px 2px rgb(52 28 18 / 0.06), 0 18px 32px -26px rgb(52 28 18 / 0.5);
+  --sans: 'Commissioner', ui-sans-serif, system-ui, sans-serif;
+  --display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --mono: 'Spline Sans Mono', ui-monospace, monospace;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 24px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--ash);
+  color: var(--ink);
+  font: 400 1rem/1.5rem var(--sans);
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+pre,
+figure {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+.display {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.5rem, 6.2vw, 4.75rem);
+  line-height: 1.04;
+}
+h2 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.12;
+}
+h3 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-variation-settings: 'FLAR' 100;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+a {
+  color: var(--wax-text);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--wax);
+  color: var(--on-wax);
+}
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+:not(pre) > code {
+  overflow-wrap: anywhere;
+}
+svg,
+img {
+  display: block;
+}
+
+.wrap {
+  width: min(1200px, 100% - 40px);
+  margin-inline: auto;
+}
+.lead {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.muted {
+  color: var(--muted);
+}
+.skip {
+  position: absolute;
+  left: 20px;
+  top: -64px;
+  z-index: 9;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--ash);
+}
+.skip:focus {
+  top: 12px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Wax seal, drawn with the tokens so it follows the theme. */
+.wax {
+  fill: var(--wax);
+}
+.wax-ring {
+  fill: none;
+  stroke: var(--wax-deep);
+  stroke-width: 1.5;
+}
+.wax-flame {
+  fill: var(--flame);
+}
+.wax-key {
+  fill: var(--wax-deep);
+}
+.ash-edge {
+  fill: var(--flap);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+.ash-flame {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* Header */
+.top .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  padding-block: 12px;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink);
+  font: 650 1.25rem/1.75rem var(--display);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.wordmark svg {
+  width: 36px;
+}
+.top ul,
+.foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.top li a,
+.foot li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.top li a:hover,
+.foot li a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.button,
+.open-it > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--wax);
+  box-shadow: inset 0 -2px 0 var(--wax-deep);
+  color: var(--on-wax);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover,
+.open-it > summary:hover {
+  background: var(--wax-hover);
+}
+.button:active,
+.open-it > summary:active {
+  box-shadow: none;
+  translate: 0 1px;
+}
+.button.quiet {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink);
+}
+.button.quiet:hover {
+  background: var(--flap);
+}
+
+/* Opening: headline, then the hand-over */
+.intro {
+  padding-top: 28px;
+}
+.intro-row {
+  display: grid;
+  gap: 24px;
+  margin-top: 20px;
+}
+.intro .lead {
+  max-width: 60ch;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 32px;
+  max-width: 640px;
+  margin: 40px auto 0;
+}
+/* On a narrow desk the route runs down the edge, past the conversation. */
+.scene::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 40px auto 40px 11px;
+  width: 2px;
+  background: var(--ember);
+}
+.sheet {
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--sheet);
+}
+.source,
+.chat {
+  padding: 20px;
+}
+.sheet-title {
+  font-weight: 650;
+}
+.sheet-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.source pre {
+  margin-top: 16px;
+  line-height: 1.75rem;
+}
+.ink-bar {
+  display: inline-block;
+  width: 6.5em;
+  height: 1.15em;
+  border-radius: 3px;
+  background: var(--ember);
+  vertical-align: -0.2em;
+}
+.chat {
+  margin-left: 32px;
+}
+.turns {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+.who {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 650;
+}
+.said {
+  margin-top: 4px;
+}
+.ran {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5rem;
+}
+.ran .out {
+  color: var(--muted);
+}
+.ran .link {
+  color: var(--ink);
+  font-weight: 600;
+}
+.route {
+  position: relative;
+}
+.route svg {
+  display: none;
+}
+.route ul {
+  display: grid;
+  gap: 12px;
+}
+.route li {
+  position: relative;
+  padding-left: 32px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.route li::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ash);
+  border: 2px solid var(--ember);
+}
+
+/* The envelope. Two native disclosures carry it from sealed to opened to burned. */
+.envelope {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.flap {
+  position: relative;
+  height: 128px;
+}
+.flap > .fold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fold path {
+  fill: var(--flap);
+  stroke: var(--line);
+}
+.flap > .mark {
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  width: 88px;
+  translate: -50% -50%;
+  overflow: visible;
+}
+.envelope-body {
+  padding: 12px 20px 24px;
+}
+.envelope-title {
+  font-size: 1.75rem;
+  line-height: 2.125rem;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tags li {
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--flap);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.open-it {
+  margin-top: 16px;
+}
+.open-it > summary {
+  display: flex;
+}
+.open-it[open] {
+  margin-top: 0;
+}
+.open-it[open] > summary {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+}
+.open-it[open] > summary,
+.again > summary {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink);
+}
+.open-it[open] > summary:hover,
+.again > summary:hover {
+  background: var(--flap);
+}
+.again > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 12px;
+  border-radius: 8px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.letter {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+}
+.letter b {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--ember-wash);
+  color: var(--ember-text);
+  font-weight: 600;
+}
+.envelope p.after {
+  margin-top: 12px;
+}
+.is-open,
+.is-burned,
+.envelope:has(.open-it[open]) .is-sealed,
+.envelope:has(.again[open]) .open-it > summary {
+  display: none;
+}
+.envelope:has(.open-it[open]):not(:has(.again[open])) .is-open,
+.envelope:has(.again[open]) .is-burned {
+  display: revert;
+}
+.half-l,
+.half-r {
+  transform-origin: 32px 58px;
+}
+.half-l {
+  transform: translate(-3px, 1px) rotate(-8deg);
+}
+.half-r {
+  transform: translate(3.5px, 2px) rotate(10deg);
+}
+
+/* The honest slip under the scene */
+.notice {
+  display: grid;
+  gap: 8px 32px;
+  margin-top: 40px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--ember-wash);
+}
+.notice strong {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+section {
+  padding-top: clamp(72px, 10vw, 120px);
+}
+section > .lead,
+.head .lead {
+  max-width: 62ch;
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+/* Three ways: two lie bare on the desk, the third is on paper. */
+.ways {
+  margin-top: 40px;
+}
+.way {
+  display: grid;
+  gap: 16px 32px;
+  padding: 24px 20px;
+}
+.way + .way:not(.sheet) {
+  border-top: 1px solid var(--line);
+}
+.way dl {
+  display: grid;
+  gap: 16px 32px;
+}
+dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.way dd {
+  margin-top: 2px;
+}
+.way.sheet dd {
+  font-weight: 600;
+}
+.way h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.way h3 svg {
+  width: 40px;
+  flex: none;
+}
+
+/* Commands */
+.split {
+  display: grid;
+  gap: 32px 64px;
+}
+.commands {
+  display: grid;
+  gap: 40px;
+}
+.commands p {
+  margin-top: 4px;
+  max-width: 62ch;
+}
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 8px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.code pre {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding-block: 10px;
+}
+.copy {
+  min-width: 80px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font: 650 0.875rem/1.25rem var(--sans);
+  cursor: pointer;
+}
+.copy:hover {
+  background: var(--flap);
+}
+.copy:active {
+  translate: 0 1px;
+}
+
+/* The link, taken apart */
+.anatomy {
+  display: grid;
+  margin-top: 40px;
+  overflow: hidden;
+}
+.anatomy > div {
+  padding: 24px 20px;
+}
+.anatomy .part {
+  font: 500 clamp(1rem, 2.5vw, 1.75rem) / 1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+.anatomy p + p {
+  max-width: 48ch;
+  margin-top: 12px;
+}
+.anatomy .kept {
+  background: var(--wax);
+  color: var(--on-wax);
+}
+.facts {
+  display: grid;
+  gap: 24px 48px;
+  margin-top: 40px;
+}
+.facts dt {
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 650;
+}
+.facts dd {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+/* People, with the app itself */
+.shot {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: var(--sheet);
+}
+.shot img {
+  width: 100%;
+  height: auto;
+}
+.people {
+  display: grid;
+  gap: 32px 64px;
+  align-items: center;
+}
+.people p {
+  margin-top: 16px;
+}
+
+/* Limits */
+.limits {
+  display: grid;
+  margin-top: 40px;
+  border-top: 2px solid var(--ink);
+}
+.limits li {
+  display: grid;
+  gap: 4px 48px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Set-up */
+.steps {
+  display: grid;
+  gap: 48px;
+  counter-reset: step;
+}
+.steps > li {
+  counter-increment: step;
+}
+.steps h3::before {
+  content: counter(step) '. ';
+}
+.steps p {
+  max-width: 62ch;
+  margin-top: 8px;
+}
+
+.faq {
+  display: grid;
+  gap: 32px 64px;
+  margin-top: 40px;
+}
+.faq p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.foot {
+  margin-top: clamp(72px, 10vw, 120px);
+  padding-block: 32px 48px;
+  border-top: 1px solid var(--line);
+}
+.foot .wrap {
+  display: grid;
+  gap: 16px;
+}
+.foot .ash {
+  width: 56px;
+}
+
+.lost {
+  max-width: 576px;
+  margin: 48px auto 0;
+}
+.lost .envelope-body {
+  padding-bottom: 32px;
+}
+.lost h1 {
+  font-size: 2.5rem;
+}
+.lost p {
+  margin-block: 12px 20px;
+}
+
+@media (max-width: 559px) {
+  .code pre {
+    flex-basis: 100%;
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 720px) {
+  .way {
+    grid-template-columns: 220px 1fr;
+    padding-inline: 32px;
+  }
+  .way dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .notice {
+    grid-template-columns: 1fr 2fr;
+    padding: 24px 32px;
+  }
+  .anatomy {
+    grid-template-columns: 1.4fr 1fr;
+  }
+  .anatomy > div {
+    padding: 32px;
+  }
+  .facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .limits li {
+    grid-template-columns: 1fr 1.6fr;
+  }
+  .faq {
+    grid-template-columns: 1fr 1fr;
+  }
+  .foot .wrap {
+    grid-template-columns: auto 1fr;
+    column-gap: 24px;
+  }
+}
+
+@media (min-width: 1040px) {
+  .intro-row {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+  .split {
+    grid-template-columns: 1fr 1.9fr;
+  }
+  .split > .head {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+  }
+  .people {
+    grid-template-columns: 1fr 1.6fr;
+  }
+
+  .scene {
+    grid-template-columns: 236px minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto 104px;
+    gap: 0 32px;
+    align-items: end;
+    max-width: none;
+  }
+  .scene::before {
+    display: none;
+  }
+  .chat {
+    align-self: start;
+    margin-left: 0;
+    padding: 24px;
+  }
+  .route {
+    grid-area: 2 / 1 / 3 / 4;
+    align-self: stretch;
+  }
+  .envelope {
+    grid-area: 1 / 3;
+  }
+  .route svg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .route path {
+    fill: none;
+    stroke: var(--ember);
+    stroke-width: 2;
+  }
+  .route ul {
+    position: absolute;
+    inset: auto 5.8% 0 0;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 3.4vw, 44px);
+  }
+  .route li {
+    padding: 5px 14px;
+    border: 2px solid var(--ember);
+    border-radius: 99px;
+    background: var(--ash);
+  }
+  .route li::before {
+    display: none;
+  }
+}
+
+/* Once, on arrival: the ember runs the route, then the seal is pressed. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .route svg {
+    animation: burn-along 1100ms 250ms cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+  .scene::before {
+    transform-origin: top;
+    animation: burn-down 1100ms 250ms cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+  .scene .mark.is-sealed {
+    animation: stamp 560ms 1150ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+  .half-l {
+    animation: half-l 620ms cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+  .half-r {
+    animation: half-r 620ms cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+}
+@keyframes burn-along {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  to {
+    clip-path: inset(-4px 0 -4px 0);
+  }
+}
+@keyframes burn-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-16deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.9) rotate(2deg);
+  }
+  70% {
+    transform: scale(1.04) rotate(-1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes half-l {
+  0% {
+    transform: none;
+  }
+  52% {
+    transform: translate(-5.5px, 0.5px) rotate(-13deg);
+  }
+}
+@keyframes half-r {
+  0% {
+    transform: none;
+  }
+  52% {
+    transform: translate(6px, 1px) rotate(15deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .sheet,
+  .code,
+  .button,
+  .copy,
+  summary {
+    border: 1px solid;
+  }
+  .ink-bar {
+    forced-color-adjust: none;
+  }
+}

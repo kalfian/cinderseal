@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  There is no robots.txt on purpose. Crawlers read it only at the root of a domain, here kalfian.github.io/robots.txt,
+  and a project page cannot publish there. Submit this sitemap in the search consoles instead.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://kalfian.github.io/cinderseal/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+</urlset>
