@@ -1,0 +1,154 @@
+// Package httpapi maps HTTP to the app: routes, sessions, rate limits and
+// security headers. docs/API.md is the contract.
+package httpapi
+
+import (
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/kalfian/cinderseal/internal/app"
+	"github.com/kalfian/cinderseal/internal/config"
+)
+
+const csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; " +
+	"font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; " +
+	"form-action 'self'; frame-ancestors 'none'"
+
+type Options struct {
+	App     *app.App
+	Config  config.Config
+	Web     http.Handler // serves everything outside /api
+	Version string
+	Log     *slog.Logger
+}
+
+type Server struct {
+	app     *app.App
+	cfg     config.Config
+	version string
+	log     *slog.Logger
+	mux     *http.ServeMux
+	csrf    *http.CrossOriginProtection
+
+	loginByIP     *limiter
+	loginByIPUser *limiter
+	setupLimit    *limiter
+	registerLimit *limiter
+	passwordLimit *limiter
+}
+
+func New(o Options) (*Server, error) {
+	now := o.App.Now
+	s := &Server{
+		app: o.App, cfg: o.Config, version: o.Version, log: o.Log,
+		mux:  http.NewServeMux(),
+		csrf: http.NewCrossOriginProtection(),
+
+		loginByIP:     newLimiter(50, 15*time.Minute, now),
+		loginByIPUser: newLimiter(10, 15*time.Minute, now),
+		setupLimit:    newLimiter(10, 15*time.Minute, now),
+		registerLimit: newLimiter(10, time.Hour, now),
+		passwordLimit: newLimiter(10, 15*time.Minute, now),
+	}
+	// Without Sec-Fetch-Site the check compares Origin with Host, which a
+	// proxy may rewrite. The public origin is always ours.
+	if err := s.csrf.AddTrustedOrigin(o.Config.BaseURL); err != nil {
+		return nil, err
+	}
+	s.routes()
+	s.mux.Handle("/", o.Web)
+	return s, nil
+}
+
+func (s *Server) routes() {
+	// Also catches wrong methods on known paths.
+	notFound := s.wrap(func(http.ResponseWriter, *http.Request) error { return app.ErrNotFound })
+	s.mux.Handle("/api", notFound)
+	s.mux.Handle("/api/", notFound)
+
+	s.handle("GET /api/status", s.status)
+	s.handle("POST /api/setup", s.setup)
+	s.handle("POST /api/register", s.register)
+	s.handle("POST /api/login", s.login)
+	s.handle("POST /api/logout", s.logout)
+	s.handle("POST /api/account/password", s.changePassword)
+
+	s.handle("GET /api/admin/users", s.admin(s.adminUsers))
+	s.handle("POST /api/admin/users", s.admin(s.adminCreateUser))
+	s.handle("POST /api/admin/users/{id}/reroll", s.admin(s.adminReroll))
+	s.handle("PATCH /api/admin/users/{id}", s.admin(s.adminUpdateUser))
+	s.handle("DELETE /api/admin/users/{id}", s.admin(s.adminDeleteUser))
+	s.handle("GET /api/admin/settings", s.admin(s.adminSettings))
+	s.handle("PATCH /api/admin/settings", s.admin(s.adminUpdateSettings))
+	s.handle("GET /api/admin/audit", s.admin(s.adminAudit))
+}
+
+// handlerFunc is an HTTP handler whose error becomes the error response.
+type handlerFunc func(w http.ResponseWriter, r *http.Request) error
+
+// userHandler also gets the signed-in user.
+type userHandler func(w http.ResponseWriter, r *http.Request, u app.User) error
+
+func (s *Server) handle(pattern string, h handlerFunc) { s.mux.Handle(pattern, s.wrap(h)) }
+
+func (s *Server) wrap(h handlerFunc) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := h(w, r); err != nil {
+			s.writeError(w, r, err)
+		}
+	})
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", csp)
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	if s.cfg.HTTPS() {
+		h.Set("Strict-Transport-Security", "max-age=31536000")
+	}
+	if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
+		h.Set("Cache-Control", "no-store")
+	}
+	if err := s.csrf.Check(r); err != nil {
+		e := *app.ErrForbidden
+		e.Message = "Cross-origin request rejected."
+		s.writeError(w, r, &e)
+		return
+	}
+	s.mux.ServeHTTP(w, r)
+}
+
+// HTTPServer returns a server with timeouts for small requests. Handlers that
+// move blobs call allowSlowTransfer.
+func (s *Server) HTTPServer() *http.Server {
+	return &http.Server{
+		Addr:              s.cfg.Addr,
+		Handler:           s,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      time.Minute,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    64 << 10,
+		ErrorLog:          slog.NewLogLogger(s.log.Handler(), slog.LevelWarn),
+	}
+}
+
+// slowTransfer lets 100 MiB through at about 0.5 Mbit/s.
+const slowTransfer = 30 * time.Minute
+
+// allowSlowTransfer extends the deadlines of the current request. Call it only
+// after authorization, so strangers cannot hold connections open.
+func allowSlowTransfer(w http.ResponseWriter) error {
+	c := http.NewResponseController(w)
+	deadline := time.Now().Add(slowTransfer)
+	if err := c.SetReadDeadline(deadline); err != nil {
+		return err
+	}
+	return c.SetWriteDeadline(deadline)
+}

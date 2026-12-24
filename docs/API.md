@@ -78,4 +78,6 @@ Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, 
 
 `Settings = {registrationOpen, maxSealBytes: 1 MiB..100 MiB, userQuotaBytes, serverQuotaBytes}`. Defaults: false, 20 MiB, 500 MiB, 10 GiB.
 
-The last enabled admin cannot be disabled, demoted or deleted: 409 `last_admin`. Admins cannot disable or delete themselves: 409 `cannot_modify_self`. Temporary passwords are shown once and expire after 72 hours. Lower limits do not affect existing seals.
+The last enabled admin cannot be disabled, demoted or deleted: 409 `last_admin`. Admins cannot disable or delete themselves: 409 `cannot_modify_self`. Temporary passwords are shown once and expire after 72 hours. Lower limits do not affect existing seals. `last_admin` is checked before `cannot_modify_self`; demoting yourself works while another enabled admin exists. Quotas accept 1 MiB to 1 PiB. Deleting a user removes their seals and records; `burnedSeals` counts those that were still active.
+
+Audit actions: `setup_completed`, `user_registered`, `user_created`, `password_rerolled`, `role_changed`, `user_disabled`, `user_enabled`, `user_deleted`, `settings_changed`, `backup_restored`, `seal_access_changed`, `seal_burned`. Command-line actions have the actor `(cli)`. For seals, `target` is the seal ID and `detail` names the owner.
