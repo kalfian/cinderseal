@@ -8,6 +8,7 @@ import { I18nProvider } from '../i18n/provider'
 import type { Status, User } from '../lib/api-types'
 
 export const status: Status = {
+  baseUrl: 'http://localhost:8080',
   setupRequired: false,
   registrationOpen: false,
   version: 'test',

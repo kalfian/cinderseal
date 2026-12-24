@@ -1,8 +1,10 @@
 import { Info } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
+import { useSession } from '../../app/session'
 import { CopyButton } from '../../components/copy'
 import { TextField } from '../../components/field'
 import { useI18n } from '../../i18n'
+import { publicOrigin } from '../../lib/public-origin'
 
 /** Always a placeholder: a real token must not end up in a snippet people paste around. */
 const TOKEN = 'cs_YOUR_TOKEN'
@@ -31,7 +33,7 @@ function snippets(origin: string) {
 /** Holds nothing about the account, so it also stands on the public page. */
 export function McpGuide() {
   const { t } = useI18n()
-  const { remoteCommand, localCommand, localConfig } = snippets(window.location.origin)
+  const { remoteCommand, localCommand, localConfig } = snippets(publicOrigin(useSession().status.baseUrl))
   return (
     <section aria-labelledby="mcp-title" className="grid gap-8">
       <div className="grid gap-5">
@@ -84,7 +86,7 @@ export function McpGuide() {
 /** The shortest way in: agents read the plain text there, because they do not run this page. */
 function AgentAddress() {
   const { t } = useI18n()
-  const address = `${window.location.origin}/llms.txt`
+  const address = `${publicOrigin(useSession().status.baseUrl)}/llms.txt`
   return (
     <div className="grid gap-3 rounded-base bg-paper p-4 shadow-sheet sm:p-6">
       <TextField

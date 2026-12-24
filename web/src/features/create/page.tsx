@@ -16,6 +16,7 @@ import type { Access } from '../../lib/api-types'
 import { encryptSeal, generatePassword } from '../../lib/crypto'
 import { hasCode } from '../../lib/errors'
 import { useAction } from '../../lib/hooks'
+import { publicOrigin } from '../../lib/public-origin'
 import { draftProblems, expirySeconds, viewLimit, type Draft } from '../../lib/seal-rules'
 import { ChangePasswordForm } from '../auth/change-password'
 import { LoginForm } from '../auth/login-form'
@@ -33,7 +34,7 @@ export function CreatePage() {
 
 function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) {
   const { t, size, duration } = useI18n()
-  const { limits } = useSession().status
+  const { limits, baseUrl } = useSession().status
   const [draft, setDraft] = useState<Draft>({
     text: '',
     files: [],
@@ -101,7 +102,7 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
       try {
         const created = await api.createSeal(meta, blob, setUpload)
         onSealed({
-          link: `${window.location.origin}/s/${created.seal.id}#${linkKey}`,
+          link: `${publicOrigin(baseUrl)}/s/${created.seal.id}#${linkKey}`,
           password: password.value,
           expiresInSeconds,
           maxViews,

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from '../../lib/api'
 import type { Seal, User } from '../../lib/api-types'
 import { encryptSeal } from '../../lib/crypto'
-import { renderRoutes } from '../../test/render'
+import { renderRoutes, status } from '../../test/render'
 import { CreatePage } from './page'
 
 vi.mock('../../lib/crypto', () => ({
@@ -153,6 +153,17 @@ describe('result screen', () => {
     await expect(navigator.clipboard.readText()).resolves.toBe(LINK)
     await actor.click(screen.getByRole('button', { name: 'Copy password' }))
     await expect(navigator.clipboard.readText()).resolves.toBe('auto-pass-word')
+  })
+
+  it('links to the configured address when the page is open under another one', async () => {
+    const { baseUrl } = status
+    status.baseUrl = 'https://seal.example.com'
+    try {
+      await seal()
+      expect(screen.getByText('https://seal.example.com/s/seal1#LINKKEY')).toBeVisible()
+    } finally {
+      status.baseUrl = baseUrl
+    }
   })
 
   it('stays until the acknowledgement is given', async () => {

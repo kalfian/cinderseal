@@ -19,6 +19,8 @@ export interface Limits {
 }
 
 export interface Status {
+  /** The configured public address of the server. */
+  baseUrl: string
   setupRequired: boolean
   registrationOpen: boolean
   version: string
