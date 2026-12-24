@@ -28,7 +28,7 @@ test('a public seal opens with link and password, and secrets never reach the se
   expect(problems).toEqual([])
 })
 
-test('files arrive intact and keep their names', async ({ admin, browser, server }) => {
+test('files arrive intact and keep their names', async ({ admin, browser, browserName, server }) => {
   const big = Buffer.alloc(3_000_000, 7)
   const html = Buffer.from('<script>alert(1)</script>')
   const sealed = await seal(admin, server, {
@@ -44,7 +44,8 @@ test('files arrive intact and keep their names', async ({ admin, browser, server
     const pending = guest.waitForEvent('download')
     await guest.getByRole('button', { name: `Download ${name}` }).click()
     const download = await pending
-    expect(download.suggestedFilename()).toBe(name)
+    // The Linux build of WebKit replaces spaces in download names.
+    expect(download.suggestedFilename()).toBe(browserName === 'webkit' ? name.replaceAll(' ', '_') : name)
     expect((await readFile(await download.path())).equals(content)).toBe(true)
   }
 })
