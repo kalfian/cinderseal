@@ -18,3 +18,12 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Embedded web build (generated)
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+
+# Test output
+test-results/
+playwright-report/
+coverage/
