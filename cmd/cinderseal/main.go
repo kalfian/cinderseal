@@ -32,7 +32,7 @@ const usage = `Usage: cinderseal <command>
 
   serve                    run the server (default)
   admin reroll <username>  print a new temporary password
-  backup <file>            save accounts and settings (no seals) to a new file
+  backup <file>            save accounts and settings (no seals) to a new file, or - for stdout
   restore <file>           load a backup into an instance without users
   mcp                      run the local MCP server for AI agents on stdin and stdout
   healthcheck              exit 0 when the local server answers
@@ -114,6 +114,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		}
 		return err
 	case "backup":
+		if args[0] == "-" {
+			return a.WriteBackup(ctx, stdout)
+		}
 		return a.Backup(ctx, args[0])
 	case "restore":
 		return a.Restore(ctx, args[0])

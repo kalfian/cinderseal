@@ -69,7 +69,7 @@ A seal whose views are used up is `burned` with reason `views` immediately, even
 
 `meta = {cryptoVersion: 1, label, access, maxViews: 1..100 or null, expiresInSeconds: 300..2592000, salt, linkProofHash, openTokenHash}`. Label is at most 100 characters.
 
-`maxViews` must be present in `meta`; null means no limit. A user can have at most 1000 active seals, otherwise 409 `seal_limit`. Records of burned seals are kept for 30 days, but only the newest 500 per user. A seal keeps its newest 200 events. At most 2 uploads per user and 16 overall run at once, otherwise 429. Transfers without progress for 30 seconds are cut off.
+`maxViews` must be present in `meta`; null means no limit. A user can have at most 1000 active seals, otherwise 409 `seal_limit`. Records of burned seals are kept for 30 days, but only the newest 500 per user. A seal keeps its newest 200 events. At most 2 uploads per user and 16 overall run at once, otherwise 429. Transfers without progress for 30 seconds are cut off, and every transfer ends after 30 minutes. A 100 MB seal therefore needs about 0.5 Mbit/s.
 
 `PATCH`: `maxViews` must be greater than `viewCount`, or null. `expiresAt` must be in the future and at most 30 days after `createdAt`.
 

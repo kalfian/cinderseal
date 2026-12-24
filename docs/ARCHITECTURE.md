@@ -28,7 +28,7 @@ web/               React app (Vite); src/lib/crypto implements docs/CRYPTO.md
 
 - `cinderseal serve` (default)
 - `cinderseal admin reroll <username>`: print a new temporary password
-- `cinderseal backup <file>`: accounts and settings only, mode 0600, refuses to overwrite
+- `cinderseal backup <file>`: accounts and settings only, mode 0600, refuses to overwrite. `-` writes to stdout
 - `cinderseal restore <file>`: only into an instance without users
 - `cinderseal mcp`: local MCP server over stdio, see [MCP.md](MCP.md)
 - `cinderseal healthcheck`, `cinderseal version`

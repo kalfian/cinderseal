@@ -2,6 +2,7 @@ services:
   cinderseal:
     image: ghcr.io/kalfian/cinderseal:latest
     restart: unless-stopped
+    stop_grace_period: 30s # lets running transfers finish
     environment:
       # The public HTTPS address. Browsers only allow the encryption on HTTPS or localhost.
       CINDERSEAL_BASE_URL: ${CINDERSEAL_BASE_URL:-http://localhost:8080}

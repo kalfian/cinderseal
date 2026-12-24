@@ -37,8 +37,8 @@ type backupUser struct {
 	LastLoginAt           *time.Time `json:"lastLoginAt"`
 }
 
-// Backup writes accounts and settings to a new file.
-func (a *App) Backup(ctx context.Context, path string) error {
+// WriteBackup writes accounts and settings.
+func (a *App) WriteBackup(ctx context.Context, w io.Writer) error {
 	b := backupFile{Format: backupFormat, Version: backupVersion, CreatedAt: a.now().UTC(), Users: []backupUser{}}
 	err := a.store.Tx(ctx, func(q store.Queries) (err error) {
 		if b.Settings, err = q.Settings(ctx); err != nil {
@@ -53,13 +53,18 @@ func (a *App) Backup(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(b)
+}
+
+// Backup is WriteBackup to a new file.
+func (a *App) Backup(ctx context.Context, path string) error {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
-	enc := json.NewEncoder(f)
-	enc.SetIndent("", "  ")
-	if err := errors.Join(enc.Encode(b), f.Sync(), f.Close()); err != nil {
+	if err := errors.Join(a.WriteBackup(ctx, f), f.Sync(), f.Close()); err != nil {
 		os.Remove(path)
 		return err
 	}

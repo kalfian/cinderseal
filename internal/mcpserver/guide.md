@@ -40,11 +40,21 @@ claude mcp add --transport http cinderseal {{.URL}}/mcp --header "Authorization:
 - Transport: stdio. The AI client starts it by itself once it is registered
 - Tools: all of A, plus `create_seal`, `inspect_seal` and `open_seal`
 
-Get the program from https://github.com/kalfian/cinderseal/releases, or with Go installed:
+With Go installed, get the program like this:
 
 ```sh
 go install github.com/kalfian/cinderseal/cmd/cinderseal@latest
 ```
+
+Or download the file for the user's system and `SHA256SUMS` from https://github.com/kalfian/cinderseal/releases. Rename the downloaded file to `cinderseal` (`cinderseal.exe` on Windows), make it executable and put it in a directory on the `PATH`. For example, on Linux:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal
+cinderseal version
+```
+
+An AI client that does not find the program needs its absolute path instead of `cinderseal`.
 
 Claude Code:
 

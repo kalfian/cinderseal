@@ -24,11 +24,21 @@ claude mcp add --transport http cinderseal https://seal.example.com/mcp \
   --header "Authorization: Bearer cs_..."
 ```
 
-Token scopes and rate limits are the same as for the API. OAuth is not supported, so clients that cannot send a header cannot connect.
+Token scopes and rate limits are the same as for the API. At most 8 requests per user run at once, and JSON-RPC batches are refused. OAuth is not supported, so clients that cannot send a header cannot connect.
 
 ## Local server
 
-Install the `cinderseal` program, then register it once. Claude Code:
+Install the `cinderseal` program with `go install github.com/kalfian/cinderseal/cmd/cinderseal@latest`, or download the file for your system and `SHA256SUMS` from the [releases](https://github.com/kalfian/cinderseal/releases). Rename the downloaded file to `cinderseal` (`cinderseal.exe` on Windows), make it executable and put it in a directory on the `PATH`. For example, on Linux:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal
+cinderseal version
+```
+
+An AI client that does not find the program needs its absolute path instead of `cinderseal`.
+
+Then register it once. Claude Code:
 
 ```sh
 claude mcp add cinderseal-local \

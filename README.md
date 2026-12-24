@@ -25,7 +25,8 @@ There is no published release yet, so build the image yourself:
 git clone https://github.com/kalfian/cinderseal.git
 cd cinderseal
 docker build -t ghcr.io/kalfian/cinderseal:latest .
-CINDERSEAL_BASE_URL=https://seal.example.com docker compose up -d
+echo "CINDERSEAL_BASE_URL=https://seal.example.com" > .env   # your public address
+docker compose up -d
 docker compose logs cinderseal   # shows the one-time setup token
 ```
 
@@ -39,7 +40,7 @@ seal.example.com {
 }
 ```
 
-Set `CINDERSEAL_TRUSTED_PROXIES` to the address your proxy connects from, for example the gateway of the Docker network (`172.18.0.1/32`). Without it, all visitors share one rate limit. All settings are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration).
+Set `CINDERSEAL_TRUSTED_PROXIES` in `.env` to the address your proxy connects from, for example the gateway of the Docker network (`172.18.0.1/32`). Without it, all visitors share one rate limit. All settings are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration).
 
 ## Operate it
 
@@ -47,9 +48,9 @@ Set `CINDERSEAL_TRUSTED_PROXIES` to the address your proxy connects from, for ex
 # A new temporary password when an administrator is locked out
 docker compose exec cinderseal /cinderseal admin reroll <username>
 
-# Accounts and settings only. Seals are never part of a backup
-docker compose exec cinderseal /cinderseal backup /data/accounts.backup
-docker compose cp cinderseal:/data/accounts.backup .
+# Accounts and settings only. Seals are never part of a backup.
+# The file contains password hashes, so keep it private
+(umask 077 && docker compose exec -T cinderseal /cinderseal backup - > "accounts-$(date +%F).backup")
 docker compose exec cinderseal /cinderseal version
 ```
 

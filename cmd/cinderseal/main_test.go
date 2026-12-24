@@ -94,6 +94,9 @@ func TestCLI(t *testing.T) {
 	if _, err := cli("backup", file); err != nil {
 		t.Error(err)
 	}
+	if out, err := cli("backup", "-"); err != nil || !strings.Contains(out, `"users"`) {
+		t.Errorf("backup to stdout: %q, %v", out, err)
+	}
 	stop()
 	select {
 	case err := <-done:
