@@ -47,7 +47,7 @@ Do this yourself in a terminal, as the user the agent runs as:
 cinderseal login https://seal.example.com
 ```
 
-It asks for an API token from **Menu > API & integrations**, checks it with the server, and then lets you choose your [personal password](#personal-password). It shows nothing that you type, and refuses input from a script or an agent. Use the address that recipients use, because links start with it.
+It asks for an API token from **Menu > API & integrations**, checks it with the server, and then lets you choose your [personal password](#personal-password). It shows nothing that you type, and only reads from a terminal. Use the address that recipients use, because links start with it.
 
 | Saved on this computer | Holds |
 |---|---|
@@ -57,7 +57,7 @@ It asks for an API token from **Menu > API & integrations**, checks it with the 
 
 Only your user can read the two files. On Windows they are in `%LocalAppData%\cinderseal`, and as private as that folder. An agent that runs as your user can read them too, so grant the token only the scopes it needs. No MCP tool seals or returns them.
 
-Run `cinderseal login` again to change the token. `cinderseal logout` deletes it here. If the computer is lost, revoke the token under **Menu > API & integrations**.
+Run `cinderseal login` again to change the token. `cinderseal logout` deletes it here. Agents that are already connected keep the old token until you restart them. If the computer is lost, revoke the token under **Menu > API & integrations**.
 
 ### Connect your agent
 

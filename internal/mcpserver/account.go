@@ -44,8 +44,10 @@ func settings(getenv func(string) string) (account, error) {
 	}
 	path := standardFile(getenv, "account")
 	if path != "" {
-		if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
+		if err := notALink(path); errors.Is(err, fs.ErrNotExist) {
 			path = ""
+		} else if err != nil {
+			return account{}, fmt.Errorf("the saved account cannot be used: %w", err)
 		}
 	}
 	if path == "" {
@@ -125,6 +127,16 @@ func login(ctx context.Context, address, token string, getenv func(string) strin
 	if err := os.Mkdir(files, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
 		return fmt.Errorf("nothing was saved: %w", err)
 	}
+	dir, err := openFileDir(files)
+	if err == nil {
+		err = errors.Join(dir.checkWritable(), dir.root.Close())
+	}
+	if err != nil {
+		return fmt.Errorf("nothing was saved, because %s cannot hold files: %w", files, err)
+	}
+	if err := notALink(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("nothing was saved: %w", err)
+	}
 	data, err := json.MarshalIndent(account{URL: address, Token: token, FilesDir: files}, "", "  ")
 	if err != nil {
 		return err
@@ -137,8 +149,11 @@ func login(ctx context.Context, address, token string, getenv func(string) strin
 	}
 	fmt.Fprintf(stdout, "Signed in as %s. The token is saved in %s, which only your user can read.\n", status.User.Username, path)
 	fmt.Fprintf(stdout, "Agents save received files in %s, and can seal files from there.\n", files)
-	if getenv("CINDERSEAL_URL") != "" {
-		fmt.Fprintln(stdout, "Here CINDERSEAL_URL is set, which counts instead of the saved account.")
+	fmt.Fprintln(stdout, "Restart agents that are already connected, so that they use this account.")
+	for _, name := range []string{"CINDERSEAL_URL", "CINDERSEAL_TOKEN"} {
+		if strings.TrimSpace(getenv(name)) != "" {
+			fmt.Fprintf(stdout, "Here %s is set, so the saved account is not used. Remove the variable to use it.\n", name)
+		}
 	}
 	return nil
 }
@@ -150,13 +165,26 @@ func Logout(getenv func(string) string, stdout io.Writer) error {
 	if path == "" {
 		return errors.New("there is no home directory")
 	}
-	if err := os.Remove(path); errors.Is(err, fs.ErrNotExist) {
+	if err := notALink(path); errors.Is(err, fs.ErrNotExist) {
 		return errors.New("not signed in")
 	} else if err != nil {
+		return fmt.Errorf("nothing was deleted: %w", err)
+	}
+	if err := os.Remove(path); err != nil {
 		return err
 	}
-	fmt.Fprintln(stdout, "Deleted the saved token. It stays valid on the server until you revoke it there, under Menu > API & integrations. Your personal password is kept.")
+	fmt.Fprintln(stdout, "Deleted the saved token. It stays valid on the server until you revoke it there, under Menu > API & integrations. Your personal password is kept. Agents that are connected keep the token until they restart.")
 	return nil
+}
+
+// notALink refuses a symbolic link: replacing or deleting it would leave the
+// token in the file that it points to.
+func notALink(path string) error {
+	info, err := os.Lstat(path)
+	if err == nil && info.Mode()&fs.ModeSymlink != 0 {
+		return fmt.Errorf("%s is a symbolic link. Delete it and the file that it points to", path)
+	}
+	return err
 }
 
 // replacePrivate writes a file that only the user can read, all or nothing.

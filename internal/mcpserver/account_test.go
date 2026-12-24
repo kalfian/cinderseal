@@ -69,6 +69,28 @@ func TestLogin(t *testing.T) {
 	}
 }
 
+func TestLoginChecksTheFilesDirectory(t *testing.T) {
+	c, _, token := signedIn(t)
+	saved, err := settings(c.getenv)
+	check(t, err)
+	home := t.TempDir()
+	check(t, os.WriteFile(filepath.Join(home, "received"), nil, 0o600))
+	getenv := func(k string) string { return map[string]string{"HOME": home}[k] }
+	if err := login(t.Context(), saved.URL, token, getenv, io.Discard); err == nil || !strings.Contains(err.Error(), "cannot hold files") {
+		t.Error(err)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".config")); err == nil {
+		t.Error("saved something anyway")
+	}
+	// A variable that hides the saved account must not stay a riddle.
+	var out bytes.Buffer
+	c.env["CINDERSEAL_TOKEN"] = token
+	check(t, login(t.Context(), saved.URL, token, c.getenv, &out))
+	if !strings.Contains(out.String(), "CINDERSEAL_TOKEN is set") {
+		t.Error(&out)
+	}
+}
+
 func TestLoginNeedsATerminal(t *testing.T) {
 	var out bytes.Buffer
 	err := Login(t.Context(), "https://seal.example.com", os.Getenv, strings.NewReader("anything\n"), &out, &out)
@@ -112,8 +134,13 @@ func TestUnusableAccount(t *testing.T) {
 	check(t, os.Chmod(path, 0o600))
 	refused("damaged")
 	check(t, os.Remove(path))
-	check(t, os.Symlink("gone", path))
-	refused("cannot be used")
+	target := filepath.Join(t.TempDir(), "elsewhere")
+	check(t, os.WriteFile(target, []byte(token), 0o600))
+	check(t, os.Symlink(target, path))
+	refused("symbolic link")
+	if err := Logout(c.getenv, io.Discard); err == nil || !strings.Contains(err.Error(), "nothing was deleted") {
+		t.Error("claimed to delete a token that is still in", target, err)
+	}
 }
 
 func TestAccountIsNeverSealed(t *testing.T) {

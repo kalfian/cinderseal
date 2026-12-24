@@ -42,7 +42,7 @@ func New(cfg Config) (*mcp.Server, error) {
 	if cfg.FilesDir != "" {
 		var err error
 		if files, err = openFileDir(cfg.FilesDir); err != nil {
-			return nil, fmt.Errorf("CINDERSEAL_FILES_DIR: %w", err)
+			return nil, fmt.Errorf("the files directory (CINDERSEAL_FILES_DIR, or ~/received after \"cinderseal login\"): %w", err)
 		}
 	}
 	personal, err := cfg.Personal.read()

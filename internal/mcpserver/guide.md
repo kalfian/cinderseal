@@ -64,7 +64,7 @@ The user signs in once in a terminal, on the computer and as the user where you 
 cinderseal login {{.URL}}
 ```
 
-It asks for the API token and a new personal password without showing them. You cannot run it for them: it refuses input that does not come from a terminal. Then connect the agent. Its configuration holds no token:
+It asks for the API token and a new personal password without showing them. Do not run it for them, and do not work around the terminal it needs: the token would pass through you. Then connect the agent. Its configuration holds no token:
 
 ```sh
 claude mcp add --scope user cinderseal -- cinderseal mcp   # Claude Code
@@ -139,7 +139,7 @@ Apps can use the HTTP API at `{{.URL}}/api` with the same token. They must encry
 
 | Answer | Meaning |
 |---|---|
-| 401, `invalid_token` | The token is missing, wrong, expired or revoked. The user creates a new one |
+| 401, `invalid_token` | The token is missing, wrong, expired or revoked. The user makes a new one, runs `cinderseal login` again and restarts the agent. Never ask for the token in the chat |
 | `insufficient_scope` | The token lacks a scope from the list above |
 | 429, `rate_limited` | Wait for the time in `Retry-After` |
 | `seal_unavailable` | The seal has burned or the link is wrong. The server does not say which |
