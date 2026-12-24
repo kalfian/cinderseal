@@ -19,7 +19,8 @@ export default defineConfig({
     ...(process.env.CI || process.env.ALL_BROWSERS
       ? [
           { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /share\.spec/ },
-          { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /share\.spec/ },
+          // On CI, WebKit once hung while loading a page. Not reproduced in 24 repeats; a retry is reported as flaky.
+          { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /share\.spec/, retries: process.env.CI ? 1 : 0 },
         ]
       : []),
   ],

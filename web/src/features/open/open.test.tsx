@@ -213,6 +213,14 @@ describe('open page', () => {
     expect(wait).toHaveBeenCalled()
   })
 
+  it('keeps the ticket when a login is missing after a lost answer', async () => {
+    vi.mocked(api.unlock).mockRejectedValueOnce(lost).mockRejectedValueOnce(new ApiError('login_required', 401))
+    const { actor } = open()
+    await submit(actor)
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeVisible()
+    expect(readTicket('seal1')).toMatchObject({ ticket: sentTickets()[0], confirmed: false })
+  })
+
   it('offers a manual retry that finds out first whether the seal had opened', async () => {
     vi.mocked(api.unlock).mockRejectedValue(lost)
     const { actor } = open()

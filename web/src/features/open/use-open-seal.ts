@@ -13,9 +13,9 @@ const RETRY_DELAYS_MS = [1000, 3000, 6000]
 /** No answer, or one from a proxy or a failing server: the seal may or may not have opened. */
 const isLost = (error: unknown) => error instanceof ApiError && (error.code === 'network' || error.status >= 500)
 
-/** The server processed the request and did not open the seal. */
+/** Answers that a valid ticket never gets, so no earlier request with it opened the seal either. */
 const isRefusal = (error: unknown) =>
-  needsLogin(error) || ['wrong_password', 'seal_locked', 'seal_unavailable'].some((code) => hasCode(error, code))
+  ['wrong_password', 'seal_locked', 'seal_unavailable'].some((code) => hasCode(error, code))
 
 /** Drives one seal link. The link key and password stay in this closure: never stored, logged or sent. */
 export function useOpenSeal(sealId: string, linkKey: string) {
@@ -127,7 +127,7 @@ export function useOpenSeal(sealId: string, linkKey: string) {
           const left = hasCode(error, 'wrong_password') ? error.fields.attemptsRemaining : undefined
           if (left) await giveUpTicket({ kind: 'wrong_password', attemptsRemaining: left })
           // The refreshed facts show a lock, a login or a burned seal better than the error does.
-          else await giveUpTicket(isRefusal(error) ? undefined : { kind: 'error', error })
+          else await giveUpTicket(isRefusal(error) || needsLogin(error) ? undefined : { kind: 'error', error })
           return
         }
       }

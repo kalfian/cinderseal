@@ -59,7 +59,10 @@ export function ChangePasswordForm({
     setErrors(found)
     if (found) return
     await run(async () => {
-      const { user: updated } = await api.changePassword({ currentPassword: current, newPassword: next })
+      const { user: updated } = await api.changePassword(
+        { currentPassword: current, newPassword: next },
+        username !== undefined,
+      )
       signIn(updated)
       onSuccess()
     })

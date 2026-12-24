@@ -72,7 +72,7 @@ function report(error: ApiError): ApiError {
   return error
 }
 
-async function send(method: string, path: string, init: { json?: unknown; headers?: HeadersInit } = {}) {
+async function send(method: string, path: string, init: { json?: unknown; headers?: HeadersInit; quiet?: boolean } = {}) {
   const headers = new Headers(init.headers)
   if (init.json !== undefined) headers.set('Content-Type', 'application/json')
   let response: Response
@@ -89,13 +89,14 @@ async function send(method: string, path: string, init: { json?: unknown; header
   }
   if (!response.ok) {
     const body = await response.text().catch(() => '')
-    throw report(toApiError(response.status, body, response.headers.get('Retry-After')))
+    const error = toApiError(response.status, body, response.headers.get('Retry-After'))
+    throw init.quiet ? error : report(error)
   }
   return response
 }
 
-async function call<T>(method: string, path: string, json?: unknown): Promise<T> {
-  const response = await send(method, path, { json })
+async function call<T>(method: string, path: string, json?: unknown, quiet?: boolean): Promise<T> {
+  const response = await send(method, path, { json, quiet })
   if (response.status === 204) return undefined as T
   try {
     return (await response.json()) as T
@@ -175,8 +176,9 @@ export const api = {
   register: (body: { username: string; password: string }) => call<{ user: User }>('POST', '/api/register', body),
   login: (body: { username: string; password: string }) => call<{ user: User }>('POST', '/api/login', body),
   logout: () => call<void>('POST', '/api/logout'),
-  changePassword: (body: { currentPassword: string; newPassword: string }) =>
-    call<{ user: User }>('POST', '/api/account/password', body),
+  /** `quiet` keeps an ended session from replacing the page. */
+  changePassword: (body: { currentPassword: string; newPassword: string }, quiet?: boolean) =>
+    call<{ user: User }>('POST', '/api/account/password', body, quiet),
 
   seals: () => call<{ seals: Seal[]; usedBytes: number; quotaBytes: number }>('GET', '/api/seals'),
   seal: (sealId: string) => call<{ seal: Seal; events: SealEvent[] }>('GET', `/api/seals/${id(sealId)}`),

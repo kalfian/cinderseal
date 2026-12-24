@@ -53,6 +53,8 @@ describe('api', () => {
     await failure(api.seals())
     answer(401, { error: { code: 'invalid_credentials' } })
     await failure(api.login({ username: 'a', password: 'b' }))
+    answer(401, { error: { code: 'unauthorized' } })
+    await failure(api.changePassword({ currentPassword: 'a', newPassword: 'b' }, true))
     expect(handler.mock.calls).toEqual([['unauthorized'], ['password_change_required']])
   })
 })
