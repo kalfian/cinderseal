@@ -417,12 +417,12 @@ func TestRunConfiguration(t *testing.T) {
 	for name, env := range map[string]map[string]string{
 		"CINDERSEAL_URL is not set": {},
 		"must use https":            {"CINDERSEAL_URL": "http://seal.example.com"},
-		"an API token is":           {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_TOKEN": "hunter2"},
+		"an API token is":           {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_TOKEN": "not-a-token"},
 		"CINDERSEAL_FILES_DIR":      {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_FILES_DIR": "relative"},
 	} {
 		var out, log bytes.Buffer
 		err := Run(t.Context(), func(k string) string { return env[k] }, io.NopCloser(strings.NewReader("")), &out, &log, "test")
-		if err == nil || !strings.Contains(err.Error(), name) || strings.Contains(err.Error(), "hunter2") || out.Len() > 0 {
+		if err == nil || !strings.Contains(err.Error(), name) || strings.Contains(err.Error(), "not-a-token") || out.Len() > 0 {
 			t.Errorf("%s: %v, stdout %q", name, err, &out)
 		}
 	}

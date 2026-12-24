@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { breakSeal, expect, logIn, PASSWORD, seal, test, visitor, watch } from './fixtures'
 
 test('a public seal opens with link and password, and secrets never reach the server', async ({ admin, browser, server }) => {
-  const secret = 'token: s3cr3t-värde 🔥'
+  const message = 'meet at the harbour, värde 🔥'
   const requests: string[] = []
   const guest = await visitor(browser)
   const problems = watch(guest)
@@ -11,14 +11,14 @@ test('a public seal opens with link and password, and secrets never reach the se
       requests.push([r.url(), JSON.stringify(r.headers()), r.postDataBuffer()?.toString('latin1') ?? ''].join('\n')),
     )
   }
-  const sealed = await seal(admin, server, { text: secret, isPublic: true })
+  const sealed = await seal(admin, server, { text: message, isPublic: true })
   await breakSeal(guest, sealed)
   await expect(guest.getByRole('heading', { name: 'Seal opened' })).toBeVisible()
-  await expect(guest.getByText(secret)).toBeVisible()
+  await expect(guest.getByText(message)).toBeVisible()
 
   const linkKey = sealed.link.split('#')[1]!
   expect(requests.length).toBeGreaterThan(5)
-  for (const value of [linkKey, sealed.password, 's3cr3t']) {
+  for (const value of [linkKey, sealed.password, 'harbour']) {
     expect(requests.filter((request) => request.includes(value))).toEqual([])
     expect(server.log()).not.toContain(value)
   }

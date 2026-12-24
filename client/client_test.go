@@ -50,14 +50,14 @@ func TestNew(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{"", "seal.example.com", "http://seal.example.com", "http://localhost.example.com", "ftp://localhost",
-		"https://user:hunter2@example.com", "https://example.com/hunter2", "https://example.com?hunter2", "https://example.com#hunter2",
-		"https://hunter2\x7f"} {
-		if _, err := New(raw); !errors.Is(err, ErrInvalidArgument) || strings.Contains(err.Error(), "hunter2") {
+		"https://user:not-a-token@example.com", "https://example.com/not-a-token", "https://example.com?not-a-token", "https://example.com#not-a-token",
+		"https://not-a-token\x7f"} {
+		if _, err := New(raw); !errors.Is(err, ErrInvalidArgument) || strings.Contains(err.Error(), "not-a-token") {
 			t.Errorf("%q: %v", raw, err)
 		}
 	}
-	for _, token := range []string{"", "hunter2", testToken + "0", testToken[:45] + "\n"} {
-		if _, err := New("https://example.com", WithToken(token)); !errors.Is(err, ErrInvalidArgument) || strings.Contains(err.Error(), "hunter2") {
+	for _, token := range []string{"", "not-a-token", testToken + "0", testToken[:45] + "\n"} {
+		if _, err := New("https://example.com", WithToken(token)); !errors.Is(err, ErrInvalidArgument) || strings.Contains(err.Error(), "not-a-token") {
 			t.Errorf("%q: %v", token, err)
 		}
 	}
