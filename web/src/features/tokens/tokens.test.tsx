@@ -120,7 +120,7 @@ describe('creating a token', () => {
 describe('MCP guide', () => {
   const origin = window.location.origin
 
-  it('copies a command for each server and a configuration, all with a placeholder token', async () => {
+  it('copies a command for each server and a configuration, none with a real token', async () => {
     const { actor } = open()
     await screen.findByRole('heading', { name: 'Connect an AI agent' })
     const copied = async (button: string) => {
@@ -129,19 +129,11 @@ describe('MCP guide', () => {
     }
     expect(await copied('Copy address')).toBe(`${origin}/llms.txt`)
     expect(await copied('Copy server command')).toBe(
-      `claude mcp add --transport http cinderseal ${origin}/mcp \\\n  --header "Authorization: Bearer cs_YOUR_TOKEN"`,
+      `claude mcp add --transport http cinderseal-remote ${origin}/mcp \\\n  --header "Authorization: Bearer cs_YOUR_TOKEN"`,
     )
-    expect(await copied('Copy local command')).toBe(
-      `claude mcp add cinderseal-local \\\n  -e CINDERSEAL_URL=${origin} -e CINDERSEAL_TOKEN=cs_YOUR_TOKEN \\\n  -- cinderseal mcp`,
-    )
+    expect(await copied('Copy local command')).toBe('claude mcp add --scope user cinderseal -- cinderseal mcp')
     expect(JSON.parse(await copied('Copy configuration'))).toEqual({
-      mcpServers: {
-        'cinderseal-local': {
-          command: 'cinderseal',
-          args: ['mcp'],
-          env: { CINDERSEAL_URL: origin, CINDERSEAL_TOKEN: 'cs_YOUR_TOKEN' },
-        },
-      },
+      mcpServers: { cinderseal: { command: 'cinderseal', args: ['mcp'] } },
     })
   })
 
@@ -169,18 +161,17 @@ describe('MCP guide', () => {
     ])
   })
 
-  it('shows how to seal and open in a shell, with a placeholder token', async () => {
+  it('shows how to seal and open in a shell', async () => {
     const { actor } = open()
     const shell = within(await screen.findByRole('region', { name: 'In a shell' }))
-    expect(shell.getByText(/address from CINDERSEAL_URL and the API token from CINDERSEAL_TOKEN/)).toBeVisible()
+    expect(shell.getByText(/only your user can read/)).toBeVisible()
     expect(shell.getByText(/type your personal password/)).toBeVisible()
     expect(shell.getByText(/without showing it/)).toBeVisible()
     const copied = async (button: string) => {
       await actor.click(shell.getByRole('button', { name: button }))
       return navigator.clipboard.readText()
     }
-    expect(await copied('Copy variables')).toBe(`export CINDERSEAL_URL=${origin} CINDERSEAL_TOKEN=cs_YOUR_TOKEN`)
-    expect(await copied('Copy password command')).toBe('cinderseal password')
+    expect(await copied('Copy login command')).toBe(`cinderseal login ${origin}`)
     expect(await copied('Copy seal command')).toBe("grep '^DB_PASSWORD=' .env | cinderseal seal")
     expect(await copied('Copy open command')).toBe("cinderseal open --personal-password --dir <directory> '<link>'")
   })

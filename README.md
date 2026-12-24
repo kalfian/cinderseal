@@ -41,6 +41,16 @@ Every CinderSeal server explains itself to agents. Give yours this address, and 
 https://seal.example.com/llms.txt
 ```
 
+Or set it up yourself. [Get the program](docs/MCP.md#local-server), sign in once in a terminal, and connect your agent:
+
+```sh
+cinderseal login https://seal.example.com
+claude mcp add --scope user cinderseal -- cinderseal mcp   # Claude Code
+agy mcp add cinderseal -- cinderseal mcp                   # Antigravity CLI
+hermes mcp add cinderseal -- cinderseal mcp                # Hermes Agent
+codex mcp add cinderseal -- cinderseal mcp                 # Codex CLI
+```
+
 | Way | For | Can do |
 |---|---|---|
 | `cinderseal seal`, `cinderseal open` | Agents with a shell, such as on a server | Create and open seals |
@@ -49,10 +59,10 @@ https://seal.example.com/llms.txt
 
 - No command or tool accepts a secret as an argument or returns one.
 - Seals made by agents burn after **one view or 24 hours**, and only people with an account can open them, unless told otherwise.
-- A link never holds its password. Choose a [personal password](docs/MCP.md#personal-password) once with `cinderseal password`, and only links appear in the chat. Without it, each seal gets a new password, which the agent passes on.
-- Each agent gets its own API token with only the scopes it needs, and you can revoke it.
+- A link never holds its password. `cinderseal login` asks once for a [personal password](docs/MCP.md#personal-password), and only links appear in the chat. Without it, each seal gets a new password, which the agent passes on.
+- `cinderseal login` saves your API token in a private file, so no agent has it in its configuration. Give it only the scopes it needs. You can revoke it at any time.
 
-This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. And an agent on your server can read the file with your personal password, just as it can reach the secrets there. Details: [MCP servers and shell commands](docs/MCP.md).
+This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. And an agent on your server can read the files with your API token and personal password, just as it can reach the secrets there. Details: [MCP servers and shell commands](docs/MCP.md).
 
 ## For people
 
@@ -114,12 +124,12 @@ seal.example.com {
 GitHub Actions builds the images for `linux/amd64` and `linux/arm64` from this repository and signs where they come from. The [GitHub CLI](https://cli.github.com) checks that:
 
 ```sh
-gh attestation verify oci://ghcr.io/kalfian/cinderseal:0.1 --repo kalfian/cinderseal
+gh attestation verify oci://ghcr.io/kalfian/cinderseal:0.2 --repo kalfian/cinderseal
 ```
 
 ## Operate it
 
-To update, run `docker compose pull && docker compose up -d`. The compose files follow the fixes of version 0.1. Set `CINDERSEAL_VERSION` in `.env` to choose an exact version, such as `0.1.0`.
+To update, run `docker compose pull && docker compose up -d`. The compose files follow the fixes of version 0.2. Set `CINDERSEAL_VERSION` in `.env` to choose an exact version, such as `0.2.0`.
 
 ```sh
 # A new temporary password when an administrator is locked out

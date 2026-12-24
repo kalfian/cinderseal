@@ -20,7 +20,7 @@ Both need an API token from **Menu > API & integrations**. Grant only the scopes
 Address: `https://seal.example.com/mcp`, with the header `Authorization: Bearer cs_...`. Claude Code:
 
 ```sh
-claude mcp add --transport http cinderseal https://seal.example.com/mcp \
+claude mcp add --transport http cinderseal-remote https://seal.example.com/mcp \
   --header "Authorization: Bearer cs_..."
 ```
 
@@ -39,103 +39,59 @@ cinderseal version
 
 If the shell does not find `cinderseal`, add `~/.local/bin` to the `PATH`. An AI client that does not find the program needs its absolute path instead of `cinderseal`.
 
+### Sign in
+
+Do this yourself in a terminal, as the user the agent runs as:
+
+```sh
+cinderseal login https://seal.example.com
+```
+
+It asks for an API token from **Menu > API & integrations**, checks it with the server, and then lets you choose your [personal password](#personal-password). It shows nothing that you type, and refuses input from a script or an agent. Use the address that recipients use, because links start with it.
+
+| Saved on this computer | Holds |
+|---|---|
+| `~/.config/cinderseal/account` | The address and the API token, as plain text |
+| `~/.config/cinderseal/password` | Your personal password, as plain text |
+| `~/received` | The directory for files that agents receive, or seal over MCP |
+
+Only your user can read the two files. On Windows they are in `%LocalAppData%\cinderseal`, and as private as that folder. An agent that runs as your user can read them too, so grant the token only the scopes it needs. No MCP tool seals or returns them.
+
+Run `cinderseal login` again to change the token. `cinderseal logout` deletes it here. If the computer is lost, revoke the token under **Menu > API & integrations**.
+
 ### Connect your agent
 
-Do this yourself in a terminal, as the user the agent runs as. The second line asks for the API token without showing it, so it reaches neither the chat nor the shell history. Then run the command for your agent in the same terminal:
+The configuration of the agent holds no token:
 
 ```sh
-mkdir -p ~/received
-printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo
+claude mcp add --scope user cinderseal -- cinderseal mcp   # Claude Code
+agy mcp add cinderseal -- cinderseal mcp                   # Antigravity CLI
+hermes mcp add cinderseal -- cinderseal mcp                # Hermes Agent, then /reload mcp in an open chat
+codex mcp add cinderseal -- cinderseal mcp                 # Codex CLI
 ```
 
-Claude Code:
-
-```sh
-claude mcp add --scope user cinderseal-local \
-  -e CINDERSEAL_URL=https://seal.example.com \
-  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-  -e CINDERSEAL_FILES_DIR="$HOME/received" \
-  -- cinderseal mcp
-```
-
-Antigravity CLI (`agy`):
-
-```sh
-agy mcp add \
-  -e CINDERSEAL_URL=https://seal.example.com \
-  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-  -e CINDERSEAL_FILES_DIR="$HOME/received" \
-  cinderseal-local -- cinderseal mcp
-```
-
-Hermes Agent (then `/reload mcp` in an open chat):
-
-```sh
-hermes mcp add cinderseal-local \
-  --env CINDERSEAL_URL=https://seal.example.com \
-  CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-  CINDERSEAL_FILES_DIR="$HOME/received" \
-  -- cinderseal mcp
-```
-
-Codex CLI:
-
-```sh
-codex mcp add cinderseal-local \
-  --env CINDERSEAL_URL=https://seal.example.com \
-  --env CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-  --env CINDERSEAL_FILES_DIR="$HOME/received" \
-  -- cinderseal mcp
-```
-
-The commands for Claude Code, Hermes Agent and Codex CLI were tested on Linux in December 2026. The one for the Antigravity CLI follows [its documentation](https://www.antigravity.google/docs/cli/mcp).
-
-OpenCode 2 reads `opencode.jsonc`. It takes the token from the environment in which it starts:
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "cinderseal-local": {
-        "type": "local",
-        "command": ["cinderseal", "mcp"],
-        "environment": {
-          "CINDERSEAL_URL": "https://seal.example.com",
-          "CINDERSEAL_TOKEN": "{env:CINDERSEAL_TOKEN}"
-        }
-      }
-    }
-  }
-}
-```
-
-Many other clients take a configuration like this:
+These commands were checked on Linux in December 2026, except the one for the Antigravity CLI, which follows [its documentation](https://www.antigravity.google/docs/cli/mcp). Many other clients take a configuration like this:
 
 ```json
 {
   "mcpServers": {
-    "cinderseal-local": {
-      "command": "cinderseal",
-      "args": ["mcp"],
-      "env": {
-        "CINDERSEAL_URL": "https://seal.example.com",
-        "CINDERSEAL_TOKEN": "cs_..."
-      }
-    }
+    "cinderseal": { "command": "cinderseal", "args": ["mcp"] }
   }
 }
 ```
 
-Except for OpenCode as shown, the agent keeps the token as plain text in its own configuration file. Grant only the scopes it needs, never share that file, and revoke the token under **Menu > API & integrations** if the computer is lost.
-
 To try it, ask the agent: *Make a new random password and give it to me with CinderSeal.* In Claude Code, `/mcp` shows the state of the connection.
+
+### Variables instead of signing in
+
+For containers and services without a home directory. If `CINDERSEAL_URL` is set, the saved account is not used at all, so that its token never reaches another server.
 
 | Variable | Required | Purpose |
 |---|---|---|
 | `CINDERSEAL_URL` | yes | The address recipients use, because links start with it. HTTPS, or HTTP on localhost |
 | `CINDERSEAL_TOKEN` | for own and login-only seals | API token |
 | `CINDERSEAL_PASSWORD_FILE` | no | Another place for the file with your [personal password](#personal-password). Must be absolute |
-| `CINDERSEAL_FILES_DIR` | for files | The only directory from which files may be sealed and into which opened files are saved. Must be absolute. Without it, file features are off. Do not use a project folder: senders choose the file names |
+| `CINDERSEAL_FILES_DIR` | for files | The only directory from which MCP tools may seal files and into which they save opened files. Must be absolute. After `cinderseal login` it is `~/received`. With variables and without this one, file features are off. Do not use a project folder: senders choose the file names |
 
 ## Tools
 
@@ -152,7 +108,7 @@ To try it, ask the agent: *Make a new random password and give it to me with Cin
 
 ## Personal password
 
-Opening a seal needs its link and a password. If the agent passed on both, the conversation would hold everything it takes to open the seal. So choose a password once that only you know, on the computer where the agent works. Run this yourself in a terminal:
+Opening a seal needs its link and a password. If the agent passed on both, the conversation would hold everything it takes to open the seal. So choose a password once that only you know, on the computer where the agent works. `cinderseal login` asks for it. To do only that, run this yourself in a terminal:
 
 ```sh
 cinderseal password
@@ -163,7 +119,7 @@ It asks for 14 to 256 characters without showing them, and saves them in `~/.con
 - Do not use the password of an account. One password protects all these seals, so make it long, such as several random words.
 - If the file exists but cannot be used, for example because other users can read it, nothing is sealed. A generated password never takes its place silently.
 - On Windows, CinderSeal cannot check who can read the file. It is as private as its folder.
-- `CINDERSEAL_FILES_DIR` must not contain the file or its folder. No MCP tool seals it.
+- `CINDERSEAL_FILES_DIR` must not contain the file or its folder.
 - For someone else, use `--random-password`, or `randomPassword` over MCP. The seal then gets its own password, which is printed.
 - It also works in the other direction: seal a secret in the browser with your personal password, and give the agent only the link. It opens it with `--personal-password`, or over MCP without a password. The agent can do that without seeing the password.
 - The agent runs as your user, so it can read the file if it tries. But an agent there can also reach the secrets themselves.
@@ -176,7 +132,6 @@ Without a personal password, each seal gets a generated one, which appears next 
 Agents that work on a server usually have a shell. There, `cinderseal seal` passes a secret on without showing it to the agent:
 
 ```sh
-export CINDERSEAL_URL=https://seal.example.com CINDERSEAL_TOKEN=cs_...
 grep '^DB_PASSWORD=' .env | cinderseal seal
 ```
 
@@ -189,6 +144,8 @@ It prints a link. The person opens it in a browser and types their [personal pas
 | `cinderseal seal --generate [--save <file>]` | Seals a new random password, and optionally saves it to a new file |
 | `cinderseal open --dir <directory> '<link>'` | Saves the content and prints only the paths. Reads the seal password from stdin |
 | `cinderseal open --personal-password ...` | The same with your personal password |
+| `cinderseal login <address>` | Asks for an API token, checks it and saves it. Only works in a terminal |
+| `cinderseal logout` | Deletes the saved token |
 | `cinderseal password [file]` | Asks for a new personal password and saves it. Only works in a terminal |
 | `cinderseal open --dir <directory> -` | The same, with the link and then the password on lines of stdin. Other users of the computer can see arguments while a program runs, but not stdin |
 

@@ -75,7 +75,7 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 			return fmt.Errorf("nothing was sealed: %w", err)
 		}
 	}
-	c, err := newClient(getenv)
+	c, _, err := newClient(getenv)
 	if err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 		return err
 	}
 	if status.User == nil {
-		return errors.New("creating a seal needs an API token in CINDERSEAL_TOKEN")
+		return errors.New("creating a seal needs an API token: run \"cinderseal login\", or set CINDERSEAL_TOKEN")
 	}
 
 	left := status.Limits.MaxSealBytes
@@ -160,7 +160,7 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 		f.Usage()
 		return errors.New("open needs one link and --dir")
 	}
-	c, err := newClient(getenv)
+	c, _, err := newClient(getenv)
 	if err != nil {
 		return err
 	}
@@ -239,7 +239,7 @@ func newFlags(name, usage string, stderr io.Writer) *flag.FlagSet {
 	f.Usage = func() {
 		fmt.Fprint(stderr, usage)
 		f.PrintDefaults()
-		fmt.Fprint(stderr, "\nNeeds CINDERSEAL_URL, and CINDERSEAL_TOKEN except for opening public seals.\n")
+		fmt.Fprint(stderr, "\nUses the account of \"cinderseal login\", or CINDERSEAL_URL and CINDERSEAL_TOKEN.\n")
 	}
 	return f
 }
