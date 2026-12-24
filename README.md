@@ -1,11 +1,11 @@
-# WaxSeal
+# CinderSeal
 
 **Seal it, share it, burn it.**
 
-WaxSeal is a self-hosted app for sharing sensitive text and files, end-to-end encrypted, with burn rules you set for each share.
+CinderSeal is a self-hosted app for sharing sensitive text and files, end-to-end encrypted, with burn rules you set for each share.
 
 > [!WARNING]
-> WaxSeal is in the design stage. There is no usable release yet, and everything below describes the planned behavior.
+> CinderSeal is in the design stage. There is no usable release yet, and everything below describes the planned behavior.
 
 ## Planned features
 
