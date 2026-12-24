@@ -1,6 +1,10 @@
 # HTTP API
 
-Internal API for the bundled web app; it may change between releases. JSON uses camelCase. Times are RFC 3339 UTC. Binary values in JSON are unpadded base64url. Sizes are bytes.
+The web app, the MCP server and other integrations all use this API. The status, seals and opening sections are the public API: before 1.0, breaking changes to them are listed in the release notes. Account and admin endpoints are internal.
+
+Integrations must encrypt and decrypt on their own side as described in [CRYPTO.md](CRYPTO.md). There is deliberately no endpoint that accepts plaintext, a link key or a password.
+
+JSON uses camelCase. Times are RFC 3339 UTC. Binary values in JSON are unpadded base64url. Sizes are bytes.
 
 Errors: `{"error":{"code":"...","message":"English text"}}`. Clients translate by `code`. `429` responses include `Retry-After`.
 
@@ -22,6 +26,30 @@ Common codes: `bad_request` 400, `validation` 422 (adds `field`), `unauthorized`
 `User = {id, username, role: "admin"|"user", mustChangePassword}`
 
 Usernames match `^[a-z0-9][a-z0-9._-]{2,31}$` after lowercasing. Passwords are 8 to 256 characters. While `mustChangePassword` is true, only status, logout and the password change work; everything else returns `password_change_required`, including opening login-only seals. Public seals remain usable.
+
+## API tokens
+
+Integrations send `Authorization: Bearer <token>`. Tokens look like `cs_` followed by 43 base64url characters, act as the user who created them, and are shown once.
+
+| Scope | Allows |
+|---|---|
+| `seals:read` | GET on `/api/seals` and `/api/seals/{id}` |
+| `seals:write` | Create, change and burn own seals |
+| `seals:open` | Open login-only seals. Public seals need no token |
+
+`GET /api/status` accepts any valid token. Everything else (account, admin, token management) refuses tokens with 403 `token_not_allowed`. A missing scope returns 403 `insufficient_scope`. An invalid, expired or revoked token returns 401 `invalid_token` and never falls back to a cookie. While the user is disabled or must change their password, their tokens do not work.
+
+These endpoints need a browser session:
+
+| Method and path | Body | Result |
+|---|---|---|
+| GET `/api/tokens` | | `{tokens: ApiToken[]}`, newest first |
+| POST `/api/tokens` | `{name, scopes, expiresInDays: 1..365 or null}` | 201 `{token: ApiToken, secret}`. 409 `token_limit` above 20 |
+| DELETE `/api/tokens/{id}` | | 204 |
+
+`ApiToken = {id, name, scopes: string[], createdAt, expiresAt or null, lastUsedAt or null}`. Name is 1 to 60 characters. `lastUsedAt` is accurate to about a minute.
+
+A password reroll revokes all tokens of that user. Changing your own password keeps them. Audit actions: `token_created`, `token_revoked` (target is the username, detail is the token name).
 
 ## Seals (signed in, own seals only)
 

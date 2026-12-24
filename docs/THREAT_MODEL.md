@@ -18,6 +18,7 @@ CinderSeal has not had an independent security audit.
 - **A server that is actively malicious.** It delivers the JavaScript, so whoever controls it can replace the code and steal keys and passwords from later visits. It can also ignore burn rules.
 - **Someone with both link and password.** Send them through different channels.
 - **Recipients.** They can copy, screenshot or save what they open.
+- **AI agents using the MCP server.** Their provider sees the text, links and passwords the agent handles. See [MCP.md](MCP.md).
 - **Compromised devices or browser extensions** on either side.
 - **Copies outside CinderSeal.** Disk or VM snapshots can keep ciphertext of burned seals. SSDs may keep deleted blocks.
 
