@@ -70,23 +70,34 @@ This keeps secrets out of the conversation. It cannot stop an agent that has acc
 
 ## Run it
 
-There is no published release yet, so build the image yourself:
+You need a server with Docker and a domain that points to it. One file starts CinderSeal and [Caddy](https://caddyserver.com), which gets the HTTPS certificate:
 
 ```sh
-git clone https://github.com/kalfian/cinderseal.git
-cd cinderseal
-docker build -t ghcr.io/kalfian/cinderseal:latest .
-cat > .env <<'END'
-CINDERSEAL_BASE_URL=https://seal.example.com   # your public address
-CINDERSEAL_TRUSTED_PROXIES=172.16.0.0/12       # where your HTTPS proxy connects from
-END
+mkdir cinderseal && cd cinderseal
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/kalfian/cinderseal/main/compose.https.yaml
+echo "CINDERSEAL_DOMAIN=seal.example.com" > .env
 docker compose up -d
 docker compose logs cinderseal   # shows the one-time setup token
 ```
 
-Open the address and create the first administrator with the setup token.
+Ports 80 and 443 must be reachable. Open the address and create the first administrator with the setup token.
 
-**HTTPS is required** for any address other than `localhost`, because browsers only allow the encryption there. The compose file publishes port 8080 on `127.0.0.1` for a reverse proxy such as Caddy:
+The containers are locked down: read-only, without Linux capabilities they don't need, and with limits for memory and processes. CinderSeal itself does not run as root, has no internet access, and is only reachable through Caddy.
+
+### Behind your own reverse proxy
+
+**HTTPS is required** for any address other than `localhost`, because browsers only allow the encryption there. If you already run a reverse proxy, use [compose.yaml](compose.yaml), which publishes port 8080 on `127.0.0.1`:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/kalfian/cinderseal/main/compose.yaml
+cat > .env <<'END'
+CINDERSEAL_BASE_URL=https://seal.example.com
+CINDERSEAL_TRUSTED_PROXIES=172.16.0.0/12
+END
+docker compose up -d
+```
+
+For example, in a `Caddyfile`:
 
 ```
 seal.example.com {
@@ -98,7 +109,17 @@ seal.example.com {
 
 `CINDERSEAL_TRUSTED_PROXIES` tells visitors apart for rate limits. A proxy on the same computer reaches the container through a Docker network, usually in `172.16.0.0/12`. For a proxy elsewhere, use its own address, such as `10.0.0.5/32`, and publish the port where only that proxy can reach it. All settings are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration).
 
+### Check the image
+
+GitHub Actions builds the images for `linux/amd64` and `linux/arm64` from this repository and signs where they come from. The [GitHub CLI](https://cli.github.com) checks that:
+
+```sh
+gh attestation verify oci://ghcr.io/kalfian/cinderseal:0.1 --repo kalfian/cinderseal
+```
+
 ## Operate it
+
+To update, run `docker compose pull && docker compose up -d`. The compose files follow the fixes of version 0.1. Set `CINDERSEAL_VERSION` in `.env` to choose an exact version, such as `0.1.0`.
 
 ```sh
 # A new temporary password when an administrator is locked out
@@ -127,7 +148,7 @@ cd web && npm ci && npm run build && cd ..
 go run ./cmd/cinderseal            # http://localhost:8080
 ```
 
-`npm run dev` in `web/` serves the app with live reload against that server. Checks: `go test -race ./...`, and in `web/`: `npm run lint`, `npm test`, `npx playwright test`.
+`docker build -t cinderseal .` builds the image. `npm run dev` in `web/` serves the app with live reload against that server. Checks: `go test -race ./...`, and in `web/`: `npm run lint`, `npm test`, `npx playwright test`.
 
 Coding agents find the rules of this repository in [AGENTS.md](AGENTS.md).
 
