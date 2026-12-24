@@ -27,7 +27,7 @@ export function Contents({ content, lastView }: { content: SealContent; lastView
               </p>
               <CopyButton text={content.text} label={t('open.copyText')} />
             </div>
-            <pre tabIndex={0} className="max-h-[60vh] overflow-auto rounded-b-base p-4 font-mono text-sm leading-6 break-words whitespace-pre-wrap -outline-offset-2">
+            <pre translate="no" tabIndex={0} className="max-h-[60vh] overflow-auto rounded-b-base p-4 font-mono text-sm leading-6 break-words whitespace-pre-wrap -outline-offset-2">
               {content.text}
             </pre>
           </section>
@@ -43,7 +43,7 @@ export function Contents({ content, lastView }: { content: SealContent; lastView
                 <li key={index} className="flex items-center gap-3 py-2 pr-2 pl-4">
                   <FileText aria-hidden className="size-5 shrink-0 text-muted" />
                   <span className="min-w-0 flex-1">
-                    <bdi className="block font-semibold break-all">{safeFileName(file.name)}</bdi>
+                    <bdi translate="no" className="block font-semibold break-all">{safeFileName(file.name)}</bdi>
                     <span className="text-sm text-muted tabular-nums">{size(file.size)}</span>
                   </span>
                   <Button

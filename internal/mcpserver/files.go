@@ -107,28 +107,27 @@ func (d *fileDir) save(name string, data []byte) (string, error) {
 	return "", errors.New("too many files with this name exist")
 }
 
-// diskName makes the name of an opened file safe on all systems. The client
-// has already removed path separators and control characters.
+// receivedName names an opened file. The sender chose the name, and it can end
+// up in a shell command, in the agent's conversation, or next to programs that
+// give files such as Makefile or CLAUDE.md a meaning. The prefix takes that
+// meaning away, and also keeps the name from being read as an option.
+func receivedName(name string) string { return "received-" + diskName(name) }
+
+// diskName reduces a name to letters, digits and "._-", which are safe on all
+// systems and in shell commands.
 func diskName(name string) string {
 	name = strings.Map(func(r rune) rune {
-		switch {
-		case strings.ContainsRune(`/\:*?"<>|`, r):
-			return '_'
-		case unicode.In(r, unicode.Cc, unicode.Cf):
-			return -1
+		if unicode.In(r, unicode.L, unicode.M, unicode.Nd) || strings.ContainsRune("._-", r) {
+			return r
 		}
-		return r
+		return '_'
 	}, name)
-	name = strings.TrimRight(strings.TrimSpace(name), ". ")
 	// No hidden files: many of them configure programs, such as .envrc.
-	if strings.HasPrefix(name, ".") {
-		name = "_" + name[1:]
-	}
-	if name == "" {
+	if name = strings.Trim(name, "._-"); name == "" {
 		return "file"
 	}
-	// Room for a number within the usual limit of 255 bytes.
-	const maxName, maxExt = 200, 20
+	// Short, so that a name cannot carry much text to the agent.
+	const maxName, maxExt = 80, 20
 	ext := filepath.Ext(name)
 	if len(ext) > maxExt {
 		ext = ""

@@ -7,12 +7,15 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"golang.org/x/term"
 
 	"github.com/kalfian/cinderseal/client"
 )
@@ -29,10 +32,15 @@ Never prints the content. With files, stdin is only read if - is given.
 `
 
 const openUsage = `Usage: cinderseal open --dir <directory> '<link>' [< password]
+       cinderseal open --dir <directory> - < file-with-link
 
 Opens a seal, which uses one view, saves its text and files in the directory
-and prints only their paths. The password is read from stdin if the link does
-not hold it. Quote the link, because it contains a #.
+and prints only their paths. The names start with "received-". The password is
+read from stdin if the link does not hold it. Quote the link, because it
+contains a #.
+
+With - the link is the first line of stdin, and the password the second. Other
+users of this computer can see arguments, but not stdin.
 
 `
 
@@ -85,8 +93,7 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 		content.Files = append(content.Files, file)
 	}
 	if readText {
-		hint(stdin, stderr, "Type the text to seal and end with Ctrl-D:")
-		if content.Text, err = readStdin(stdin, left); err != nil {
+		if content.Text, err = readStdin(stdin, stderr, "Text to seal, one line", left); err != nil {
 			return fmt.Errorf("nothing was sealed: %w", err)
 		}
 	}
@@ -150,6 +157,9 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if err != nil {
 		return err
 	}
+	if err := os.Mkdir(path, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("the seal was not opened, because files cannot be saved: %w", err)
+	}
 	files, err := openFileDir(path)
 	if err == nil {
 		err = files.checkWritable()
@@ -157,7 +167,15 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if err != nil {
 		return fmt.Errorf("the seal was not opened, because files cannot be saved: %w", err)
 	}
-	link, password := client.SplitLink(links[0])
+	raw, typed := links[0], ""
+	if raw == "-" {
+		lines, err := readStdin(stdin, stderr, "Link", 8<<10)
+		if err != nil {
+			return fmt.Errorf("the seal was not opened: reading the link: %w", err)
+		}
+		raw, typed, _ = strings.Cut(lines, "\n")
+	}
+	link, password := client.SplitLink(raw)
 	info, err := c.Inspect(ctx, link)
 	if err != nil {
 		return err
@@ -165,12 +183,16 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if err := info.Usable(); err != nil {
 		return err
 	}
+	if password != "" && !info.OneLink() {
+		return errOneLink
+	}
 	if password == "" {
-		hint(stdin, stderr, "Type the password and end with Ctrl-D:")
-		if password, err = readStdin(stdin, 1<<10); err != nil {
+		password = typed
+	}
+	if password == "" {
+		if password, err = readStdin(stdin, stderr, "Seal password", 1<<10); err != nil {
 			return fmt.Errorf("the seal was not opened: reading the password: %w", err)
 		}
-		password = strings.TrimSpace(password)
 	}
 	unlocked, err := c.Unlock(ctx, info, password)
 	if err != nil {
@@ -186,15 +208,18 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	}
 	var failed error
 	for _, file := range content.Files {
-		name, err := files.save(file.Name, file.Data)
+		name, err := files.save(receivedName(file.Name), file.Data)
 		if err != nil {
-			failed = errors.Join(failed, fmt.Errorf("a view was used, but %q was not saved: %w", file.Name, err))
+			failed = errors.Join(failed, fmt.Errorf("a view was used, but %q was not saved: %w", receivedName(file.Name), err))
 			continue
 		}
 		fmt.Fprintln(stdout, filepath.Join(files.path, name))
 	}
 	return failed
 }
+
+var errOneLink = errors.New("the seal was not opened: a password in the link only counts for a seal with one view left. " +
+	"If you trust the link, give the password separately")
 
 func newFlags(name, usage string, stderr io.Writer) *flag.FlagSet {
 	f := flag.NewFlagSet(name, flag.ContinueOnError)
@@ -227,17 +252,18 @@ func ignoreHelp(err error) error {
 	return err
 }
 
-func hint(stdin io.Reader, stderr io.Writer, text string) {
-	if f, ok := stdin.(*os.File); ok {
-		if info, err := f.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
-			fmt.Fprintln(stderr, text)
-		}
-	}
-}
-
 // readStdin returns text without the line break that commands put at the end.
-func readStdin(r io.Reader, limit int64) (string, error) {
-	data, err := io.ReadAll(io.LimitReader(r, limit+1))
+// At a terminal it asks for one line, which stays hidden.
+func readStdin(r io.Reader, stderr io.Writer, prompt string, limit int64) (string, error) {
+	var data []byte
+	var err error
+	if f, ok := r.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
+		fmt.Fprint(stderr, prompt+" (hidden): ")
+		data, err = term.ReadPassword(int(f.Fd()))
+		fmt.Fprintln(stderr)
+	} else {
+		data, err = io.ReadAll(io.LimitReader(r, limit+1))
+	}
 	if err != nil {
 		return "", err
 	}

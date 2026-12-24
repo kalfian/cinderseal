@@ -118,6 +118,7 @@ export const id: Messages = {
   'detail.noLink':
     'Tautan dan kata sandi hanya muncul sekali, saat segel ini dibuat. Keduanya tidak bisa ditampilkan lagi.',
   'detail.edit': 'Ubah',
+  'detail.edit.oneView': 'Segel ini hangus setelah sekali dibuka. Ini tidak bisa diubah, karena tautannya mungkin memuat kata sandi.',
   'detail.edit.title': 'Ubah segel',
   'detail.saved': 'Perubahan tersimpan.',
   'detail.burn': 'Hanguskan sekarang',

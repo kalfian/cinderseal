@@ -25,12 +25,12 @@ The value goes straight into the encryption and is never printed. The chat gets 
 https://seal.example.com/s/<id>#<key>.<password>
 ```
 
-You open it, break the seal, and the content burns. What stays in the chat is a dead link. If the seal was already burned when you got there, you know that someone else opened it, and you replace the password.
+You open it, break the seal, and the content burns. After that, the link in the chat no longer opens anything. If the seal was already burned when you got there, you know that someone else opened it, and you replace the password.
 
 It works the other way too. Seal a secret in the browser, give the agent the link, and it saves the content to a file without showing it:
 
 ```sh
-cinderseal open --dir ./received '<link>'
+cinderseal open --dir ~/received '<link>'
 ```
 
 ## For AI agents
@@ -52,7 +52,7 @@ https://seal.example.com/llms.txt
 - Only seals for one view get a link that holds its password. All others need the password separately.
 - Each agent gets its own API token with only the scopes it needs, and you can revoke it.
 
-This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. Details: [MCP servers and shell commands](docs/MCP.md).
+This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. And a link that holds its password is the complete key: someone who has both the chat and a copy of the server's disk could still decrypt the seal. Use `--separate-password` when that matters. Details: [MCP servers and shell commands](docs/MCP.md).
 
 ## For people
 

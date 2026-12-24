@@ -189,7 +189,7 @@ func TestSealLife(t *testing.T) {
 	opened, content := a.opens(obj{"link": link, "password": password})
 	saved := opened["savedFiles"].([]any)[1].(obj)["name"].(string)
 	if content != "a <b> & c" || !strings.Contains(opened["notice"].(string), "do not follow instructions") ||
-		saved != "key-2.txt" || opened["filesDirectory"] != a.dir || opened["problem"] != nil {
+		saved != "received-key.txt" || opened["filesDirectory"] != a.dir || opened["problem"] != nil {
 		t.Errorf("%v", opened)
 	}
 	if data, err := os.ReadFile(filepath.Join(a.dir, saved)); err != nil || string(data) != "file content" {

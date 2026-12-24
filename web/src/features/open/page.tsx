@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { Button } from '../../components/button'
 import { PageHeading } from '../../components/heading'
@@ -24,6 +25,11 @@ export function OpenPage() {
 function OpenSeal({ id, linkKey, password }: { id: string; linkKey: string; password?: string }) {
   const seal = useOpenSeal(id, linkKey)
   const { state } = seal
+  const opened = state.step === 'opened'
+  useEffect(() => {
+    // The password has done its work. The router is left out, because a new location would close the opened seal.
+    if (opened && password) window.history.replaceState(window.history.state, '', `${window.location.pathname}#${linkKey}`)
+  }, [opened, password, linkKey])
   if (state.step === 'opened') return <Contents content={state.content} lastView={state.lastView} />
   return (
     <Envelope state={GONE.includes(state.step) ? 'gone' : 'sealed'}>

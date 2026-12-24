@@ -15,7 +15,7 @@ Salts, proofs, tokens, hashes and the link key are transported as canonical, unp
 
 Link format: `<base URL>/s/<id>#<linkKey>`
 
-A seal created for exactly one view may instead get a link that opens it alone: `<base URL>/s/<id>#<linkKey>.<password>`, with the password percent-encoded. Clients must not offer it for other seals, because a leaked link would keep working. The password must never go into the query or path, which reach the server.
+A seal created for exactly one view may instead get a link that opens it alone: `<base URL>/s/<id>#<linkKey>.<password>`, with the password percent-encoded. Clients must not offer it for other seals, because a leaked link would keep working. For the same reason the server never raises a view limit of 1, and clients only use a password from a link while exactly one view remains. After opening, web clients remove it from the address bar. The password must never go into the query or path, which reach the server.
 
 ## Key schedule
 

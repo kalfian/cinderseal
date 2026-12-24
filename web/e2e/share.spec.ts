@@ -65,11 +65,9 @@ test('a single-view seal burns after one opening, and looking at it does not cou
   await second.goto(sealed.link)
   await expect(second.getByRole('heading', { name: 'This seal cannot be opened' })).toBeVisible()
 
-  // The same tab can recover from a reload without another view.
+  // Neither can the next person at the same browser.
   await first.reload()
-  await first.getByLabel('Seal password').fill(sealed.password)
-  await first.getByRole('button', { name: 'Open again' }).click()
-  await expect(first.getByText('only once')).toBeVisible()
+  await expect(first.getByRole('heading', { name: 'This seal cannot be opened' })).toBeVisible()
 
   await admin.goto(server.url)
   await expect(admin.getByText('All views used')).toBeVisible()
@@ -86,6 +84,8 @@ test('one link opens a single-view seal once, and its password never reaches the
   await reader.getByRole('button', { name: 'Break the seal' }).click()
   await expect(reader.getByText('by one link')).toBeVisible()
   expect(sent.join()).not.toContain(sealed.password)
+  expect(reader.url()).not.toContain(sealed.password)
+  expect(await reader.evaluate(() => sessionStorage.length)).toBe(0)
   expect(server.log()).not.toContain(sealed.password)
 
   const late = await visitor(browser)

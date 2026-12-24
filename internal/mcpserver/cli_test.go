@@ -56,8 +56,8 @@ func TestTerminalHandsOverAValue(t *testing.T) {
 			link = strings.TrimSpace(v)
 		}
 	}
-	dir := t.TempDir()
-	out, log, err = c.open("", link, "--dir", dir)
+	dir := filepath.Join(t.TempDir(), "new")
+	out, log, err = c.open(link+"\n", "-", "--dir", dir)
 	check(t, err)
 	if strings.Contains(out+log, value) {
 		t.Error("the content was printed")
@@ -82,7 +82,10 @@ func TestTerminalFilesAndOptions(t *testing.T) {
 	if made.MaxViews != nil || made.Access != "public" {
 		t.Errorf("%+v", made)
 	}
-	out, log, err := c.open(made.Password+"\n", "--dir", dst, made.Link)
+	if _, _, err := c.open("", "--dir", dst, made.Link+"."+made.Password); err == nil || !strings.Contains(err.Error(), "one view") {
+		t.Error("used the password from the link of a seal with more views:", err)
+	}
+	out, log, err := c.open(made.Link+"\n"+made.Password+"\n", "--dir", dst, "-")
 	check(t, err)
 	paths := strings.Fields(out)
 	if len(paths) != 3 || !strings.HasSuffix(paths[1], "app.conf") || !strings.HasSuffix(paths[2], "linked.conf") || log != "" {
@@ -117,7 +120,7 @@ func TestTerminalRefusals(t *testing.T) {
 		"--views":          func() (string, string, error) { return c.seal("x", "--views", "101") },
 		"--dir":            func() (string, string, error) { return c.open("x", made.Link) },
 		"files cannot be saved": func() (string, string, error) {
-			return c.open(made.Password, made.Link, "--dir", filepath.Join(t.TempDir(), "missing"))
+			return c.open(made.Password, made.Link, "--dir", filepath.Join(t.TempDir(), "missing", "deeper"))
 		},
 		"wrong": func() (string, string, error) { return c.open("another one", made.Link, "--dir", t.TempDir()) },
 	} {
@@ -125,7 +128,7 @@ func TestTerminalRefusals(t *testing.T) {
 			t.Errorf("%s: %q %v", name, out, err)
 		}
 	}
-	if out, _, err := c.open(made.Password, made.Link, "--dir", t.TempDir()); err != nil || !strings.HasSuffix(out, "cinderseal-text.txt\n") {
+	if out, _, err := c.open(made.Password, made.Link, "--dir", t.TempDir()); err != nil || !strings.HasSuffix(out, "received-text.txt\n") {
 		t.Errorf("a refusal used the view: %q %v", out, err)
 	}
 	if _, help, err := c.seal("", "--help"); err != nil || !strings.Contains(help, "CINDERSEAL_URL") {

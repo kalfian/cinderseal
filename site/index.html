@@ -256,7 +256,7 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
         <dl>
           <div><dt>You</dt><dd>Open the link in a browser.</dd></div>
           <div><dt>The conversation holds</dt><dd>A link that opens once.</dd></div>
-          <div><dt>Afterwards</dt><dd>The seal has burned and the link is worthless.</dd></div>
+          <div><dt>Afterwards</dt><dd>The seal has burned and the link no longer opens it.</dd></div>
         </dl>
       </article>
     </div>
@@ -287,7 +287,7 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
         <li>
           <h3>Receive a secret from you</h3>
           <p>It works the other way too. You seal something in the browser and give the agent the link. It saves the content and sees only the path.</p>
-          <div class="code"><pre>cinderseal open --dir ./received '&lt;link&gt;'</pre></div>
+          <div class="code"><pre>cinderseal open --dir ~/received '&lt;link&gt;'</pre></div>
         </li>
     </ul>
   </section>
@@ -331,6 +331,7 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
     <ul class="limits">
       <li><h3>It cannot stop an agent from looking</h3><p>CinderSeal makes it unnecessary for an agent to read a secret. An agent with access to the source can still print it.</p></li>
       <li><h3>An unopened link still works</h3><p>Until a seal is opened or expires, whoever reads the conversation could open it. If a one-view seal has already burned when you get there, replace the secret. Seals limited to users of your server also need an account.</p></li>
+      <li><h3>A one-view link is the complete key</h3><p>The server opens it once. Someone who has both the conversation and a copy of the server’s disk could still decrypt the seal. Use <code>--separate-password</code> when that matters.</p></li>
       <li><h3>It cannot protect you from its own server</h3><p>The server delivers the code that encrypts. Whoever controls it can replace that code, and can ignore the burn rules.</p></li>
       <li><h3>Recipients can keep what they open</h3><p>They can copy it, save it or take a screenshot.</p></li>
       <li><h3>Copies elsewhere may outlive a seal</h3><p>Snapshots of a disk or virtual machine can keep the ciphertext of burned seals.</p></li>

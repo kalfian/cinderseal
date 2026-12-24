@@ -28,14 +28,15 @@ cinderseal seal id_deploy.pub config.yaml
 cinderseal seal --generate --save ./new-password
 
 # Receive a secret into a directory. Prints only the paths. Uses one view
-cinderseal open --dir ./received '<link>'
+cinderseal open --dir ~/received '<link>'
 ```
 
-By default a seal made this way burns after 1 view or 24 hours, only users of that server can open it, and its link needs no separate password. Keep these defaults for secrets. Such a link may appear in the conversation, because it stops working once it has been opened.
+By default a seal made this way burns after 1 view or 24 hours, only users of that server can open it, and its link needs no separate password. Keep these defaults for secrets. Such a link may appear in the conversation, because the server opens it only once.
 
 Limits to tell the user about:
 
 - Until the seal is opened or expires, whoever reads the conversation could open it. Login-only seals also need an account.
+- A one-view link holds the complete key. Someone with the conversation and a copy of the server's disk could decrypt the seal even after it burned. `--separate-password` avoids that.
 - If a one-view seal has already burned when the recipient opens it, someone else may have opened it. Advise replacing the secret.
 - CinderSeal cannot stop an agent with access to the source from printing the secret.
 - Whoever controls the server can change the code it delivers and ignore the burn rules.

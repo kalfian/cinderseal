@@ -16,6 +16,10 @@ func (c *Created) OneLink() string {
 	return c.Link + "." + url.PathEscape(c.Password)
 }
 
+// OneLink reports whether the seal may be opened with the password from its
+// link. That is only meant for the one view of a seal.
+func (i *Info) OneLink() bool { return i.ViewsRemaining != nil && *i.ViewsRemaining == 1 }
+
 // SplitLink separates the password from a link made by OneLink. For other
 // links password is "".
 func SplitLink(raw string) (link, password string) {

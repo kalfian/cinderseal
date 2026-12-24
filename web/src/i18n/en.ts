@@ -115,6 +115,7 @@ export const en = {
   'detail.burnedAt': 'Burned',
   'detail.noLink': 'The link and password were shown once, when you created this seal. They cannot be shown again.',
   'detail.edit': 'Edit',
+  'detail.edit.oneView': 'This seal burns after one view. That cannot be changed, because its link may hold the password.',
   'detail.edit.title': 'Edit seal',
   'detail.saved': 'Changes saved.',
   'detail.burn': 'Burn now',

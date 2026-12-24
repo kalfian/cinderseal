@@ -93,7 +93,7 @@ export CINDERSEAL_URL=https://seal.example.com CINDERSEAL_TOKEN=cs_...
 grep '^DB_PASSWORD=' .env | cinderseal seal
 ```
 
-It prints one link. The person opens it in a browser instead of logging in to the server. After one view the seal burns and the link is worthless.
+It prints one link. The person opens it in a browser instead of logging in to the server. After one view the seal burns and the link no longer opens it.
 
 Only seals for exactly one view get such a link, which holds the seal password after the `#`, where browsers do not send it to the server. Seals for more views always get a separate password.
 
@@ -103,12 +103,16 @@ Only seals for exactly one view get such a link, which holds the seal password a
 | `cinderseal seal <file>...` | Seals files. Add `-` to also seal text from stdin |
 | `cinderseal seal --generate [--save <file>]` | Seals a new random password, and optionally saves it to a new file |
 | `cinderseal open --dir <directory> '<link>'` | Saves the content and prints only the paths. Reads the seal password from stdin if the link does not hold it |
+| `cinderseal open --dir <directory> -` | The same, with the link and then the password on lines of stdin. Other users of the computer can see arguments while a program runs, but not stdin |
 
 Defaults are 1 view, 24 hours and login-only: see `--views`, `--expires`, `--public` and `--separate-password`. `--json` prints the result for programs.
 
 ## What to keep in mind
 
 - **The AI provider sees everything in the conversation.** That includes links and seal passwords, but not the content: no tool or command accepts it as an argument or prints it.
+- **A one-view link is the complete key.** The server opens it only once, but someone with the conversation and a copy of the ciphertext, such as from the server's disk, can decrypt it. Use `--separate-password` or `separatePassword` when that matters.
+- **The browser runs code from the server.** `cinderseal` encrypts and decrypts without it, but a person who opens a seal in the browser trusts the server at that moment.
+- **Received files are named `received-...`** with only letters, digits and `._-`, because senders choose the names and they reach the agent. Save them outside any project.
 - **Until a seal is opened or expires, whoever reads the conversation could open it.** A seal for one view shows this: if it has already burned when the recipient opens it, replace the secret. Login-only seals also need an account.
 - CinderSeal makes it unnecessary for an agent to read a secret, but cannot prevent it. An agent with access to the source can still print it.
 - Opened content is untrusted input written by someone else. The tool marks it as data, but an agent can still be misled by it.

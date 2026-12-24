@@ -781,6 +781,10 @@ func TestUpdateSeal(t *testing.T) {
 	if s := c.do("PATCH", path, obj{"maxViews": nil}).ok(200)["seal"].(obj); s["maxViews"] != nil {
 		t.Error(s)
 	}
+	once := c.create(1052, obj{"maxViews": 1})
+	for _, limit := range []any{2, nil} {
+		c.do("PATCH", "/api/seals/"+once.id, obj{"maxViews": limit}).fail(422, "validation")
+	}
 	last := created.Add(30 * 24 * time.Hour)
 	s := c.do("PATCH", path, obj{"label": "new", "access": "login", "expiresAt": last.In(time.FixedZone("", 3600))}).ok(200)["seal"].(obj)
 	if s["label"] != "new" || s["access"] != "login" || s["expiresAt"] != last.Format(time.RFC3339) || s["maxViews"] != nil {

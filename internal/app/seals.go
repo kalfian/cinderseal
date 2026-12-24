@@ -230,6 +230,10 @@ func (p SealPatch) apply(s *store.Seal, now time.Time) (changed bool, err error)
 		if limit != nil && *limit <= s.ViewCount {
 			return false, Invalid("maxViews", "The view limit must be higher than the views already used.")
 		}
+		// Its link may hold the password, and must then stop working after the one view.
+		if old != nil && *old == 1 && (limit == nil || *limit != 1) {
+			return false, Invalid("maxViews", "A seal for one view keeps that limit. Create a new seal to allow more views.")
+		}
 		if (old == nil) != (limit == nil) || old != nil && *old != *limit {
 			s.MaxViews, changed = limit, true
 		}

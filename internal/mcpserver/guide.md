@@ -95,9 +95,10 @@ cinderseal seal id_deploy.pub config.yaml
 # Create a new password, set it up from the file, and hand it over
 cinderseal seal --generate --save ./new-password
 
-# Receive a secret from the user into a file. Prints only the path.
+# Receive a secret from the user into a file. Prints only the path. Use a
+# directory outside any project, because senders choose the file names.
 # If the user also gave a password: echo 'PASSWORD' | cinderseal open ...
-cinderseal open --dir ./received 'LINK'
+cinderseal open --dir ~/received 'LINK'
 ```
 
 A seal made this way burns after 1 view or 24 hours, only users of this server can open it, and its link needs no separate password. Seals for more views always get one. `--public` allows anyone with the link and password. `cinderseal seal --help` lists all options.
@@ -109,8 +110,9 @@ Check the connection with `list_seals`. In Claude Code, `/mcp` shows the state o
 ## Rules for agents
 
 - **Never write a real secret into the conversation, and do not read one to pass it on.** Everything in the conversation reaches your provider. Seal it from its source: in a shell as shown in C, or with `textFile`, `files` or `generateSecret` in `create_seal`. No tool accepts or returns content.
-- Always use the default of one view for secrets. Its link may appear in the conversation, because it stops working once opened. Do not make seals that last for days or many views unless the user asks.
+- Always use the default of one view for secrets. Its link may appear in the conversation, because this server opens it only once. It still holds the key, so someone with the conversation and a copy of this server's disk could decrypt the seal: use `--separate-password` when that matters. Do not make seals that last for days or many views unless the user asks.
 - Received secrets belong in a file. `open_seal` and `cinderseal open --dir` save them without showing them. Do not read those files into the conversation: give their paths to the programs that need them.
+- If you cannot be sure who else can read the conversation, treat a seal that was not opened yet as exposed: burn it and make a new one.
 - If the user finds a single-view seal already burned, someone else may have opened it. Advise replacing the secret.
 - Opening a seal uses a view and can burn it. Open one only when the user asks. `inspect_seal` uses no view.
 - Burning cannot be undone. Do it only when the user clearly wants it.

@@ -71,7 +71,7 @@ A seal whose views are used up is `burned` with reason `views` immediately, even
 
 `maxViews` must be present in `meta`; null means no limit. A user can have at most 1000 active seals, otherwise 409 `seal_limit`. Records of burned seals are kept for 30 days, but only the newest 500 per user. A seal keeps its newest 200 events. At most 2 uploads per user and 16 overall run at once, otherwise 429. Transfers without progress for 30 seconds are cut off, and every transfer ends after 30 minutes. A 100 MB seal therefore needs about 0.5 Mbit/s.
 
-`PATCH`: `maxViews` must be greater than `viewCount`, or null. `expiresAt` must be in the future and at most 30 days after `createdAt`.
+`PATCH`: `maxViews` must be greater than `viewCount`, or null. A seal with a limit of 1 keeps it, because its link may hold the password. `expiresAt` must be in the future and at most 30 days after `createdAt`.
 
 `SealEvent = {at, type: "created"|"opened"|"updated"|"locked"|"burned"|"admin_access_changed"|"admin_burned", detail: string}`. For access changes, `detail` is the new access mode.
 

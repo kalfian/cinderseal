@@ -79,7 +79,10 @@ export function useOpenSeal(sealId: string, linkKey: string) {
       storeTicket(sealId, accepted)
       send({ type: 'phase', phase: 'decrypt' })
       try {
-        send({ type: 'opened', content: await decryptSeal(blob, encKey, ticket.salt), lastView: ticket.lastView })
+        const content = await decryptSeal(blob, encKey, ticket.salt)
+        // The ticket was for lost answers. Kept after the last view, it would let the next person at this browser in.
+        if (ticket.lastView) clearTicket(sealId)
+        send({ type: 'opened', content, lastView: ticket.lastView })
       } catch (error) {
         if (!(error instanceof SealCryptoError)) {
           send({ type: 'interrupted', grant: { ...grant, ticket: accepted }, error })

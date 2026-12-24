@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -109,6 +110,28 @@ func checkID(id string) error {
 	return nil
 }
 
+// clean checks a seal from the server. Its values reach logs, terminals and AI
+// agents, so a hostile server must not put arbitrary text there. Only the
+// label is free text.
+func (c *Client) clean(s *Seal) error {
+	if checkID(s.ID) != nil {
+		return ErrInvalidResponse
+	}
+	s.Label, s.Access, s.Status = c.cleanText(s.Label), known(s.Access), known(s.Status)
+	if s.BurnReason != nil {
+		*s.BurnReason = known(*s.BurnReason)
+	}
+	return nil
+}
+
+// known passes on a single word such as "login" or "view_limit".
+func known(word string) string {
+	if word != "" && (len(word) > 32 || !codePattern.MatchString(word)) {
+		return "unknown"
+	}
+	return word
+}
+
 // Status returns the limits of the server and who the token belongs to.
 func (c *Client) Status(ctx context.Context) (Status, error) {
 	var s Status
@@ -200,16 +223,20 @@ func (c *Client) upload(ctx context.Context, meta map[string]any, blob []byte) (
 	if err := readResult(res, &out); err != nil {
 		return Seal{}, err
 	}
-	if checkID(out.Seal.ID) != nil { // it becomes part of the link
-		return Seal{}, ErrInvalidResponse
-	}
-	return out.Seal, nil
+	return out.Seal, c.clean(&out.Seal)
 }
 
 // List returns your own seals, including burned ones.
 func (c *Client) List(ctx context.Context) (SealList, error) {
 	var l SealList
-	return l, c.call(ctx, http.MethodGet, "/api/seals", nil, &l)
+	err := c.call(ctx, http.MethodGet, "/api/seals", nil, &l)
+	for i := range l.Seals {
+		err = errors.Join(err, c.clean(&l.Seals[i]))
+	}
+	if err != nil {
+		return SealList{}, err
+	}
+	return l, nil
 }
 
 // Get returns one of your own seals and its history.
@@ -221,8 +248,14 @@ func (c *Client) Get(ctx context.Context, id string) (Seal, []Event, error) {
 		Seal   Seal
 		Events []Event
 	}
-	err := c.call(ctx, http.MethodGet, "/api/seals/"+id, nil, &out)
-	return out.Seal, out.Events, err
+	if err := c.call(ctx, http.MethodGet, "/api/seals/"+id, nil, &out); err != nil {
+		return Seal{}, nil, err
+	}
+	for i := range out.Events {
+		e := &out.Events[i]
+		e.Type, e.Detail = known(e.Type), c.cleanText(e.Detail)
+	}
+	return out.Seal, out.Events, c.clean(&out.Seal)
 }
 
 // Update changes one of your own seals.
@@ -253,8 +286,10 @@ func (c *Client) Update(ctx context.Context, id string, u Update) (Seal, error) 
 		return Seal{}, invalidArgument("there is nothing to change")
 	}
 	var out struct{ Seal Seal }
-	err := c.call(ctx, http.MethodPatch, "/api/seals/"+id, patch, &out)
-	return out.Seal, err
+	if err := c.call(ctx, http.MethodPatch, "/api/seals/"+id, patch, &out); err != nil {
+		return Seal{}, err
+	}
+	return out.Seal, c.clean(&out.Seal)
 }
 
 // Burn deletes the content of one of your own seals for good.
@@ -263,6 +298,8 @@ func (c *Client) Burn(ctx context.Context, id string) (Seal, error) {
 		return Seal{}, err
 	}
 	var out struct{ Seal Seal }
-	err := c.call(ctx, http.MethodPost, "/api/seals/"+id+"/burn", nil, &out)
-	return out.Seal, err
+	if err := c.call(ctx, http.MethodPost, "/api/seals/"+id+"/burn", nil, &out); err != nil {
+		return Seal{}, err
+	}
+	return out.Seal, c.clean(&out.Seal)
 }
