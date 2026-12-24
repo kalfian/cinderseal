@@ -21,9 +21,9 @@ import (
 type fileDir struct {
 	path string
 	root *os.Root
-	// private holds the paths of the personal password and the saved account.
-	// They are never read as files to seal, whatever name they have here.
-	private []string
+	// private is the path of the saved account, or "". It is never read as a
+	// file to seal, whatever name it has in the directory.
+	private string
 }
 
 func openFileDir(path string) (*fileDir, error) {
@@ -76,9 +76,9 @@ func (d *fileDir) read(name string, limit int64) (client.File, error) {
 	if !info.Mode().IsRegular() {
 		return client.File{}, fmt.Errorf("%q is not a regular file", name)
 	}
-	for _, path := range d.private {
-		if own, err := os.Stat(path); err == nil && os.SameFile(own, info) {
-			return client.File{}, fmt.Errorf("%q holds the personal password or API token of the user and is never sealed", name)
+	if d.private != "" {
+		if own, err := os.Stat(d.private); err == nil && os.SameFile(own, info) {
+			return client.File{}, fmt.Errorf("%q holds the API token of the user and is never sealed", name)
 		}
 	}
 	if info.Size() > limit {

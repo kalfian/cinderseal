@@ -67,8 +67,8 @@ func settings(getenv func(string) string) (account, error) {
 	return saved, nil
 }
 
-// Login runs "cinderseal login <address>". Like SetPassword it only reads from
-// a terminal, so that the token does not pass through an agent.
+// Login runs "cinderseal login <address>". It only reads from a
+// terminal, so that the token does not pass through an agent.
 func Login(ctx context.Context, address string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) error {
 	f, ok := stdin.(*os.File)
 	if !ok || !term.IsTerminal(int(f.Fd())) {
@@ -82,21 +82,7 @@ func Login(ctx context.Context, address string, getenv func(string) string, stdi
 	if err != nil {
 		return err
 	}
-	if err := login(ctx, address, strings.TrimSpace(token), getenv, stdout); err != nil {
-		return err
-	}
-	personal := findPersonal(getenv)
-	if password, err := personal.read(); err != nil {
-		return fmt.Errorf("you are signed in, but %w", err)
-	} else if password != "" {
-		fmt.Fprintln(stdout, "Your personal password stays as it is.")
-		return nil
-	}
-	fmt.Fprintln(stderr, "\nNow choose your personal password.")
-	if err := SetPassword(ctx, nil, getenv, stdin, stdout, stderr); err != nil {
-		return fmt.Errorf("you are signed in, but have no personal password yet. Run \"cinderseal password\": %w", err)
-	}
-	return nil
+	return login(ctx, address, strings.TrimSpace(token), getenv, stdout)
 }
 
 // login checks the token with the server before it replaces a saved account.
@@ -173,7 +159,7 @@ func Logout(getenv func(string) string, stdout io.Writer) error {
 	if err := os.Remove(path); err != nil {
 		return err
 	}
-	fmt.Fprintln(stdout, "Deleted the saved token. It stays valid on the server until you revoke it there, under Menu > API & integrations. Your personal password is kept. Agents that are connected keep the token until they restart.")
+	fmt.Fprintln(stdout, "Deleted the saved token. It stays valid on the server until you revoke it there, under Menu > API & integrations. Agents that are connected keep the token until they restart.")
 	return nil
 }
 

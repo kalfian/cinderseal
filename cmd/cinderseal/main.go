@@ -38,9 +38,8 @@ const usage = `Usage: cinderseal <command>
   restore <file>           load a backup into an instance without users
   login <address>          sign in with an API token, for you and your agents
   logout                   delete the saved token
-  seal [file...]           encrypt stdin or files and print a link
+  seal [file...]           encrypt stdin or files and print a link and password
   open <link>              open a seal without showing its content
-  password [file]          choose a personal password for seals from your agent
   mcp                      run the local MCP server for AI agents on stdin and stdout
   healthcheck              exit 0 when the local server answers
   version                  print the version
@@ -86,11 +85,6 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 			return errUsage
 		}
 		return mcpserver.Logout(getenv, stdout)
-	case "password":
-		if len(args) > 1 || len(args) == 1 && strings.HasPrefix(args[0], "-") {
-			return errUsage
-		}
-		return mcpserver.SetPassword(ctx, args, getenv, os.Stdin, stdout, stderr)
 	}
 	wantArgs, known := map[string]int{"serve": 0, "admin": 2, "backup": 1, "restore": 1, "healthcheck": 0, "mcp": 0,
 		"version": 0, "help": 0, "--help": 0, "-h": 0}[cmd]

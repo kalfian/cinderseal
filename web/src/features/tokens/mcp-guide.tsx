@@ -20,7 +20,7 @@ function snippets(origin: string) {
     install: `go install github.com/kalfian/cinderseal/cmd/cinderseal@latest`,
     login: `${PROGRAM} login ${origin}`,
     seal: `grep '^DB_PASSWORD=' .env | ${PROGRAM} seal`,
-    open: `${PROGRAM} open --personal-password --dir <directory> '<link>'`,
+    open: `${PROGRAM} open --dir <directory> '<link>'`,
     remoteCommand: [
       `claude mcp add --transport http cinderseal-remote ${origin}/mcp \\`,
       `  --header "Authorization: Bearer ${TOKEN}"`,
@@ -100,7 +100,7 @@ export function McpGuide({ page = false }: { page?: boolean }) {
           <p>{t('mcp.local.can')}</p>
           <p>{t('mcp.local.content')}</p>
           <p>{t('mcp.local.install', { command: PROGRAM })}</p>
-          <p>{t('mcp.local.personal', { command: `${PROGRAM} login` })}</p>
+          <p>{t('mcp.local.login', { command: `${PROGRAM} login` })}</p>
           <Snippet
             caption={t('mcp.command')}
             label={t('mcp.local.commandLabel')}

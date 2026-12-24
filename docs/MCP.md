@@ -47,15 +47,14 @@ Do this yourself in a terminal, as the user the agent runs as:
 cinderseal login https://seal.example.com
 ```
 
-It asks for an API token from **Menu > API & integrations**, checks it with the server, and then lets you choose your [personal password](#personal-password). It shows nothing that you type, and only reads from a terminal. Use the address that recipients use, because links start with it.
+It asks for an API token from **Menu > API & integrations**, checks it with the server and saves it. It shows nothing that you type, and only reads from a terminal. Use the address that recipients use, because links start with it.
 
 | Saved on this computer | Holds |
 |---|---|
 | `~/.config/cinderseal/account` | The address and the API token, as plain text |
-| `~/.config/cinderseal/password` | Your personal password, as plain text |
 | `~/received` | The directory for files that agents receive, or seal over MCP |
 
-Only your user can read the two files. On Windows they are in `%LocalAppData%\cinderseal`, and as private as that folder. An agent that runs as your user can read them too, so grant the token only the scopes it needs. No MCP tool seals or returns them.
+Only your user can read the account file. On Windows it is in `%LocalAppData%\cinderseal`, and as private as that folder. An agent that runs as your user can read it too, so grant the token only the scopes it needs. No MCP tool seals or returns it.
 
 Run `cinderseal login` again to change the token. `cinderseal logout` deletes it here. Agents that are already connected keep the old token until you restart them. If the computer is lost, revoke the token under **Menu > API & integrations**.
 
@@ -90,7 +89,6 @@ For containers and services without a home directory. If `CINDERSEAL_URL` is set
 |---|---|---|
 | `CINDERSEAL_URL` | yes | The address recipients use, because links start with it. HTTPS, or HTTP on localhost |
 | `CINDERSEAL_TOKEN` | for own and login-only seals | API token |
-| `CINDERSEAL_PASSWORD_FILE` | no | Another place for the file with your [personal password](#personal-password). Must be absolute |
 | `CINDERSEAL_FILES_DIR` | for files | The only directory from which MCP tools may seal files and into which they save opened files. Must be absolute. After `cinderseal login` it is `~/received`. With variables and without this one, file features are off. Do not use a project folder: senders choose the file names |
 
 ## Tools
@@ -100,32 +98,11 @@ For containers and services without a home directory. If `CINDERSEAL_URL` is set
 | `list_seals`, `get_seal` | both | Metadata of own seals |
 | `update_seal` | both | Changes label, access, view limit or expiry |
 | `burn_seal` | both | Burns an own seal permanently |
-| `create_seal` | local | Encrypts a text file, files or a new random password (`generateSecret`) and returns a link, and a password unless a personal one is set up. Login-only, 1 view and 24 hours unless told otherwise. Never accepts content directly |
+| `create_seal` | local | Encrypts a text file, files or a new random password (`generateSecret`) and returns a link and a new password. Login-only, 1 view and 24 hours unless told otherwise. Never accepts content directly |
 | `inspect_seal` | local | Shows access, expiry and views left for a link. Uses no view |
 | `open_seal` | local | Uses one view, decrypts, and saves text and files to the files directory. Never returns content |
 
 `open_seal` uses a view, so it checks first that files can be saved. It needs a files directory. If a download or save fails after unlocking, calling it again with the same link and password within 15 minutes uses no further view.
-
-## Personal password
-
-Opening a seal needs its link and a password. If the agent passed on both, the conversation would hold everything it takes to open the seal. So choose a password once that only you know, on the computer where the agent works. `cinderseal login` asks for it. To do only that, run this yourself in a terminal:
-
-```sh
-cinderseal password
-```
-
-It asks for 14 to 256 characters without showing them, and saves them in `~/.config/cinderseal/password` (`%LocalAppData%\cinderseal\password` on Windows), which only your user can read. From then on, all seals that your user makes there with `cinderseal` get this password, and the agent shows only the link. An agent that runs as another user, or in a container, needs its own. You type the password when you open one.
-
-- Do not use the password of an account. One password protects all these seals, so make it long, such as several random words.
-- If the file exists but cannot be used, for example because other users can read it, nothing is sealed. A generated password never takes its place silently.
-- On Windows, CinderSeal cannot check who can read the file. It is as private as its folder.
-- `CINDERSEAL_FILES_DIR` must not contain the file or its folder.
-- For someone else, use `--random-password`, or `randomPassword` over MCP. The seal then gets its own password, which is printed.
-- It also works in the other direction: seal a secret in the browser with your personal password, and give the agent only the link. It opens it with `--personal-password`, or over MCP without a password. The agent can do that without seeing the password.
-- The agent runs as your user, so it can read the file if it tries. But an agent there can also reach the secrets themselves.
-- To change the password, delete the file and run the command again. Existing seals keep the old one.
-
-Without a personal password, each seal gets a generated one, which appears next to the link. Whoever reads the conversation can then open the seal until it burns.
 
 ## In a shell
 
@@ -135,7 +112,7 @@ Agents that work on a server usually have a shell. There, `cinderseal seal` pass
 grep '^DB_PASSWORD=' .env | cinderseal seal
 ```
 
-It prints a link. The person opens it in a browser and types their [personal password](#personal-password), instead of logging in to the server. After one view the seal burns and the link no longer opens it.
+It prints a link and a new password. The person opens the link in a browser and enters the password, instead of logging in to the server. After one view the seal burns, and link and password open nothing.
 
 | Command | Effect |
 |---|---|
@@ -143,21 +120,19 @@ It prints a link. The person opens it in a browser and types their [personal pas
 | `cinderseal seal <file>...` | Seals files. Add `-` to also seal text from stdin |
 | `cinderseal seal --generate [--save <file>]` | Seals a new random password, and optionally saves it to a new file |
 | `cinderseal open --dir <directory> '<link>'` | Saves the content and prints only the paths. Reads the seal password from stdin |
-| `cinderseal open --personal-password ...` | The same with your personal password |
 | `cinderseal login <address>` | Asks for an API token, checks it and saves it. Only works in a terminal |
 | `cinderseal logout` | Deletes the saved token |
-| `cinderseal password [file]` | Asks for a new personal password and saves it. Only works in a terminal |
 | `cinderseal open --dir <directory> -` | The same, with the link and then the password on lines of stdin. Other users of the computer can see arguments while a program runs, but not stdin |
 
-Defaults are 1 view, 24 hours and login-only: see `--views`, `--expires`, `--public` and `--random-password`. `--json` prints the result for programs.
+Defaults are 1 view, 24 hours and login-only: see `--views`, `--expires` and `--public`. `--json` prints the result for programs.
 
 ## What to keep in mind
 
-- **The AI provider sees everything in the conversation.** That includes links and generated seal passwords, but not your personal password or the content: no tool or command prints them or accepts them as an argument.
-- **Link and password together are the complete key.** Someone who has both and a copy of the ciphertext, such as from the server's disk, can decrypt it even after the seal burned. With a personal password, the conversation holds only the link.
+- **The AI provider sees everything in the conversation.** That includes links and seal passwords, but not the content: no tool or command prints it or accepts it as an argument.
+- **Link and password together are the complete key.** Someone who has both and a copy of the ciphertext, such as from the server's disk, can decrypt it even after the seal burned.
 - **The browser runs code from the server.** `cinderseal` encrypts and decrypts without it, but a person who opens a seal in the browser trusts the server at that moment.
 - **Received files are named `received-...`** with only letters, digits and `._-`, because senders choose the names and they reach the agent. Save them outside any project.
-- **Without a personal password, whoever reads the conversation can open a seal until it burns.** A seal for one view shows this: if it has already burned when the recipient opens it, replace the secret. Login-only seals also need an account.
+- **Until a seal burns, whoever reads the conversation can open it.** For a login-only seal, which is the default, they also need an account on your server. So open seals soon. If one has already burned when you open it, replace the secret.
 - CinderSeal makes it unnecessary for an agent to read a secret, but cannot prevent it. An agent with access to the source can still print it.
 - Opened content is untrusted input written by someone else. The tool marks it as data, but an agent can still be misled by it.
 - Leave out the `seals:open` scope if the agent never needs to open login-only seals.

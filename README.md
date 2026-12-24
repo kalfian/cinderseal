@@ -19,18 +19,19 @@ With CinderSeal, the agent runs this on the server:
 grep '^DB_PASSWORD=' .env | cinderseal seal
 ```
 
-The value goes straight into the encryption and is never printed. The chat gets only a link:
+The value goes straight into the encryption and is never printed. The chat gets a link and a password that work once:
 
 ```
-https://seal.example.com/s/<id>#<key>
+Link:     https://seal.example.com/s/<id>#<key>
+Password: <a new password for this seal>
 ```
 
-You open it and type your personal password. You chose it once on that server, and it never appears in the chat, so the link alone opens nothing. After one view, the content burns. If the seal was already burned when you got there, you know that someone else opened it, and you replace the password.
+You open the link, log in to CinderSeal and enter the password of the seal. After one view the content burns, and what is left in the chat opens nothing. If the seal was already burned when you got there, you know that someone else opened it, and you replace the password.
 
-It works the other way too. Seal a secret in the browser with your personal password, give the agent the link, and it saves the content to a file without showing it:
+It works the other way too. Seal a secret in the browser, give the agent the link and password, and it saves the content to a file without showing it:
 
 ```sh
-cinderseal open --personal-password --dir ~/received '<link>'
+cinderseal open --dir ~/received '<link>'
 ```
 
 ## For AI agents
@@ -59,10 +60,10 @@ codex mcp add cinderseal -- cinderseal mcp                 # Codex CLI
 
 - No command or tool accepts a secret as an argument or returns one.
 - Seals made by agents burn after **one view or 24 hours**, and only people with an account can open them, unless told otherwise.
-- A link never holds its password. `cinderseal login` asks once for a [personal password](docs/MCP.md#personal-password), and only links appear in the chat. Without it, each seal gets a new password, which the agent passes on.
+- Each seal gets its own random password. The chat holds the link and that password, which work once, and never the secret. Until you open the seal, someone who reads the chat and has an account on your server could open it first, so open it soon.
 - `cinderseal login` saves your API token in a private file, so no agent has it in its configuration. Give it only the scopes it needs. You can revoke it at any time.
 
-This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. And an agent on your server can read the files with your API token and personal password, just as it can reach the secrets there. Details: [MCP servers and shell commands](docs/MCP.md).
+This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. And an agent on your server can read the file with your API token, just as it can reach the secrets there. Details: [MCP servers and shell commands](docs/MCP.md).
 
 ## For people
 
@@ -124,12 +125,12 @@ seal.example.com {
 GitHub Actions builds the images for `linux/amd64` and `linux/arm64` from this repository and signs where they come from. The [GitHub CLI](https://cli.github.com) checks that:
 
 ```sh
-gh attestation verify oci://ghcr.io/kalfian/cinderseal:0.2 --repo kalfian/cinderseal
+gh attestation verify oci://ghcr.io/kalfian/cinderseal:0.3 --repo kalfian/cinderseal
 ```
 
 ## Operate it
 
-To update, run `docker compose pull && docker compose up -d`. The compose files follow the fixes of version 0.2. Set `CINDERSEAL_VERSION` in `.env` to choose an exact version, such as `0.2.0`.
+To update, run `docker compose pull && docker compose up -d`. The compose files follow the fixes of version 0.3. Set `CINDERSEAL_VERSION` in `.env` to choose an exact version, such as `0.3.0`.
 
 ```sh
 # A new temporary password when an administrator is locked out
