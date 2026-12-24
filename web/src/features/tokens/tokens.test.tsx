@@ -127,7 +127,7 @@ describe('MCP guide', () => {
       await actor.click(screen.getByRole('button', { name: button }))
       return navigator.clipboard.readText()
     }
-    expect(await copied('Copy prompt')).toContain(`Read ${origin}/llms.txt and set up CinderSeal`)
+    expect(await copied('Copy prompt')).toContain(`by following ${origin}/llms.txt. Check every step first`)
     expect(await copied('Copy server command')).toBe(
       `claude mcp add --transport http cinderseal-remote ${origin}/mcp \\\n  --header "Authorization: Bearer cs_YOUR_TOKEN"`,
     )

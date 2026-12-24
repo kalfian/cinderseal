@@ -27,6 +27,8 @@ type account struct {
 
 const maxAccount = 16 << 10
 
+var errNotSignedIn = errors.New("not signed in: the user runs \"cinderseal login https://seal.example.com\" in a terminal, with the address of their server, or sets CINDERSEAL_URL")
+
 // settings returns the server, token and files directory to use. Variables and
 // the saved account are never mixed: a saved token must not reach another
 // server that a variable names.
@@ -51,7 +53,7 @@ func settings(getenv func(string) string) (account, error) {
 		}
 	}
 	if path == "" {
-		return account{}, errors.New("not signed in: the user runs \"cinderseal login https://seal.example.com\" in a terminal, with the address of their server, or sets CINDERSEAL_URL")
+		return account{}, errNotSignedIn
 	}
 	data, err := readPrivate(path, maxAccount)
 	if err != nil {
@@ -141,6 +143,47 @@ func login(ctx context.Context, address, token string, getenv func(string) strin
 			fmt.Fprintf(stdout, "Here %s is set, so the saved account is not used. Remove the variable to use it.\n", name)
 		}
 	}
+	return nil
+}
+
+// Status runs "cinderseal status [address]". Agents use it to see what is left
+// to set up, so it never shows the token, and fails unless this computer is
+// signed in, to address if that is given.
+func Status(ctx context.Context, address string, getenv func(string) string, stdout io.Writer, version string) error {
+	fmt.Fprintf(stdout, "CinderSeal %s\n", version)
+	next := ""
+	if address != "" {
+		if _, err := client.New(address); err != nil {
+			return err
+		}
+		next = fmt.Sprintf(". The user runs this in their own terminal: cinderseal login %s", address)
+	}
+	cfg, err := settings(getenv)
+	if errors.Is(err, errNotSignedIn) && address != "" {
+		return errors.New("not signed in" + next)
+	} else if err != nil {
+		return err
+	}
+	var opts []client.Option
+	if cfg.Token != "" {
+		opts = append(opts, client.WithToken(cfg.Token))
+	}
+	c, err := client.New(cfg.URL, opts...)
+	if err != nil {
+		return err
+	}
+	if address != "" {
+		if want, err := client.New(address); err != nil || want.String() != c.String() {
+			return fmt.Errorf("signed in to another server, %s. Ask the user before you replace that account%s", cfg.URL, next)
+		}
+	}
+	status, err := c.Status(ctx)
+	if e, ok := errors.AsType[*client.Error](err); ok && e.Code == "invalid_token" || err == nil && status.User == nil {
+		return errors.New("the server does not accept the saved token: it is missing, expired or revoked" + next)
+	} else if err != nil {
+		return err
+	}
+	fmt.Fprintf(stdout, "Signed in to %s as %s\n", cfg.URL, status.User.Username)
 	return nil
 }
 

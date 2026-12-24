@@ -39,10 +39,10 @@ cinderseal open --dir ~/received '<link>'
 Every CinderSeal server explains itself to agents. Paste this prompt into yours, with the address of your server:
 
 ```text
-Read https://seal.example.com/llms.txt and set up CinderSeal on this computer. Follow its rules: never write a secret into our chat, and never ask me for the API token. When I have to do something myself, give me the exact command to run in my own terminal.
+Set up CinderSeal on this computer by following https://seal.example.com/llms.txt. Check every step first and do only what is missing: install the cinderseal program, connect its MCP server to yourself, and check whether I am signed in. If I am not, give me the one command to run in my own terminal. Never ask me for the API token, and never write a secret into our chat. At the end, tell me what was already there, what you changed and what is left for me.
 ```
 
-Your CinderSeal shows it with the right address under **Menu > API & integrations**.
+Your CinderSeal shows it with the right address under **Menu > API & integrations**. You can paste the same prompt into every agent on the computer. The second one finds the program and your sign-in, and only connects itself.
 
 Or set it up yourself. [Get the program](docs/MCP.md#local-server), sign in once in a terminal, and connect your agent:
 

@@ -11,6 +11,69 @@
 
 They can be set up together. This server never accepts plaintext, links or seal passwords, because it must not be able to read seals. That is why creating and opening only work in the `cinderseal` program, on the computer where you run.
 
+## Set up or check everything
+
+If the user asked you to set up CinderSeal, do these steps in order. Check first, and do only what is missing. If another agent on this computer already uses CinderSeal, usually only step 2 is left.
+
+### 1. The program
+
+```sh
+cinderseal status {{.URL}}
+```
+
+- It prints a version: the program is there. Go on, whatever it says about signing in.
+- It is not found: try `~/.local/bin/cinderseal` too, then install it.
+- It prints its usage: it is older than 0.3.0. Install the new one in the place that `command -v cinderseal` shows.
+
+This installs the latest release for Linux or macOS into `~/.local/bin`, without root, after comparing its checksum:
+
+```sh
+(
+  set -e
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) file=cinderseal-linux-amd64 ;;
+    Linux-aarch64 | Linux-arm64) file=cinderseal-linux-arm64 ;;
+    Darwin-x86_64) file=cinderseal-darwin-amd64 ;;
+    Darwin-arm64) file=cinderseal-darwin-arm64 ;;
+    *) echo "There is no program for this system" >&2; exit 1 ;;
+  esac
+  cd "$(mktemp -d)"
+  from=https://github.com/kalfian/cinderseal/releases/latest/download
+  curl -fsSL -o "$file" "$from/$file"
+  curl -fsSL -o SHA256SUMS "$from/SHA256SUMS"
+  grep " $file\$" SHA256SUMS > sum
+  if command -v sha256sum > /dev/null; then sha256sum -c sum; else shasum -a 256 -c sum; fi
+  mkdir -p ~/.local/bin
+  install -m 755 "$file" ~/.local/bin/cinderseal
+)
+```
+
+For Windows, see B. If the shell does not find the program afterwards, use its absolute path, and tell the user that `~/.local/bin` is missing from the `PATH`.
+
+### 2. Your MCP server
+
+Run the line for the agent that you are. It adds the server only if it is missing. Keep the output of the check hidden, because an older configuration can hold a token.
+
+```sh
+app="$(command -v cinderseal || echo ~/.local/bin/cinderseal)"
+claude mcp get cinderseal > /dev/null 2>&1 || claude mcp add --scope user cinderseal -- "$app" mcp   # Claude Code
+codex mcp get cinderseal > /dev/null 2>&1 || codex mcp add cinderseal -- "$app" mcp                  # Codex CLI
+```
+
+Hermes Agent connects while it adds a server, so do step 3 first there. Section B has the commands for Hermes, Antigravity and other clients. If you cannot use MCP, skip this step: a shell is enough.
+
+### 3. The sign-in
+
+One sign-in counts for all agents of the same user on this computer. Run `cinderseal status {{.URL}}` again.
+
+- `Signed in`: the user has nothing to do.
+- `not signed in`, or the token is not accepted: ask the user to create a token at {{.URL}}/account/api and to run `cinderseal login {{.URL}}` in their own terminal. Then check again.
+- Signed in to another server: ask the user before that account is replaced.
+
+### 4. Tell the user
+
+Say what was already there, what you changed, and what is left for them. You can seal and open in the shell at once (section C). The MCP tools appear after a restart of the agent. Do not make a test seal unless the user wants one.
+
 ## What you need from the user
 
 1. **An account on this server.** If the user has none, an administrator creates it{{if .RegistrationOpen}}, or the user registers at {{.URL}}/register{{end}}.
@@ -41,7 +104,7 @@ claude mcp add --transport http cinderseal-remote {{.URL}}/mcp --header "Authori
 - Transport: stdio. The AI client starts it by itself once it is registered
 - Tools: all of A, plus `create_seal`, `inspect_seal` and `open_seal`
 
-With Go installed, get the program like this:
+"Set up or check everything" above installs the program. With Go installed, this works too:
 
 ```sh
 go install github.com/kalfian/cinderseal/cmd/cinderseal@latest

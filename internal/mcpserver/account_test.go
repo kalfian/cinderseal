@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -66,6 +67,39 @@ func TestLogin(t *testing.T) {
 	}
 	if err := Logout(c.getenv, &out); err == nil {
 		t.Error("logged out twice")
+	}
+}
+
+func TestStatus(t *testing.T) {
+	c, _, token := signedIn(t)
+	saved, err := settings(c.getenv)
+	check(t, err)
+	status := func(address string, env map[string]string) (string, error) {
+		var out bytes.Buffer
+		err := Status(t.Context(), address, func(k string) string { return env[k] }, &out, "1.2.3")
+		if text := out.String() + fmt.Sprint(err); strings.Contains(text, token) {
+			t.Error("status shows the token:", text)
+		}
+		return out.String(), err
+	}
+	for _, address := range []string{"", saved.URL, saved.URL + "/"} {
+		if out, err := status(address, c.env); err != nil || !strings.HasPrefix(out, "CinderSeal 1.2.3\nSigned in to "+saved.URL+" as ") {
+			t.Errorf("%q: %s %v", address, out, err)
+		}
+	}
+	for name, tt := range map[string]struct {
+		address, want string
+		env           map[string]string
+	}{
+		"no account":    {saved.URL, "not signed in. The user runs this in their own terminal: cinderseal login " + saved.URL, map[string]string{"HOME": t.TempDir()}},
+		"no address":    {"", "not signed in", map[string]string{"HOME": t.TempDir()}},
+		"other server":  {"https://seal.example.com", "Ask the user before", c.env},
+		"no token":      {saved.URL, "does not accept", map[string]string{"CINDERSEAL_URL": saved.URL}},
+		"refused token": {saved.URL, "does not accept", map[string]string{"CINDERSEAL_URL": saved.URL, "CINDERSEAL_TOKEN": "cs_" + strings.Repeat("x", 43)}},
+	} {
+		if _, err := status(tt.address, tt.env); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
 

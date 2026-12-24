@@ -179,9 +179,11 @@ function Way({
 /** Always English, like the page it names, so that it works the same in every agent. */
 function agentPrompt(origin: string) {
   return (
-    `Read ${origin}/llms.txt and set up CinderSeal on this computer. ` +
-    'Follow its rules: never write a secret into our chat, and never ask me for the API token. ' +
-    'When I have to do something myself, give me the exact command to run in my own terminal.'
+    `Set up CinderSeal on this computer by following ${origin}/llms.txt. ` +
+    'Check every step first and do only what is missing: install the cinderseal program, connect its MCP server to yourself, and check whether I am signed in. ' +
+    'If I am not, give me the one command to run in my own terminal. ' +
+    'Never ask me for the API token, and never write a secret into our chat. ' +
+    'At the end, tell me what was already there, what you changed and what is left for me.'
   )
 }
 
@@ -195,7 +197,7 @@ function AgentPrompt({ prompt }: { prompt: string }) {
           <textarea
             {...control}
             lang="en"
-            rows={5}
+            rows={7}
             value={prompt}
             readOnly
             onFocus={(event) => event.target.select()}

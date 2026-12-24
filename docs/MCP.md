@@ -11,7 +11,7 @@ CinderSeal offers two MCP servers. They can be used together.
 
 Creating and opening need the plaintext and the password. If the server's endpoint did that, the server would see them and the encryption would no longer be end-to-end. So these tools exist only in the local server, which encrypts and decrypts on your computer and uses the [API](API.md).
 
-Every server also publishes setup instructions for agents at `/llms.txt`, without a login. Give an agent that address, such as `https://seal.example.com/llms.txt`, and it can read what to do and what it needs. Opening `/mcp` in a browser shows the same text.
+Every server also publishes setup instructions for agents at `/llms.txt`, without a login. They tell an agent how to install the program, connect the MCP server and check the sign-in, and to skip what is already done. **Menu > API & integrations** has a prompt that starts this. Opening `/mcp` in a browser shows the same text.
 
 Both need an API token from **Menu > API & integrations**. Grant only the scopes the agent needs.
 
@@ -121,6 +121,7 @@ It prints a link and a new password. The person opens the link in a browser and 
 | `cinderseal seal --generate [--save <file>]` | Seals a new random password, and optionally saves it to a new file |
 | `cinderseal open --dir <directory> '<link>'` | Saves the content and prints only the paths. Reads the seal password from stdin |
 | `cinderseal login <address>` | Asks for an API token, checks it and saves it. Only works in a terminal |
+| `cinderseal status [address]` | Shows the version, server and user name, never the token. Fails if you are not signed in, or not to that address |
 | `cinderseal logout` | Deletes the saved token |
 | `cinderseal open --dir <directory> -` | The same, with the link and then the password on lines of stdin. Other users of the computer can see arguments while a program runs, but not stdin |
 

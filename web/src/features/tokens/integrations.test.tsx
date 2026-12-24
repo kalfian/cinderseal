@@ -4,7 +4,7 @@ import { routes } from '../../app/routes'
 import { api } from '../../lib/api'
 import { renderRoutes } from '../../test/render'
 
-const PROMPT = new RegExp(`^Read ${window.location.origin}/llms\\.txt and .*never ask me for the API token`)
+const PROMPT = new RegExp(`by following ${window.location.origin}/llms\\.txt\\. .*Never ask me for the API token`)
 
 describe('integrations page', () => {
   it('shows the guide without a session or any token request', async () => {
