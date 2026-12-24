@@ -28,7 +28,7 @@ func TestMCPBinary(t *testing.T) {
 	token := srv.Token("seals:read", "seals:write", "seals:open")
 	command := func() (*exec.Cmd, *bytes.Buffer) {
 		cmd := exec.Command(bin, "mcp")
-		cmd.Env = []string{"CINDERSEAL_URL=" + srv.URL, "CINDERSEAL_TOKEN=" + token, "CINDERSEAL_FILES_DIR=" + t.TempDir()}
+		cmd.Env = []string{"CINDERSEAL_URL=" + srv.URL, "CINDERSEAL_TOKEN=" + token, "CINDERSEAL_FILES_DIR=" + t.TempDir(), "HOME=" + t.TempDir()}
 		var log bytes.Buffer
 		cmd.Stderr = &log
 		return cmd, &log

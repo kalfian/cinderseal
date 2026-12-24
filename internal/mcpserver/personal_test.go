@@ -91,6 +91,23 @@ func TestPersonalPasswordOverMCP(t *testing.T) {
 	check(t, os.Remove(path))
 	a.fails("create_seal", obj{"generateSecret": true}, personalEnv)
 
+	// The standard file: used from the moment it exists, then never missed
+	// silently, and never created by the agent.
+	home := t.TempDir()
+	folder := filepath.Join(home, ".config", "cinderseal")
+	check(t, os.MkdirAll(folder, 0o700))
+	standard := findPersonal(func(k string) string { return map[string]string{"HOME": home}[k] })
+	if _, err := New(Config{Client: c, FilesDir: folder, Personal: standard}); err == nil {
+		t.Error("the agent could create the personal password")
+	}
+	check(t, os.WriteFile(standard.path, []byte(personal), 0o600))
+	s, err = New(Config{Client: c, FilesDir: dir, Personal: standard})
+	check(t, err)
+	a = connectTo(t, s, dir)
+	a.ok("create_seal", obj{"generateSecret": true})
+	check(t, os.Remove(standard.path))
+	a.fails("create_seal", obj{"generateSecret": true}, "cannot be used")
+
 	inside := filepath.Join(dir, "password")
 	check(t, os.WriteFile(inside, []byte(personal), 0o600))
 	if _, err := New(Config{Client: c, FilesDir: dir, Personal: personalFile{path: inside}}); err == nil || !strings.Contains(err.Error(), "must not contain") {
@@ -136,7 +153,7 @@ func TestStandardPersonalPassword(t *testing.T) {
 	}
 	c := newTerminal(t)
 	home := t.TempDir()
-	c.env["HOME"] = home
+	c.env["HOME"], c.env["XDG_CONFIG_HOME"] = home, t.TempDir()
 	if made := c.sealed("x"); len(made.Password) != 29 {
 		t.Errorf("%+v", made)
 	}

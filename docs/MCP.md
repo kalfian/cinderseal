@@ -94,12 +94,12 @@ Opening a seal needs its link and a password. If the agent passed on both, the c
 cinderseal password
 ```
 
-It asks for 14 to 256 characters without showing them, and saves them in `~/.config/cinderseal/password` (`%AppData%\cinderseal\password` on Windows), which only your user can read. From then on, all seals that your user makes there with `cinderseal` get this password, and the agent shows only the link. An agent that runs as another user, or in a container, needs its own. You type the password when you open one.
+It asks for 14 to 256 characters without showing them, and saves them in `~/.config/cinderseal/password` (`%LocalAppData%\cinderseal\password` on Windows), which only your user can read. From then on, all seals that your user makes there with `cinderseal` get this password, and the agent shows only the link. An agent that runs as another user, or in a container, needs its own. You type the password when you open one.
 
 - Do not use the password of an account. One password protects all these seals, so make it long, such as several random words.
 - If the file exists but cannot be used, for example because other users can read it, nothing is sealed. A generated password never takes its place silently.
 - On Windows, CinderSeal cannot check who can read the file. It is as private as its folder.
-- `CINDERSEAL_FILES_DIR` must not contain the file. No MCP tool seals it.
+- `CINDERSEAL_FILES_DIR` must not contain the file or its folder. No MCP tool seals it.
 - For someone else, use `--random-password`, or `randomPassword` over MCP. The seal then gets its own password, which is printed.
 - It also works in the other direction: seal a secret in the browser with your personal password, and give the agent only the link. It opens it with `--personal-password`, or over MCP without a password. The agent can do that without seeing the password.
 - The agent runs as your user, so it can read the file if it tries. But an agent there can also reach the secrets themselves.

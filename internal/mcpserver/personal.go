@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/user"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -47,19 +48,35 @@ func findPersonal(getenv func(string) string) personalFile {
 	return personalFile{path: standardPersonal(getenv), optional: true}
 }
 
+// standardPersonal depends on as little as possible, because a program that
+// looks elsewhere than "cinderseal password" would print generated passwords.
+// So it ignores XDG_CONFIG_HOME, which not every process has.
 func standardPersonal(getenv func(string) string) string {
-	dir := getenv("XDG_CONFIG_HOME")
+	dir := getenv("HOME")
 	if runtime.GOOS == "windows" {
-		dir = getenv("AppData")
-	} else if !filepath.IsAbs(dir) {
-		if dir = getenv("HOME"); dir != "" {
-			dir = filepath.Join(dir, ".config")
-		}
+		dir = getenv("LocalAppData") // AppData can be copied to other computers
 	}
 	if !filepath.IsAbs(dir) {
 		return ""
 	}
+	if runtime.GOOS != "windows" {
+		dir = filepath.Join(dir, ".config")
+	}
 	return filepath.Join(dir, "cinderseal", "password")
+}
+
+// WithHome adds HOME from the user database for processes without it, such as
+// services.
+func WithHome(getenv func(string) string) func(string) string {
+	return func(name string) string {
+		value := getenv(name)
+		if name == "HOME" && value == "" {
+			if u, err := user.Current(); err == nil {
+				return u.HomeDir
+			}
+		}
+		return value
+	}
 }
 
 // read returns the personal password, or "" if none is set up.
@@ -166,8 +183,10 @@ func SetPassword(ctx context.Context, args []string, getenv func(string) string,
 		return err
 	}
 	fmt.Fprintln(stdout, "Saved in", path)
-	if used := findPersonal(getenv).path; used != path {
+	if len(args) > 0 {
 		fmt.Fprintf(stdout, "It only counts where %s holds this path.\n", personalEnv)
+	} else if getenv(personalEnv) != "" {
+		fmt.Fprintf(stdout, "Here %s names another file, which counts instead.\n", personalEnv)
 	}
 	return nil
 }

@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -47,10 +49,16 @@ func New(cfg Config) (*mcp.Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	if personal != "" {
+		cfg.Personal.optional = false // from now on, a missing file is an error
+	}
 	if files != nil {
 		files.personal = cfg.Personal.path
-		if personal != "" && files.contains(cfg.Personal.path) {
-			return nil, errors.New("CINDERSEAL_FILES_DIR must not contain the file with the personal password, because the agent could seal it")
+		// The folder too: otherwise the agent could create the file.
+		dir := filepath.Dir(cfg.Personal.path)
+		_, missing := os.Stat(dir)
+		if personal != "" && files.contains(cfg.Personal.path) || cfg.Personal.path != "" && missing == nil && files.contains(dir) {
+			return nil, errors.New("CINDERSEAL_FILES_DIR must not contain the place of the personal password, because the agent could seal or create it")
 		}
 	}
 	s := mcp.NewServer(&mcp.Implementation{Name: "cinderseal", Title: "CinderSeal", Version: cfg.Version},

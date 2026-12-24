@@ -68,6 +68,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		args = []string{"serve"}
 	}
 	cmd, args := args[0], args[1:]
+	getenv = mcpserver.WithHome(getenv)
 	switch cmd {
 	case "seal":
 		return mcpserver.Seal(ctx, args, getenv, os.Stdin, stdout, stderr)
