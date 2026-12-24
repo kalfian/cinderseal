@@ -11,7 +11,7 @@ internal/app       business rules: accounts, seals, settings, cleanup
 internal/httpapi   routes, sessions, rate limits, security headers
 internal/webui     embedded web build
 client             Go client: encryption (docs/CRYPTO.md) and API calls
-internal/mcpserver MCP tools on top of client
+internal/mcpserver MCP tools on top of client; also serves /mcp, without the tools that handle secrets
 web/               React app (Vite); src/lib/crypto implements docs/CRYPTO.md
 ```
 
@@ -30,7 +30,7 @@ web/               React app (Vite); src/lib/crypto implements docs/CRYPTO.md
 - `cinderseal admin reroll <username>`: print a new temporary password
 - `cinderseal backup <file>`: accounts and settings only, mode 0600, refuses to overwrite
 - `cinderseal restore <file>`: only into an instance without users
-- `cinderseal mcp`: MCP server over stdio, see [MCP.md](MCP.md)
+- `cinderseal mcp`: local MCP server over stdio, see [MCP.md](MCP.md)
 - `cinderseal healthcheck`, `cinderseal version`
 
 ## Rules

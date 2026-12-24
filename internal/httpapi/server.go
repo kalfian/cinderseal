@@ -109,6 +109,17 @@ func (s *Server) routes() {
 	s.handle("GET /api/admin/audit", s.admin(s.adminAudit))
 }
 
+// HandleMCP serves the MCP endpoint, which authenticates by itself.
+func (s *Server) HandleMCP(h http.Handler) {
+	s.mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		h.ServeHTTP(w, r)
+	})
+	// MCP clients look here for OAuth, which is not offered. The web app would
+	// answer with its start page.
+	s.mux.HandleFunc("/.well-known/", http.NotFound)
+}
+
 // handlerFunc is an HTTP handler whose error becomes the error response.
 type handlerFunc func(w http.ResponseWriter, r *http.Request) error
 
