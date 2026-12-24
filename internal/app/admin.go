@@ -111,8 +111,8 @@ func checkRole(role string) error {
 	return nil
 }
 
-// Reroll replaces a user's password with a temporary one and ends the user's
-// sessions.
+// Reroll replaces a user's password with a temporary one, ends the user's
+// sessions and revokes the user's API tokens.
 func (a *App) Reroll(ctx context.Context, actor User, id string) (u AdminUser, password string, err error) {
 	password = newTempPassword()
 	hash, err := a.hasher.hash(ctx, password)
@@ -167,6 +167,9 @@ func (a *App) setTempPassword(ctx context.Context, q store.Queries, actor string
 		return err
 	}
 	if err := q.DeleteUserSessions(ctx, u.ID); err != nil {
+		return err
+	}
+	if err := q.DeleteUserTokens(ctx, u.ID); err != nil {
 		return err
 	}
 	return a.audit(ctx, q, actor, "password_rerolled", u.Username, "")

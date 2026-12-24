@@ -222,12 +222,15 @@ func (p SealPatch) apply(s *store.Seal, now time.Time) (changed bool, err error)
 	return changed, nil
 }
 
-func (a *App) UpdateSeal(ctx context.Context, owner User, id string, p SealPatch) (out Seal, err error) {
+func (a *App) UpdateSeal(ctx context.Context, owner Caller, id string, p SealPatch) (out Seal, err error) {
 	if err := p.check(); err != nil {
 		return out, err
 	}
 	err = a.store.Tx(ctx, func(q store.Queries) error {
-		s, err := ownedSeal(ctx, q, owner, id)
+		if err := a.recheck(ctx, q, owner); err != nil {
+			return err
+		}
+		s, err := ownedSeal(ctx, q, owner.User, id)
 		if err != nil {
 			return err
 		}
@@ -287,10 +290,13 @@ func (a *App) SetSealAccess(ctx context.Context, actor User, id, access string) 
 	return out, err
 }
 
-func (a *App) BurnSeal(ctx context.Context, owner User, id string) (Seal, error) {
+func (a *App) BurnSeal(ctx context.Context, owner Caller, id string) (Seal, error) {
 	var s store.Seal
 	err := a.store.Tx(ctx, func(q store.Queries) (err error) {
-		if s, err = ownedSeal(ctx, q, owner, id); err != nil {
+		if err := a.recheck(ctx, q, owner); err != nil {
+			return err
+		}
+		if s, err = ownedSeal(ctx, q, owner.User, id); err != nil {
 			return err
 		}
 		s, _, err = a.burn(ctx, q, s, store.BurnOwner, "burned")

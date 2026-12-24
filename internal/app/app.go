@@ -92,6 +92,7 @@ func (a *App) Cleanup(ctx context.Context) error {
 	now := a.now()
 	return errors.Join(
 		a.store.DeleteExpiredSessions(ctx, now),
+		a.store.DeleteExpiredTokens(ctx, now),
 		a.store.DeleteAuditBefore(ctx, now.Add(-auditRetention)),
 		a.burnExpired(ctx),
 		a.store.DeleteExpiredTickets(ctx, now),

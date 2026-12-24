@@ -39,6 +39,7 @@ type Server struct {
 	passwordLimit *limiter
 	openLimit     *limiter
 	missLimit     *limiter
+	tokenLimit    *limiter
 }
 
 func New(o Options) (*Server, error) {
@@ -54,8 +55,9 @@ func New(o Options) (*Server, error) {
 		registerLimit: newLimiter(10, time.Hour, now),
 		passwordLimit: newLimiter(10, 15*time.Minute, now),
 		// Opening a seal takes three requests, and an office may share one address.
-		openLimit: newLimiter(900, 15*time.Minute, now),
-		missLimit: newLimiter(60, 15*time.Minute, now), // unknown seals and wrong link proofs
+		openLimit:  newLimiter(900, 15*time.Minute, now),
+		missLimit:  newLimiter(60, 15*time.Minute, now), // unknown seals and wrong link proofs
+		tokenLimit: newLimiter(60, 15*time.Minute, now), // invalid API tokens
 	}
 	// Without Sec-Fetch-Site the check compares Origin with Host, which a
 	// proxy may rewrite. The public origin is always ours.
@@ -73,22 +75,26 @@ func (s *Server) routes() {
 	s.mux.Handle("/api", notFound)
 	s.mux.Handle("/api/", notFound)
 
-	s.handle("GET /api/status", s.status)
+	s.handleTokens("GET /api/status", s.status)
 	s.handle("POST /api/setup", s.setup)
 	s.handle("POST /api/register", s.register)
 	s.handle("POST /api/login", s.login)
 	s.handle("POST /api/logout", s.logout)
 	s.handle("POST /api/account/password", s.changePassword)
 
-	s.handle("GET /api/seals", s.user(s.seals))
-	s.handle("POST /api/seals", s.user(s.createSeal))
-	s.handle("GET /api/seals/{id}", s.user(s.seal))
-	s.handle("PATCH /api/seals/{id}", s.user(s.updateSeal))
-	s.handle("POST /api/seals/{id}/burn", s.user(s.burnSeal))
+	s.handle("GET /api/tokens", s.user(s.tokens))
+	s.handle("POST /api/tokens", s.user(s.createToken))
+	s.handle("DELETE /api/tokens/{id}", s.user(s.revokeToken))
 
-	s.handle("POST /api/open/{id}/info", s.openInfo)
-	s.handle("POST /api/open/{id}/unlock", s.unlock)
-	s.handle("GET /api/open/{id}/blob", s.openBlob)
+	s.handleTokens("GET /api/seals", s.scoped(app.ScopeSealsRead, s.seals))
+	s.handleTokens("POST /api/seals", s.scoped(app.ScopeSealsWrite, s.createSeal))
+	s.handleTokens("GET /api/seals/{id}", s.scoped(app.ScopeSealsRead, s.seal))
+	s.handleTokens("PATCH /api/seals/{id}", s.scoped(app.ScopeSealsWrite, s.updateSeal))
+	s.handleTokens("POST /api/seals/{id}/burn", s.scoped(app.ScopeSealsWrite, s.burnSeal))
+
+	s.handleTokens("POST /api/open/{id}/info", s.openInfo)
+	s.handleTokens("POST /api/open/{id}/unlock", s.unlock)
+	s.handleTokens("GET /api/open/{id}/blob", s.openBlob)
 
 	s.handle("GET /api/admin/users", s.admin(s.adminUsers))
 	s.handle("POST /api/admin/users", s.admin(s.adminCreateUser))
@@ -106,10 +112,25 @@ func (s *Server) routes() {
 // handlerFunc is an HTTP handler whose error becomes the error response.
 type handlerFunc func(w http.ResponseWriter, r *http.Request) error
 
+// callerHandler also gets the user of the session or API token.
+type callerHandler func(w http.ResponseWriter, r *http.Request, c app.Caller) error
+
 // userHandler also gets the signed-in user.
 type userHandler func(w http.ResponseWriter, r *http.Request, u app.User) error
 
-func (s *Server) handle(pattern string, h handlerFunc) { s.mux.Handle(pattern, s.wrap(h)) }
+// handle adds a route that refuses API tokens.
+func (s *Server) handle(pattern string, h handlerFunc) {
+	s.handleTokens(pattern, func(w http.ResponseWriter, r *http.Request) error {
+		if hasAuthorization(r) {
+			return app.ErrTokenNotAllowed
+		}
+		return h(w, r)
+	})
+}
+
+// handleTokens adds a route that accepts API tokens. h must check them, with
+// scoped or identify or in the app.
+func (s *Server) handleTokens(pattern string, h handlerFunc) { s.mux.Handle(pattern, s.wrap(h)) }
 
 func (s *Server) wrap(h handlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -216,7 +216,8 @@ func (a *App) Login(ctx context.Context, username, password string) (in SignIn, 
 	return in, err
 }
 
-// ChangePassword ends all sessions of the user and starts a new one.
+// ChangePassword ends all sessions of the user and starts a new one. API
+// tokens stay.
 func (a *App) ChangePassword(ctx context.Context, userID, current, next string) (in SignIn, err error) {
 	if err := checkPassword("newPassword", next); err != nil {
 		return in, err

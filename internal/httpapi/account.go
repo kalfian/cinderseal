@@ -48,44 +48,31 @@ func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, status int, in
 	return writeJSON(w, status, obj{"user": in.User})
 }
 
-// sessionUser returns the signed-in user, who may still have to change the
-// password, or ErrUnauthorized.
-func (s *Server) sessionUser(r *http.Request) (app.User, error) {
-	token := s.sessionToken(r)
-	if token == "" {
-		return app.User{}, app.ErrUnauthorized
-	}
-	return s.app.SessionUser(r.Context(), token)
-}
-
-// activeUser returns the signed-in user, or ErrUnauthorized, or
-// ErrPasswordChangeRequired.
-func (s *Server) activeUser(r *http.Request) (app.User, error) {
-	u, err := s.sessionUser(r)
-	if err == nil && u.MustChangePassword {
-		return app.User{}, app.ErrPasswordChangeRequired
-	}
-	return u, err
-}
-
-// user requires a signed-in user without a pending password change.
-func (s *Server) user(h userHandler) handlerFunc {
+// scoped requires a session, or an API token with the scope, of a user without
+// a pending password change.
+func (s *Server) scoped(scope string, h callerHandler) handlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		u, err := s.activeUser(r)
+		c, err := s.identify(r, scope)
 		if err != nil {
 			return err
 		}
-		return h(w, r, u)
+		if c.MustChangePassword {
+			return app.ErrPasswordChangeRequired
+		}
+		return h(w, r, c)
 	}
 }
 
+// user is scoped for routes that handle has closed to API tokens.
+func (s *Server) user(h callerHandler) handlerFunc { return s.scoped("", h) }
+
 // admin is user for administrators only.
 func (s *Server) admin(h userHandler) handlerFunc {
-	return s.user(func(w http.ResponseWriter, r *http.Request, u app.User) error {
-		if !u.IsAdmin() {
+	return s.user(func(w http.ResponseWriter, r *http.Request, c app.Caller) error {
+		if !c.IsAdmin() {
 			return app.ErrForbidden
 		}
-		return h(w, r, u)
+		return h(w, r, c.User)
 	})
 }
 
@@ -99,9 +86,9 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var user *app.User
-	u, err := s.sessionUser(r)
+	c, err := s.identify(r, "")
 	if err == nil {
-		user = &u
+		user = &c.User
 	} else if !errors.Is(err, app.ErrUnauthorized) {
 		return err
 	}
@@ -197,7 +184,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
-	u, err := s.sessionUser(r) // also with a pending password change
+	u, err := s.identify(r, "") // also with a pending password change
 	if err != nil {
 		return err
 	}

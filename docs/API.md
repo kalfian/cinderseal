@@ -37,7 +37,9 @@ Integrations send `Authorization: Bearer <token>`. Tokens look like `cs_` follow
 | `seals:write` | Create, change and burn own seals |
 | `seals:open` | Open login-only seals. Public seals need no token |
 
-`GET /api/status` accepts any valid token. Everything else (account, admin, token management) refuses tokens with 403 `token_not_allowed`. A missing scope returns 403 `insufficient_scope`. An invalid, expired or revoked token returns 401 `invalid_token` and never falls back to a cookie. While the user is disabled or must change their password, their tokens do not work.
+`GET /api/status` accepts any valid token. Everything else (account, admin, token management) refuses tokens with 403 `token_not_allowed`. A missing scope returns 403 `insufficient_scope`. An invalid, expired or revoked token returns 401 `invalid_token` and never falls back to a cookie. While the user is disabled or must change their password, their tokens return `invalid_token`; they work again afterwards.
+
+Any `Authorization` header is treated as an API token, so a reverse proxy that adds its own login must remove that header. For a token without `seals:open`, `info` on a login-only seal reports `loginRequired: true`, and `unlock` and `blob` return `insufficient_scope`.
 
 These endpoints need a browser session:
 
@@ -47,7 +49,7 @@ These endpoints need a browser session:
 | POST `/api/tokens` | `{name, scopes, expiresInDays: 1..365 or null}` | 201 `{token: ApiToken, secret}`. 409 `token_limit` above 20 |
 | DELETE `/api/tokens/{id}` | | 204 |
 
-`ApiToken = {id, name, scopes: string[], createdAt, expiresAt or null, lastUsedAt or null}`. Name is 1 to 60 characters. `lastUsedAt` is accurate to about a minute.
+`ApiToken = {id, name, scopes: string[], createdAt, expiresAt or null, lastUsedAt or null}`. Name is 1 to 60 characters, at least one scope is required, and `expiresInDays` must be present. `lastUsedAt` is accurate to about a minute.
 
 A password reroll revokes all tokens of that user. Changing your own password keeps them. Audit actions: `token_created`, `token_revoked` (target is the username, detail is the token name).
 
@@ -113,3 +115,16 @@ Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, 
 The last enabled admin cannot be disabled, demoted or deleted: 409 `last_admin`. Admins cannot disable or delete themselves: 409 `cannot_modify_self`. Temporary passwords are shown once and expire after 72 hours. Lower limits do not affect existing seals. `last_admin` is checked before `cannot_modify_self`; demoting yourself works while another enabled admin exists. Quotas accept 1 MiB to 1 PiB. Deleting a user removes their seals and records; `burnedSeals` counts those that were still active.
 
 Audit actions: `setup_completed`, `user_registered`, `user_created`, `password_rerolled`, `role_changed`, `user_disabled`, `user_enabled`, `user_deleted`, `settings_changed`, `backup_restored`, `seal_access_changed`, `seal_burned`. Command-line actions have the actor `(cli)`. For seals, `target` is the seal ID and `detail` names the owner.
+
+## Rate limits
+
+Limits apply per client address (per /64 for IPv6) unless noted. Exceeding one returns 429 with `Retry-After`.
+
+| What | Limit |
+|---|---|
+| Failed logins | 10 per address and username, 50 per address, in 15 minutes |
+| Setup attempts, password changes | 10 in 15 minutes |
+| Registrations | 10 per hour |
+| Requests to open seals | 900 in 15 minutes |
+| Unknown seals or wrong link proofs; invalid API tokens | 60 each in 15 minutes. Valid requests still pass |
+| New seals | 300 per user per hour |

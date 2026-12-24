@@ -82,6 +82,15 @@ func (q Queries) ExpiredSeals(ctx context.Context, now time.Time) ([]Seal, error
 	return q.seals(ctx, "WHERE s.burned_at IS NULL AND s.expires_at <= ?", ms(now))
 }
 
+// NthLatestSeal returns when the nth latest seal of a user since then was
+// created, or ErrNotFound when there are fewer.
+func (q Queries) NthLatestSeal(ctx context.Context, ownerID string, n int, since time.Time) (time.Time, error) {
+	var at int64
+	err := q.db.QueryRowContext(ctx, `SELECT created_at FROM seals WHERE owner_id = ? AND created_at > ?
+		ORDER BY created_at DESC LIMIT 1 OFFSET ?`, ownerID, ms(since), n-1).Scan(&at)
+	return fromMS(at), notFound(err)
+}
+
 // UsedBytes sums the existing files of a user and of everyone.
 func (q Queries) UsedBytes(ctx context.Context, ownerID string) (user, total int64, err error) {
 	err = q.db.QueryRowContext(ctx, `SELECT coalesce(sum(size_bytes) FILTER (WHERE owner_id = ?), 0),

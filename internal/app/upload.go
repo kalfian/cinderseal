@@ -17,6 +17,9 @@ const (
 	// the disk space they can take.
 	maxUploads        = 16
 	maxUploadsPerUser = 2
+
+	// Burned seals keep a record but use no quota.
+	maxSealsPerHour = 300
 )
 
 // SealMeta describes a new seal. The server cannot check anything about the
@@ -67,13 +70,13 @@ func (m SealMeta) seal() (s store.Seal, err error) {
 // Upload is the permission to send one blob.
 type Upload struct {
 	a       *App
-	owner   User
+	owner   Caller
 	maxBlob int64
 }
 
 // StartUpload checks limits before any data is read. blobBytes is a lower
 // bound of the blob size, or 0. Close the upload when done.
-func (a *App) StartUpload(ctx context.Context, owner User, blobBytes int64) (*Upload, error) {
+func (a *App) StartUpload(ctx context.Context, owner Caller, blobBytes int64) (*Upload, error) {
 	set, err := a.store.Settings(ctx)
 	if err != nil {
 		return nil, err
@@ -83,7 +86,7 @@ func (a *App) StartUpload(ctx context.Context, owner User, blobBytes int64) (*Up
 		return nil, ErrTooLarge
 	}
 	// Decided for good in Finish; this only avoids pointless uploads.
-	if err := checkQuota(ctx, a.store.Queries, set, owner.ID, max(blobBytes, minBlobBytes)); err != nil {
+	if err := a.checkQuota(ctx, a.store.Queries, set, owner.ID, max(blobBytes, minBlobBytes)); err != nil {
 		return nil, err
 	}
 	a.uploadMu.Lock()
@@ -109,7 +112,16 @@ func (u *Upload) Close() {
 	}
 }
 
-func checkQuota(ctx context.Context, q store.Queries, set store.Settings, ownerID string, add int64) error {
+// checkQuota decides whether a user may add a seal of this size now.
+func (a *App) checkQuota(ctx context.Context, q store.Queries, set store.Settings, ownerID string, add int64) error {
+	now := a.now()
+	oldest, err := q.NthLatestSeal(ctx, ownerID, maxSealsPerHour, now.Add(-time.Hour))
+	if err == nil {
+		return RateLimited(oldest.Add(time.Hour).Sub(now))
+	}
+	if !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
 	user, total, err := q.UsedBytes(ctx, ownerID)
 	switch {
 	case err != nil:
@@ -147,7 +159,7 @@ func (u *Upload) Finish(ctx context.Context, m SealMeta, blob io.Reader) (out Se
 	}
 	if err = w.Commit(); err == nil {
 		err = a.store.Tx(ctx, func(q store.Queries) error {
-			out, err = a.insertSeal(ctx, q, s, time.Duration(m.ExpiresInSeconds)*time.Second)
+			out, err = a.insertSeal(ctx, q, u.owner, s, time.Duration(m.ExpiresInSeconds)*time.Second)
 			return err
 		})
 	}
@@ -161,23 +173,15 @@ func (u *Upload) Finish(ctx context.Context, m SealMeta, blob io.Reader) (out Se
 	return out, nil
 }
 
-func (a *App) insertSeal(ctx context.Context, q store.Queries, s store.Seal, lifetime time.Duration) (Seal, error) {
-	// The account may have changed during the upload.
-	owner, err := q.UserByID(ctx, s.OwnerID)
-	if errors.Is(err, store.ErrNotFound) || err == nil && owner.Disabled {
-		return Seal{}, ErrUnauthorized
-	}
-	if err == nil && owner.MustChangePassword {
-		return Seal{}, ErrPasswordChangeRequired
-	}
-	if err != nil {
+func (a *App) insertSeal(ctx context.Context, q store.Queries, owner Caller, s store.Seal, lifetime time.Duration) (Seal, error) {
+	if err := a.recheck(ctx, q, owner); err != nil {
 		return Seal{}, err
 	}
 	set, err := q.Settings(ctx)
 	if err != nil {
 		return Seal{}, err
 	}
-	if err := checkQuota(ctx, q, set, s.OwnerID, s.SizeBytes); err != nil {
+	if err := a.checkQuota(ctx, q, set, s.OwnerID, s.SizeBytes); err != nil {
 		return Seal{}, err
 	}
 	now := a.now()

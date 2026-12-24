@@ -63,33 +63,61 @@ func (a *App) openable(ctx context.Context, q store.Queries, id string, linkProo
 	return s, nil
 }
 
-// checkVisitor enforces login-only access. session is the raw session token.
-func (a *App) checkVisitor(ctx context.Context, q store.Queries, s store.Seal, session string) error {
-	if s.Access != store.AccessLogin {
-		return nil
-	}
-	u, err := q.SessionUser(ctx, HashToken(session), a.now())
-	if errors.Is(err, store.ErrNotFound) {
-		return ErrLoginRequired
-	}
-	if err == nil && u.MustChangePassword {
-		return ErrPasswordChangeRequired
-	}
-	return err
+// visitor is what a credential allows someone who has the link.
+type visitor struct {
+	token     *store.APIToken // nil without one
+	loginOnly error           // why login-only seals stay closed, or nil
 }
 
-func (a *App) SealInfo(ctx context.Context, id string, linkProof []byte, session string) (SealInfo, error) {
+// visitor fails for an invalid API token, even if the seal needs none. Call it
+// before looking at the seal, so that the error says nothing about the seal.
+func (a *App) visitor(ctx context.Context, q store.Queries, cred Credential) (v visitor, err error) {
+	if cred.Token {
+		t, _, err := a.tokenUser(ctx, q, cred.Secret)
+		if err != nil {
+			return v, err
+		}
+		return visitor{&t, checkScope(t, ScopeSealsOpen)}, nil
+	}
+	if cred.Secret == "" {
+		return visitor{loginOnly: ErrLoginRequired}, nil
+	}
+	u, err := q.SessionUser(ctx, HashToken(cred.Secret), a.now())
+	if errors.Is(err, store.ErrNotFound) {
+		return visitor{loginOnly: ErrLoginRequired}, nil
+	}
+	if err == nil && u.MustChangePassword {
+		v.loginOnly = ErrPasswordChangeRequired
+	}
+	return v, err
+}
+
+func (v visitor) check(s store.Seal) error {
+	if s.Access == store.AccessLogin {
+		return v.loginOnly
+	}
+	return nil
+}
+
+// visited records the use of the visitor's API token after a transaction.
+func (a *App) visited(ctx context.Context, v visitor) {
+	if v.token != nil {
+		a.tokenUsed(ctx, *v.token)
+	}
+}
+
+func (a *App) SealInfo(ctx context.Context, id string, linkProof []byte, cred Credential) (SealInfo, error) {
+	v, err := a.visitor(ctx, a.store.Queries, cred)
+	if err != nil {
+		return SealInfo{}, err
+	}
+	a.visited(ctx, v)
 	s, err := a.openable(ctx, a.store.Queries, id, linkProof)
 	if err != nil {
 		return SealInfo{}, err
 	}
-	info := SealInfo{Access: s.Access, CryptoVersion: s.CryptoVersion, Salt: s.Salt, SizeBytes: s.SizeBytes, ExpiresAt: s.ExpiresAt}
-	err = a.checkVisitor(ctx, a.store.Queries, s, session)
-	if errors.Is(err, ErrLoginRequired) || errors.Is(err, ErrPasswordChangeRequired) {
-		info.LoginRequired = true
-	} else if err != nil {
-		return SealInfo{}, err
-	}
+	info := SealInfo{Access: s.Access, CryptoVersion: s.CryptoVersion, Salt: s.Salt, SizeBytes: s.SizeBytes, ExpiresAt: s.ExpiresAt,
+		LoginRequired: v.check(s) != nil}
 	if s.MaxViews != nil {
 		left := *s.MaxViews - s.ViewCount
 		info.ViewsRemaining = &left
@@ -106,14 +134,18 @@ func locked(s store.Seal, now time.Time) bool {
 
 // Unlock checks the password proof, counts the view and issues a ticket, all
 // in one transaction, so parallel requests cannot exceed any limit.
-func (a *App) Unlock(ctx context.Context, id string, linkProof, openToken []byte, session string) (t Ticket, err error) {
+func (a *App) Unlock(ctx context.Context, id string, linkProof, openToken []byte, cred Credential) (t Ticket, err error) {
 	var refused error // unlike an error from the transaction, it keeps the counted attempt
+	var v visitor
 	err = a.store.Tx(ctx, func(q store.Queries) error {
+		if v, err = a.visitor(ctx, q, cred); err != nil {
+			return err
+		}
 		s, err := a.openable(ctx, q, id, linkProof)
 		if err != nil {
 			return err
 		}
-		if err := a.checkVisitor(ctx, q, s, session); err != nil {
+		if err := v.check(s); err != nil {
 			return err
 		}
 		now := a.now()
@@ -128,6 +160,7 @@ func (a *App) Unlock(ctx context.Context, id string, linkProof, openToken []byte
 		t, err = a.countView(ctx, q, s, now)
 		return err
 	})
+	a.visited(ctx, v)
 	if err == nil {
 		err = refused
 	}
@@ -178,21 +211,26 @@ func (a *App) countView(ctx context.Context, q store.Queries, s store.Seal, now 
 }
 
 // OpenBlob opens the ciphertext for the holder of a ticket.
-func (a *App) OpenBlob(ctx context.Context, id, ticket, session string) (*os.File, error) {
-	if err := a.checkTicket(ctx, id, ticket, session); err != nil {
+func (a *App) OpenBlob(ctx context.Context, id, ticket string, cred Credential) (*os.File, error) {
+	v, err := a.visitor(ctx, a.store.Queries, cred)
+	if err != nil {
+		return nil, err
+	}
+	a.visited(ctx, v)
+	if err := a.checkTicket(ctx, id, ticket, v); err != nil {
 		return nil, err
 	}
 	f, err := a.blobs.Open(id)
 	if errors.Is(err, fs.ErrNotExist) {
 		// Usually the seal was burned a moment ago.
-		if err := a.checkTicket(ctx, id, ticket, session); err != nil {
+		if err := a.checkTicket(ctx, id, ticket, v); err != nil {
 			return nil, err
 		}
 	}
 	return f, err
 }
 
-func (a *App) checkTicket(ctx context.Context, id, ticket, session string) error {
+func (a *App) checkTicket(ctx context.Context, id, ticket string, v visitor) error {
 	now := a.now()
 	s, err := a.store.TicketSeal(ctx, HashToken(ticket), id, now)
 	// The expiry may have been shortened after the ticket was issued.
@@ -202,5 +240,5 @@ func (a *App) checkTicket(ctx context.Context, id, ticket, session string) error
 	if err != nil {
 		return err
 	}
-	return a.checkVisitor(ctx, a.store.Queries, s, session)
+	return v.check(s)
 }

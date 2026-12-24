@@ -76,7 +76,7 @@ func (q Queries) UpdateUser(ctx context.Context, u User) error {
 		msPtr(u.TempPasswordExpiresAt), msPtr(u.LastLoginAt), u.ID))
 }
 
-// DeleteUser also deletes the user's sessions, seals, events and tickets.
+// DeleteUser also deletes the user's sessions, API tokens, seals, events and tickets.
 func (q Queries) DeleteUser(ctx context.Context, id string) error {
 	return affected(q.db.ExecContext(ctx, "DELETE FROM users WHERE id = ?", id))
 }

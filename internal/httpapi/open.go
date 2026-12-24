@@ -12,21 +12,15 @@ import (
 
 const secretBytes = 32 // linkProof and openToken
 
-// limitOpen runs fn under the rate limits for visitors. Failing to name an
-// existing seal with its link counts against a much lower limit.
+// limitOpen runs fn under the rate limits for visitors. Misses, which
+// are unknown seals, wrong link proofs and invalid API tokens, have much lower
+// limits of their own.
 func (s *Server) limitOpen(r *http.Request, fn func() error) error {
-	key := s.clientKey(r)
-	if err := s.openLimit.Take(key); err != nil {
+	if err := s.openLimit.Take(s.clientKey(r)); err != nil {
 		return err
 	}
-	if err := s.missLimit.Take(key); err != nil {
-		return err
-	}
-	err := fn()
-	if !errors.Is(err, app.ErrSealUnavailable) {
-		s.missLimit.Refund(key)
-	}
-	return err
+	err := s.limitMisses(s.missLimit, r, app.ErrSealUnavailable, fn())
+	return s.limitMisses(s.tokenLimit, r, app.ErrInvalidToken, err)
 }
 
 func decodeSecret(field, v string) ([]byte, error) {
@@ -48,7 +42,7 @@ func (s *Server) openInfo(w http.ResponseWriter, r *http.Request) error {
 	}
 	var info app.SealInfo
 	err = s.limitOpen(r, func() (err error) {
-		info, err = s.app.SealInfo(r.Context(), r.PathValue("id"), proof, s.sessionToken(r))
+		info, err = s.app.SealInfo(r.Context(), r.PathValue("id"), proof, s.credential(r))
 		return err
 	})
 	if err != nil {
@@ -75,7 +69,7 @@ func (s *Server) unlock(w http.ResponseWriter, r *http.Request) error {
 	}
 	var ticket app.Ticket
 	err = s.limitOpen(r, func() (err error) {
-		ticket, err = s.app.Unlock(r.Context(), r.PathValue("id"), proof, token, s.sessionToken(r))
+		ticket, err = s.app.Unlock(r.Context(), r.PathValue("id"), proof, token, s.credential(r))
 		return err
 	})
 	if err != nil {
@@ -88,7 +82,7 @@ func (s *Server) openBlob(w http.ResponseWriter, r *http.Request) error {
 	var blob io.ReadCloser
 	var size int64
 	err := s.limitOpen(r, func() error {
-		f, err := s.app.OpenBlob(r.Context(), r.PathValue("id"), r.Header.Get("X-Seal-Ticket"), s.sessionToken(r))
+		f, err := s.app.OpenBlob(r.Context(), r.PathValue("id"), r.Header.Get("X-Seal-Ticket"), s.credential(r))
 		if err != nil {
 			return err
 		}

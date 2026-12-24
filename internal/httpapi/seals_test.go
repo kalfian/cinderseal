@@ -82,7 +82,8 @@ func form(parts ...part) []byte {
 func (c *client) upload(body io.Reader) *response {
 	c.h.t.Helper()
 	up := *c
-	up.header = http.Header{"Content-Type": {"multipart/form-data; boundary=" + boundary}}
+	up.header = c.header.Clone()
+	up.header.Set("Content-Type", "multipart/form-data; boundary="+boundary)
 	return up.do("POST", "/api/seals", body)
 }
 
@@ -103,7 +104,8 @@ func (c *client) unlock(k sealKeys) string {
 func (c *client) download(k sealKeys, ticket string) *response {
 	c.h.t.Helper()
 	d := *c
-	d.header = http.Header{"X-Seal-Ticket": {ticket}}
+	d.header = c.header.Clone()
+	d.header.Set("X-Seal-Ticket", ticket)
 	return d.do("GET", k.path("blob"), nil)
 }
 
@@ -395,12 +397,18 @@ func TestOpenRateLimits(t *testing.T) {
 	for range 60 {
 		c.do("POST", k.path("info"), obj{"linkProof": k.token}).fail(404, "seal_unavailable")
 	}
-	c.do("POST", k.path("info"), obj{"linkProof": k.token}).fail(429, "rate_limited")
-	other := h.client()
-	other.ip = "192.0.2.2"
-	other.unlock(k)
+	if r := c.do("POST", k.path("info"), obj{"linkProof": k.token}); r.header.Get("Retry-After") != "900" {
+		t.Error(r.header)
+	} else {
+		r.fail(429, "rate_limited")
+	}
+	c.do("POST", "/api/open/unknown/unlock", k.unlockBody()).fail(429, "rate_limited")
+	c.download(k, "wrong").fail(429, "rate_limited")
+	// Others behind the same address can still open their seals.
+	c.do("POST", k.path("info"), obj{"linkProof": k.proof}).ok(200)
+	c.download(k, c.unlock(k)).isBlob(k)
 	h.clock.Advance(15 * time.Minute)
-	c.unlock(k)
+	c.do("POST", k.path("info"), obj{"linkProof": k.token}).fail(404, "seal_unavailable")
 	for range 899 {
 		c.do("POST", k.path("info"), obj{"linkProof": k.proof}).ok(200)
 	}
@@ -704,7 +712,7 @@ func TestUploadSlots(t *testing.T) {
 
 	var all []*app.Upload
 	for i := range 16 {
-		u, err := h.app.StartUpload(t.Context(), app.User{ID: fmt.Sprint(i)}, 0)
+		u, err := h.app.StartUpload(t.Context(), app.Caller{User: app.User{ID: fmt.Sprint(i)}}, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

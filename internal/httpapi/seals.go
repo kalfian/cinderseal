@@ -12,44 +12,44 @@ import (
 // multipartOverhead is room for everything in the body except the blob.
 const multipartOverhead = maxJSONBytes + 8<<10
 
-func (s *Server) seals(w http.ResponseWriter, r *http.Request, u app.User) error {
-	list, err := s.app.Seals(r.Context(), u)
+func (s *Server) seals(w http.ResponseWriter, r *http.Request, c app.Caller) error {
+	list, err := s.app.Seals(r.Context(), c.User)
 	if err != nil {
 		return err
 	}
 	return writeJSON(w, http.StatusOK, list)
 }
 
-func (s *Server) seal(w http.ResponseWriter, r *http.Request, u app.User) error {
-	seal, events, err := s.app.Seal(r.Context(), u, r.PathValue("id"))
+func (s *Server) seal(w http.ResponseWriter, r *http.Request, c app.Caller) error {
+	seal, events, err := s.app.Seal(r.Context(), c.User, r.PathValue("id"))
 	if err != nil {
 		return err
 	}
 	return writeJSON(w, http.StatusOK, obj{"seal": seal, "events": events})
 }
 
-func (s *Server) updateSeal(w http.ResponseWriter, r *http.Request, u app.User) error {
+func (s *Server) updateSeal(w http.ResponseWriter, r *http.Request, c app.Caller) error {
 	var in app.SealPatch
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	seal, err := s.app.UpdateSeal(r.Context(), u, r.PathValue("id"), in)
+	seal, err := s.app.UpdateSeal(r.Context(), c, r.PathValue("id"), in)
 	if err != nil {
 		return err
 	}
 	return writeJSON(w, http.StatusOK, obj{"seal": seal})
 }
 
-func (s *Server) burnSeal(w http.ResponseWriter, r *http.Request, u app.User) error {
-	seal, err := s.app.BurnSeal(r.Context(), u, r.PathValue("id"))
+func (s *Server) burnSeal(w http.ResponseWriter, r *http.Request, c app.Caller) error {
+	seal, err := s.app.BurnSeal(r.Context(), c, r.PathValue("id"))
 	if err != nil {
 		return err
 	}
 	return writeJSON(w, http.StatusOK, obj{"seal": seal})
 }
 
-func (s *Server) createSeal(w http.ResponseWriter, r *http.Request, u app.User) error {
-	up, err := s.app.StartUpload(r.Context(), u, max(0, r.ContentLength-multipartOverhead))
+func (s *Server) createSeal(w http.ResponseWriter, r *http.Request, c app.Caller) error {
+	up, err := s.app.StartUpload(r.Context(), c, max(0, r.ContentLength-multipartOverhead))
 	if err != nil {
 		return err
 	}

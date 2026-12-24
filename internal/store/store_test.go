@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -47,6 +48,35 @@ func TestOpen(t *testing.T) {
 		if st, _ := f.Info(); st.Mode().Perm() != 0o600 {
 			t.Errorf("%s mode %v", f.Name(), st.Mode())
 		}
+	}
+}
+
+// An instance from before API tokens keeps its data.
+func TestMigrateFromVersion1(t *testing.T) {
+	ctx, dir := context.Background(), t.TempDir()
+	db, err := sql.Open("sqlite", filepath.Join(dir, FileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := migrations.ReadFile("migrations/0001_init.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(first) + `; INSERT INTO users (id, username, password_hash, role, created_at)
+		VALUES ('u', 'alice', 'x', 'user', 1); PRAGMA user_version = 1`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	s, err := Open(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if u, err := s.UserByID(ctx, "u"); err != nil || u.Username != "alice" {
+		t.Error(u, err)
+	}
+	if err := s.InsertToken(ctx, APIToken{ID: "t", UserID: "u", Name: "n", Scopes: []string{"a", "b"}}, []byte{1}); err != nil {
+		t.Error(err)
 	}
 }
 

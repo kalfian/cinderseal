@@ -40,6 +40,11 @@ var (
 	ErrLastAdmin          = &Error{Status: http.StatusConflict, Code: "last_admin", Message: "The last enabled administrator must stay."}
 	ErrModifySelf         = &Error{Status: http.StatusConflict, Code: "cannot_modify_self", Message: "You cannot disable or delete your own account."}
 
+	ErrInvalidToken      = &Error{Status: http.StatusUnauthorized, Code: "invalid_token", Message: "This API token is invalid, expired or revoked."}
+	ErrTokenNotAllowed   = &Error{Status: http.StatusForbidden, Code: "token_not_allowed", Message: "API tokens cannot be used here."}
+	ErrInsufficientScope = &Error{Status: http.StatusForbidden, Code: "insufficient_scope", Message: "This API token does not have the required scope."}
+	ErrTokenLimit        = &Error{Status: http.StatusConflict, Code: "token_limit", Message: "You already have 20 API tokens. Revoke one first."}
+
 	ErrUserQuota       = &Error{Status: http.StatusConflict, Code: "user_quota_exceeded", Message: "Your storage is full."}
 	ErrServerQuota     = &Error{Status: http.StatusConflict, Code: "server_quota_exceeded", Message: "The storage of this server is full."}
 	ErrSealBurned      = &Error{Status: http.StatusConflict, Code: "seal_burned", Message: "This seal is burned."}
