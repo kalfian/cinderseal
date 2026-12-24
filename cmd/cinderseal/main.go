@@ -1,4 +1,4 @@
-// Command cinderseal is the server and its admin CLI.
+// Command cinderseal is the server, its admin CLI and the local MCP server.
 package main
 
 import (
@@ -20,6 +20,7 @@ import (
 	"github.com/kalfian/cinderseal/internal/blob"
 	"github.com/kalfian/cinderseal/internal/config"
 	"github.com/kalfian/cinderseal/internal/httpapi"
+	"github.com/kalfian/cinderseal/internal/mcpserver"
 	"github.com/kalfian/cinderseal/internal/store"
 	"github.com/kalfian/cinderseal/internal/webui"
 )
@@ -33,6 +34,7 @@ const usage = `Usage: cinderseal <command>
   admin reroll <username>  print a new temporary password
   backup <file>            save accounts and settings (no seals) to a new file
   restore <file>           load a backup into an instance without users
+  mcp                      run the local MCP server for AI agents on stdin and stdout
   healthcheck              exit 0 when the local server answers
   version                  print the version
 
@@ -60,7 +62,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		args = []string{"serve"}
 	}
 	cmd, args := args[0], args[1:]
-	wantArgs, known := map[string]int{"serve": 0, "admin": 2, "backup": 1, "restore": 1, "healthcheck": 0,
+	wantArgs, known := map[string]int{"serve": 0, "admin": 2, "backup": 1, "restore": 1, "healthcheck": 0, "mcp": 0,
 		"version": 0, "help": 0, "--help": 0, "-h": 0}[cmd]
 	if !known || len(args) != wantArgs || cmd == "admin" && args[0] != "reroll" {
 		return errUsage
@@ -72,6 +74,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	case "help", "--help", "-h":
 		fmt.Fprint(stdout, usage)
 		return nil
+	case "mcp":
+		return mcpserver.Run(ctx, getenv, os.Stdin, stdout, stderr, version)
 	}
 
 	cfg, err := config.Load(getenv)
