@@ -6,9 +6,9 @@
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `CINDERSEAL_URL` | yes | Server address. HTTPS, or HTTP on localhost |
+| `CINDERSEAL_URL` | yes | The address recipients use, because links start with it. HTTPS, or HTTP on localhost |
 | `CINDERSEAL_TOKEN` | for own and login-only seals | API token. Grant only the scopes you need |
-| `CINDERSEAL_FILES_DIR` | for files | The only directory from which files may be sealed and into which opened files are saved. Without it, file features are off |
+| `CINDERSEAL_FILES_DIR` | for files | The only directory from which files may be sealed and into which opened files are saved. Must be absolute. Without it, file features are off. Do not use a project folder: senders choose the file names |
 
 ```json
 {
@@ -35,6 +35,8 @@
 | `burn_seal` | Burns an own seal permanently |
 | `inspect_seal` | Shows access, expiry and views left for a link. Uses no view |
 | `open_seal` | Uses one view, decrypts, returns text and saves files |
+
+`open_seal` uses a view, so it checks first that files can be saved. Without a files directory it refuses seals with a view limit unless told to accept losing files. If a download or save fails after unlocking, calling it again with the same link and password within 15 minutes uses no further view.
 
 ## What to keep in mind
 
