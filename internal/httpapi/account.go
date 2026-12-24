@@ -195,17 +195,21 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	key := s.clientKey(r) + " " + u.ID
-	if err := s.passwordLimit.Take(key); err != nil {
+	if err := s.passwordLimit.Take(u.ID); err != nil {
 		return err
 	}
 	res, err := s.app.ChangePassword(r.Context(), u, in.CurrentPassword, in.NewPassword)
 	if err != nil {
-		if !errors.Is(err, app.ErrWrongPassword) {
-			s.passwordLimit.Refund(key)
-		}
+		s.refundUnchecked(u.ID, err)
 		return err
 	}
-	s.passwordLimit.Reset(key)
 	return s.signedIn(w, r, http.StatusOK, res)
+}
+
+// refundUnchecked gives back an attempt that failed before the password was
+// looked at. All others count, because checking one is slow on purpose.
+func (s *Server) refundUnchecked(userID string, err error) {
+	if e, ok := errors.AsType[*app.Error](err); ok && e.Status == http.StatusUnprocessableEntity {
+		s.passwordLimit.Refund(userID)
+	}
 }

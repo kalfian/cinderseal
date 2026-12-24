@@ -106,7 +106,7 @@ func TestSessionEndsDuringRequest(t *testing.T) {
 			{"POST", "/api/account/password", mustJSON(obj{"currentPassword": userPassword, "newPassword": "evil-password"}), false},
 			{"PATCH", "/api/seals/" + k.id, mustJSON(obj{"label": "evil"}), false},
 			{"POST", "/api/seals", form(part{"meta", meta}, part{"blob", random(1052)}), false},
-			{"POST", "/api/tokens", mustJSON(obj{"name": "evil", "scopes": everyScope, "expiresInDays": nil}), false},
+			{"POST", "/api/tokens", mustJSON(obj{"name": "evil", "scopes": everyScope, "expiresInDays": nil, "currentPassword": userPassword}), false},
 		} {
 			if !r.admin && e.status == 403 {
 				continue // users may do these
@@ -244,6 +244,20 @@ func TestStalledTransfers(t *testing.T) {
 	h.srv.uploads.wait(t, 1, "upload")
 	stuck.response().fail(400, "bad_request")
 	h.srv.uploads.wait(t, 0, "stalled upload")
+	h.wantFiles(k.id)
+
+	// One byte now and then is not progress enough.
+	drip := c.hold(addr, "POST", "/api/seals", len(body))
+	drip.send(body[:len(body)/50])
+	h.srv.uploads.wait(t, 1, "dripping upload")
+	for i := range 20 {
+		time.Sleep(50 * time.Millisecond)
+		if h.srv.uploads.count() == 0 {
+			break
+		}
+		drip.send(body[len(body)/50+i:][:1])
+	}
+	h.srv.uploads.wait(t, 0, "dripping upload")
 	h.wantFiles(k.id)
 
 	big := c.create(16*mib, nil)

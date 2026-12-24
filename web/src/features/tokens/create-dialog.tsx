@@ -3,7 +3,7 @@ import { Acknowledge } from '../../components/acknowledge'
 import { Button } from '../../components/button'
 import { Choices, MultiChoices } from '../../components/choices'
 import { Dialog, DIALOG_ACTIONS } from '../../components/dialog'
-import { TextField } from '../../components/field'
+import { PasswordField, TextField } from '../../components/field'
 import { Form } from '../../components/form'
 import { ErrorNotice, Notice } from '../../components/notice'
 import { SecretValue } from '../../components/secret-value'
@@ -38,6 +38,7 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
   const [scopes, setScopes] = useState<TokenScope[]>(['seals:read', 'seals:write'])
   const [expiry, setExpiry] = useState<Expiry>('90')
   const [days, setDays] = useState('180')
+  const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<ReturnType<typeof validate>>()
   const { busy, error, run } = useAction()
 
@@ -49,6 +50,7 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
       name: length < 1 || length > MAX_NAME ? t('invalid.tokenName') : undefined,
       scopes: scopes.length === 0 ? t('invalid.scopes') : undefined,
       days: expiresInDays === undefined ? t('invalid.number', { min: 1, max: MAX_DAYS }) : undefined,
+      password: password ? undefined : t('invalid.required'),
     })
   }
 
@@ -57,7 +59,7 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
     setErrors(found)
     if (found || expiresInDays === undefined) return
     await run(async () => {
-      const { token, secret } = await api.createToken({ name: name.trim(), scopes, expiresInDays })
+      const { token, secret } = await api.createToken({ name: name.trim(), scopes, expiresInDays, currentPassword: password })
       onIssued(token.name, secret)
     })
   }
@@ -107,6 +109,14 @@ function TokenForm({ onIssued, onCancel }: { onIssued: (name: string, secret: st
           )}
           {expiry === 'none' && <p className="text-sm text-muted">{t('tokens.expiry.noneHint')}</p>}
         </Choices>
+        <PasswordField
+          label={t('tokens.password')}
+          hint={t('tokens.passwordHint')}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={errors?.password}
+          autoComplete="current-password"
+        />
         <div className={DIALOG_ACTIONS}>
           <Button onClick={onCancel}>{t('action.cancel')}</Button>
           <Button type="submit" look="wax" busy={busy}>

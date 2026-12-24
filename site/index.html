@@ -352,6 +352,7 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
 cd cinderseal
 docker build -t ghcr.io/kalfian/cinderseal:latest .
 echo "CINDERSEAL_BASE_URL=https://seal.example.com" &gt; .env
+echo "CINDERSEAL_TRUSTED_PROXIES=172.16.0.0/12" &gt;&gt; .env
 docker compose up -d
 docker compose logs cinderseal</pre></div>
       </li>

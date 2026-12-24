@@ -3,6 +3,7 @@ package blob
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -104,7 +105,17 @@ func (s *Store) Open(id string) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	return os.Open(path)
+	f, err := os.Open(path)
+	return f, withoutPath(err)
+}
+
+// withoutPath drops the path from an error, because errors are logged and seal
+// IDs stay out of the log.
+func withoutPath(err error) error {
+	if e, ok := errors.AsType[*fs.PathError](err); ok {
+		return fmt.Errorf("%s: %w", e.Op, e.Err)
+	}
+	return err
 }
 
 // Remove deletes a blob. A blob that does not exist is not an error.
@@ -139,7 +150,7 @@ func (s *Store) Files() ([]string, error) {
 
 func remove(path string) error {
 	if err := os.Remove(path); !errors.Is(err, fs.ErrNotExist) {
-		return err
+		return withoutPath(err)
 	}
 	return nil
 }

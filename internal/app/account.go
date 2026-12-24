@@ -219,25 +219,31 @@ func (a *App) Login(ctx context.Context, username, password string) (in SignIn, 
 	return in, err
 }
 
-// ChangePassword ends all sessions of the user and starts a new one. API
-// tokens stay.
+// CheckPassword confirms that the user is at the keyboard, for actions that a
+// stolen session alone must not allow.
+func (a *App) CheckPassword(ctx context.Context, c Caller, password string) error {
+	u, err := a.sessionUser(ctx, a.store.Queries, c.cred)
+	if err != nil {
+		return err
+	}
+	ok, err := a.hasher.verify(ctx, password, u.PasswordHash)
+	if err == nil && !ok {
+		err = ErrWrongPassword
+	}
+	return err
+}
+
+// ChangePassword ends all sessions of the user, revokes their API tokens and
+// starts a new session. Validation errors come before any slow hashing.
 func (a *App) ChangePassword(ctx context.Context, c Caller, current, next string) (in SignIn, err error) {
 	if err := checkPassword("newPassword", next); err != nil {
 		return in, err
 	}
-	u, err := a.sessionUser(ctx, a.store.Queries, c.cred)
-	if err != nil {
-		return in, err
-	}
-	ok, err := a.hasher.verify(ctx, current, u.PasswordHash)
-	if err != nil {
-		return in, err
-	}
-	if !ok {
-		return in, ErrWrongPassword
-	}
 	if next == current {
 		return in, Invalid("newPassword", "Choose a password different from the current one.")
+	}
+	if err := a.CheckPassword(ctx, c, current); err != nil {
+		return in, err
 	}
 	hash, err := a.hasher.hash(ctx, next)
 	if err != nil {
@@ -251,6 +257,9 @@ func (a *App) ChangePassword(ctx context.Context, c Caller, current, next string
 		}
 		cur.PasswordHash, cur.MustChangePassword, cur.TempPasswordExpiresAt = hash, false, nil
 		if err := q.UpdateUser(ctx, cur); err != nil {
+			return err
+		}
+		if err := q.DeleteUserTokens(ctx, cur.ID); err != nil {
 			return err
 		}
 		if err := q.DeleteUserSessions(ctx, cur.ID); err != nil {

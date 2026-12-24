@@ -29,9 +29,17 @@ CinderSeal has not had an independent security audit.
 - **Changed policy on a malicious server.** Expiry, view limits and access mode are enforced by the server, not by cryptography.
 
 - **Browser history.** The full link, with its key, stays in the recipient's history and any history sync. A password typed by hand does not. One that a one-view link holds is removed from the address bar once the seal is open, but the browser may have recorded the link before that.
+- **Patient guessing on a leaked link.** 10 attempts in 15 minutes are about 28,800 in 30 days, and the seal does not burn. That is nothing against a generated password, but can be enough for a common word.
+- **Guessing account passwords.** It is limited by address, not by account, there is no second factor, and failed logins are not recorded. Use long passwords. Visitors who share an address, such as an office, also share its limits.
+- **Administrators.** They can make a login-only seal public, see the names of API tokens in the audit log, and take over accounts by resetting passwords, including those of other administrators.
 - **Nuisance locking.** Someone with only the link of a seal can keep it locked by entering wrong passwords.
+
+## What remains after burning
+
+The salt and the hashes are cleared at once, and the ciphertext at the latest 16 minutes after the last view. Files are deleted, not overwritten. Label, size, times, view count and history stay for 30 days, and audit entries, with user names, seal IDs and token names, for 90 days.
 
 ## What the server knows
 
 Creator, label (not encrypted), access mode, creation and expiry time, approximate total size, view count and burn reason. Reverse proxies may log IP addresses and seal IDs.
+Anyone can see the version of the server, and whether setup is pending and registration is open.
 CinderSeal does not store recipient IP addresses in its database. It uses them in memory for rate limiting.

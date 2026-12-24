@@ -94,14 +94,14 @@ test('one link opens a single-view seal once, and its password never reaches the
 })
 
 test('a seal made in a terminal opens in the browser', async ({ admin, browser, server }) => {
-  const secret = await admin.evaluate(async () => {
+  const secret = await admin.evaluate(async (currentPassword) => {
     const response = await fetch('/api/tokens', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'terminal', scopes: ['seals:write'], expiresInDays: 1 }),
+      body: JSON.stringify({ name: 'terminal', scopes: ['seals:write'], expiresInDays: 1, currentPassword }),
     })
     return ((await response.json()) as { secret: string }).secret
-  })
+  }, PASSWORD)
   const out = execFileSync(process.env.CINDERSEAL_E2E_BINARY!, ['seal', '--public', '--json'], {
     env: { CINDERSEAL_URL: server.url, CINDERSEAL_TOKEN: secret },
     input: 'from a terminal\n',

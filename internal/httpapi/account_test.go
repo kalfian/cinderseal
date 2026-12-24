@@ -228,7 +228,12 @@ func TestPasswordChangeLimit(t *testing.T) {
 		c.do("POST", "/api/account/password", obj{"currentPassword": "wrong", "newPassword": userPassword}).fail(403, "wrong_password")
 	}
 	c.do("POST", "/api/account/password", obj{"currentPassword": adminPassword, "newPassword": userPassword}).fail(429, "rate_limited")
-	c.ip = "198.51.100.9"
+	c.ip = "198.51.100.9" // per user: a stolen session gets no more guesses from elsewhere
+	c.do("POST", "/api/account/password", obj{"currentPassword": adminPassword, "newPassword": userPassword}).fail(429, "rate_limited")
+	h.clock.Advance(15 * time.Minute)
+	for range 20 { // refused before the slow check, so not counted
+		c.do("POST", "/api/account/password", obj{"currentPassword": adminPassword, "newPassword": adminPassword}).fail(422, "validation")
+	}
 	c.do("POST", "/api/account/password", obj{"currentPassword": adminPassword, "newPassword": userPassword}).ok(200)
 }
 

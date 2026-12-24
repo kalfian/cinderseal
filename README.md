@@ -76,7 +76,10 @@ There is no published release yet, so build the image yourself:
 git clone https://github.com/kalfian/cinderseal.git
 cd cinderseal
 docker build -t ghcr.io/kalfian/cinderseal:latest .
-echo "CINDERSEAL_BASE_URL=https://seal.example.com" > .env   # your public address
+cat > .env <<'END'
+CINDERSEAL_BASE_URL=https://seal.example.com   # your public address
+CINDERSEAL_TRUSTED_PROXIES=172.16.0.0/12       # where your HTTPS proxy connects from
+END
 docker compose up -d
 docker compose logs cinderseal   # shows the one-time setup token
 ```
@@ -93,7 +96,7 @@ seal.example.com {
 
 `CINDERSEAL_BASE_URL` is the address recipients use. The app can also be open under other addresses, such as an internal one, but links always start with the base URL.
 
-Set `CINDERSEAL_TRUSTED_PROXIES` in `.env` to the address your proxy connects from, for example the gateway of the Docker network (`172.18.0.1/32`). Without it, all visitors share one rate limit. All settings are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration).
+`CINDERSEAL_TRUSTED_PROXIES` tells visitors apart for rate limits. A proxy on the same computer reaches the container through a Docker network, usually in `172.16.0.0/12`. For a proxy elsewhere, use its own address, such as `10.0.0.5/32`, and publish the port where only that proxy can reach it. All settings are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration).
 
 ## Operate it
 

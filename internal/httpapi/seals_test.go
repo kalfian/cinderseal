@@ -723,7 +723,7 @@ func TestUploadSlots(t *testing.T) {
 	}
 
 	var all []*app.Upload
-	for i := range 16 {
+	for i := range 32 {
 		var m app.SealMeta
 		if err := json.Unmarshal(mustJSON(meta), &m); err != nil {
 			t.Fatal(err)
@@ -1026,7 +1026,7 @@ func TestUserSeals(t *testing.T) {
 	c := h.client()
 	tickets := []string{c.unlock(active), c.unlock(draining)}
 	admin.do("PATCH", "/api/admin/users/"+id, obj{"disabled": true}).ok(200)
-	c.download(active, c.unlock(active)).isBlob(active) // disabled users keep their seals
+	c.download(active, tickets[0]).fail(404, "seal_unavailable") // closed, but not burned
 	if v := admin.do("DELETE", "/api/admin/users/"+id, nil).ok(200); v["burnedSeals"] != 1.0 {
 		t.Error(v)
 	}

@@ -34,6 +34,7 @@ type Seal struct {
 	LockedUntil    *time.Time
 	BurnedAt       *time.Time
 	BurnReason     *string
+	OwnerDisabled  bool // nobody can open the seal meanwhile
 }
 
 type SealEvent struct {
@@ -44,7 +45,7 @@ type SealEvent struct {
 
 const sealColumns = `s.id, s.owner_id, o.username, s.label, s.access, s.crypto_version, s.salt, s.link_proof_hash,
 	s.open_token_hash, s.size_bytes, s.created_at, s.expires_at, s.max_views, s.view_count, s.failed_attempts,
-	s.locked_until, s.burned_at, s.burn_reason`
+	s.locked_until, s.burned_at, s.burn_reason, o.disabled`
 
 const sealFrom = " FROM seals s JOIN users o ON o.id = s.owner_id "
 
@@ -59,7 +60,7 @@ func scanSeal(row scanner, extra ...any) (Seal, error) {
 	var locked, burned *int64
 	err := row.Scan(append([]any{&s.ID, &s.OwnerID, &s.Owner, &s.Label, &s.Access, &s.CryptoVersion, &s.Salt, &s.LinkProofHash,
 		&s.OpenTokenHash, &s.SizeBytes, &created, &expires, &s.MaxViews, &s.ViewCount, &s.FailedAttempts,
-		&locked, &burned, &s.BurnReason}, extra...)...)
+		&locked, &burned, &s.BurnReason, &s.OwnerDisabled}, extra...)...)
 	s.CreatedAt, s.ExpiresAt, s.LockedUntil, s.BurnedAt = fromMS(created), fromMS(expires), fromMSPtr(locked), fromMSPtr(burned)
 	return s, notFound(err)
 }

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"sync"
@@ -13,6 +14,9 @@ import (
 const (
 	// A transfer without any progress for this long is cut.
 	stallTimeout = 30 * time.Second
+	// Uploads hold one of few slots, so after stallTimeout they must be at least
+	// this fast on average. About 0.25 Mbit/s.
+	minUploadRate = 32 << 10 // bytes per second
 	// maxTransfer lets 100 MiB through at about 0.5 Mbit/s.
 	maxTransfer = 30 * time.Minute
 
@@ -26,11 +30,13 @@ const (
 type transfer struct {
 	c     *http.ResponseController
 	stall time.Duration
+	start time.Time
 	end   time.Time
 }
 
 func (s *Server) startTransfer(w http.ResponseWriter) *transfer {
-	return &transfer{http.NewResponseController(w), s.stall, time.Now().Add(maxTransfer)}
+	now := time.Now()
+	return &transfer{http.NewResponseController(w), s.stall, now, now.Add(maxTransfer)}
 }
 
 func (t *transfer) deadline() time.Time {
@@ -43,8 +49,11 @@ func (t *transfer) deadline() time.Time {
 // uploadBody is a request body. Once t is set, each read must make progress.
 type uploadBody struct {
 	io.ReadCloser
-	t *transfer
+	t    *transfer
+	read int64 // since t was set
 }
+
+var errTooSlow = errors.New("the upload is too slow")
 
 func (b *uploadBody) start(t *transfer) error {
 	b.t = t
@@ -59,6 +68,10 @@ func (b *uploadBody) Read(p []byte) (int, error) {
 		return 0, err
 	}
 	n, err := b.ReadCloser.Read(p)
+	b.read += int64(n)
+	if late := time.Since(b.t.start) - b.t.stall; err == nil && late > 0 && float64(b.read) < late.Seconds()*minUploadRate {
+		return n, errTooSlow
+	}
 	if err == io.EOF {
 		// The server goes on reading to notice a lost client. Running into the
 		// deadline there would cancel the request while the seal is stored.

@@ -19,10 +19,10 @@ web/               React app (Vite); src/lib/crypto implements docs/CRYPTO.md
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `CINDERSEAL_ADDR` | `:8080` | Listen address |
+| `CINDERSEAL_ADDR` | `127.0.0.1:8080`, in the image `:8080` | Listen address |
 | `CINDERSEAL_DATA_DIR` | `./data` | Database and blobs |
 | `CINDERSEAL_BASE_URL` | `http://localhost:8080` | Public URL. Must be HTTPS unless the host is localhost |
-| `CINDERSEAL_TRUSTED_PROXIES` | empty | Comma-separated CIDRs whose `X-Forwarded-For` is trusted |
+| `CINDERSEAL_TRUSTED_PROXIES` | empty | Comma-separated CIDRs whose `X-Forwarded-For` is trusted. Required with an HTTPS base URL, because otherwise all visitors share one rate limit and anyone can lock the others out. `none` accepts that. The proxy must set or append the header itself |
 
 ## Commands
 

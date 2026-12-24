@@ -50,6 +50,7 @@ Or download the file for the user's system and `SHA256SUMS` from https://github.
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify cinderseal-linux-amd64 --repo kalfian/cinderseal   # proves where it was built
 install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal
 cinderseal version
 ```

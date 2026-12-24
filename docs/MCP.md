@@ -32,6 +32,7 @@ Install the `cinderseal` program with `go install github.com/kalfian/cinderseal/
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify cinderseal-linux-amd64 --repo kalfian/cinderseal   # proves where it was built
 install -Dm755 cinderseal-linux-amd64 ~/.local/bin/cinderseal
 cinderseal version
 ```

@@ -64,8 +64,9 @@ describe('creating a token', () => {
     const { actor, dialog } = await openForm()
     expect(dialog.getByRole('checkbox', { name: /Open login-only seals/ })).not.toBeChecked()
     await actor.type(dialog.getByLabelText('Name'), ' CI ')
+    await actor.type(dialog.getByLabelText('Your account password'), 'my own words')
     await actor.click(dialog.getByRole('button', { name: 'Create token' }))
-    expect(create).toHaveBeenCalledWith({ name: 'CI', scopes: ['seals:read', 'seals:write'], expiresInDays: 90 })
+    expect(create).toHaveBeenCalledWith({ name: 'CI', scopes: ['seals:read', 'seals:write'], expiresInDays: 90, currentPassword: 'my own words' })
   })
 
   it('needs a name, a permission and a valid number of days', async () => {
@@ -87,6 +88,7 @@ describe('creating a token', () => {
     const create = vi.spyOn(api, 'createToken').mockRejectedValue(new ApiError('token_limit', 409))
     const { actor, dialog } = await openForm()
     await actor.type(dialog.getByLabelText('Name'), 'CI')
+    await actor.type(dialog.getByLabelText('Your account password'), 'my own words')
     await actor.click(dialog.getByRole('radio', { name: 'No expiry' }))
     await actor.click(dialog.getByRole('button', { name: 'Create token' }))
     expect(create.mock.calls[0]![0].expiresInDays).toBeNull()
@@ -97,6 +99,7 @@ describe('creating a token', () => {
     vi.spyOn(api, 'createToken').mockResolvedValue({ token, secret: SECRET })
     const { actor, dialog, router } = await openForm()
     await actor.type(dialog.getByLabelText('Name'), 'CI')
+    await actor.type(dialog.getByLabelText('Your account password'), 'my own words')
     await actor.click(dialog.getByRole('button', { name: 'Create token' }))
     await actor.click(await screen.findByRole('button', { name: 'Copy token' }))
     await expect(navigator.clipboard.readText()).resolves.toBe(SECRET)

@@ -113,6 +113,8 @@ type client struct {
 	ip     string
 	cookie *http.Cookie
 	header http.Header // extra request headers
+
+	password string
 }
 
 func (h *harness) client() *client { return &client{h: h, ip: "192.0.2.1", header: http.Header{}} }
@@ -199,6 +201,7 @@ func (h *harness) admin() *client {
 	h.t.Helper()
 	c := h.client()
 	c.do("POST", "/api/setup", obj{"token": h.setupToken, "username": "admin", "password": adminPassword}).ok(201)
+	c.password = adminPassword
 	return c
 }
 
@@ -217,6 +220,7 @@ func (h *harness) user(admin *client, username, role string) (*client, string) {
 	c := h.client()
 	c.do("POST", "/api/login", creds(username, temp)).ok(200)
 	c.do("POST", "/api/account/password", obj{"currentPassword": temp, "newPassword": userPassword}).ok(200)
+	c.password = userPassword
 	return c, id
 }
 

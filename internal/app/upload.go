@@ -15,7 +15,7 @@ const (
 
 	// Running uploads are not part of the quotas yet, so their number bounds
 	// the disk space they can take.
-	maxUploads        = 16
+	maxUploads        = 32
 	maxUploadsPerUser = 2
 
 	// Burned seals keep a record but use no quota.

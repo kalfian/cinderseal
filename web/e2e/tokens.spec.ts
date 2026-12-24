@@ -1,4 +1,4 @@
-import { expect, seal, test } from './fixtures'
+import { expect, PASSWORD, seal, test } from './fixtures'
 
 test('an API token works within its scopes until it is revoked', async ({ admin, playwright, server }) => {
   await seal(admin, server, { text: 'x', label: 'from the browser' })
@@ -7,6 +7,7 @@ test('an API token works within its scopes until it is revoked', async ({ admin,
   const dialog = admin.getByRole('dialog')
   await dialog.getByLabel('Name', { exact: true }).fill('ci bot')
   await dialog.getByRole('checkbox', { name: /Create and manage seals/ }).uncheck({ force: true })
+  await dialog.getByLabel('Your account password').fill(PASSWORD)
   await dialog.getByRole('button', { name: 'Create token' }).click()
   const token = (await admin.getByText(/^cs_[\w-]{43}$/).innerText()).trim()
   await admin.getByRole('checkbox', { name: 'I have saved the token' }).check({ force: true })

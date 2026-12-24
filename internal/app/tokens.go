@@ -149,6 +149,9 @@ type NewAPIToken struct {
 	Name          string
 	Scopes        []string
 	ExpiresInDays Optional[int64]
+
+	// A token outlives the session, so a session alone must not create one.
+	CurrentPassword string
 }
 
 func (n NewAPIToken) token(now time.Time) (t store.APIToken, err error) {
@@ -169,6 +172,9 @@ func (n NewAPIToken) token(now time.Time) (t store.APIToken, err error) {
 	if len(t.Scopes) == 0 {
 		return t, Invalid("scopes", "Choose at least one scope.")
 	}
+	if n.CurrentPassword == "" {
+		return t, Invalid("currentPassword", "Enter your account password.")
+	}
 	days := n.ExpiresInDays
 	if !days.Set || days.Value != nil && (*days.Value < 1 || *days.Value > maxTokenDays) {
 		return t, Invalid("expiresInDays", "The expiry must be 1 to 365 days, or null for none.")
@@ -185,6 +191,9 @@ func (n NewAPIToken) token(now time.Time) (t store.APIToken, err error) {
 func (a *App) CreateToken(ctx context.Context, owner Caller, n NewAPIToken, allow func() error) (APIToken, string, error) {
 	t, err := n.token(a.now())
 	if err != nil {
+		return APIToken{}, "", err
+	}
+	if err := a.CheckPassword(ctx, owner, n.CurrentPassword); err != nil {
 		return APIToken{}, "", err
 	}
 	t.UserID = owner.ID
