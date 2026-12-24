@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"crypto/sha256"
 	"errors"
 	"net/http"
 	"slices"
@@ -195,21 +196,32 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	if err := s.passwordLimit.Take(u.ID); err != nil {
+	key := s.passwordKey(r)
+	if err := s.passwordLimit.Take(key); err != nil {
 		return err
 	}
 	res, err := s.app.ChangePassword(r.Context(), u, in.CurrentPassword, in.NewPassword)
 	if err != nil {
-		s.refundUnchecked(u.ID, err)
+		s.refundUnchecked(key, err)
 		return err
 	}
 	return s.signedIn(w, r, http.StatusOK, res)
 }
 
 // refundUnchecked gives back an attempt that failed before the password was
-// looked at. All others count, because checking one is slow on purpose.
-func (s *Server) refundUnchecked(userID string, err error) {
-	if e, ok := errors.AsType[*app.Error](err); ok && e.Status == http.StatusUnprocessableEntity {
-		s.passwordLimit.Refund(userID)
+// looked at. All others count, because checking one is slow on purpose. A 429
+// comes from a busy server before the check, or from a limit after a success.
+func (s *Server) refundUnchecked(key string, err error) {
+	if e, ok := errors.AsType[*app.Error](err); ok && (e.Status == http.StatusUnprocessableEntity || e.Status == http.StatusTooManyRequests) {
+		s.passwordLimit.Refund(key)
 	}
+}
+
+// passwordKey counts guesses of the current password per session. A stolen
+// session gets no more of them from other addresses, and cannot use up those
+// of the owner, who must be able to change the password. A new session needs
+// the password.
+func (s *Server) passwordKey(r *http.Request) string {
+	sum := sha256.Sum256([]byte(s.credential(r).Secret))
+	return string(sum[:])
 }

@@ -563,7 +563,7 @@ func TestTokensAndThePassword(t *testing.T) {
 	tok := alice.token("x", everyScope...)
 	// A stolen session cannot make a token, and cannot guess without limit.
 	guess := obj{"name": "x", "scopes": everyScope, "expiresInDays": nil, "currentPassword": "a wrong password"}
-	for range 9 { // the forced change has counted once
+	for range 10 {
 		alice.do("POST", "/api/tokens", guess).fail(403, "wrong_password")
 	}
 	alice.ip = "198.51.100.9"

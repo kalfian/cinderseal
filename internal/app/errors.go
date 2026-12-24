@@ -45,6 +45,8 @@ var (
 	ErrInsufficientScope = &Error{Status: http.StatusForbidden, Code: "insufficient_scope", Message: "This API token does not have the required scope."}
 	ErrTokenLimit        = &Error{Status: http.StatusConflict, Code: "token_limit", Message: "You already have 20 API tokens. Revoke one first."}
 
+	// Not 408: browsers may repeat such a request by themselves.
+	ErrUploadTooSlow   = &Error{Status: http.StatusBadRequest, Code: "upload_too_slow", Message: "The upload stopped or was too slow."}
 	ErrUserQuota       = &Error{Status: http.StatusConflict, Code: "user_quota_exceeded", Message: "Your storage is full."}
 	ErrServerQuota     = &Error{Status: http.StatusConflict, Code: "server_quota_exceeded", Message: "The storage of this server is full."}
 	ErrSealLimit       = &Error{Status: http.StatusConflict, Code: "seal_limit", Message: "You already have 1000 active seals. Burn one first."}

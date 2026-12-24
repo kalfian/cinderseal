@@ -5,6 +5,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"os"
 
 	"github.com/kalfian/cinderseal/internal/app"
 )
@@ -80,16 +81,23 @@ func (s *Server) createSeal(w http.ResponseWriter, r *http.Request, c app.Caller
 		return err
 	}
 	defer up.Close()
+	// Counted until it succeeds: otherwise a user could hold slots all the time
+	// with uploads that never finish.
+	if err := s.unfinishedLimit.Take(c.ID); err != nil {
+		return err
+	}
 	if err := body.start(s.startTransfer(w)); err != nil {
 		return err
 	}
 	if part, err = nextPart(form, "blob"); err != nil {
 		return err
 	}
+	body.blob = true
 	seal, err := up.Finish(r.Context(), &lastPart{form, part})
 	if err != nil {
 		return err
 	}
+	s.unfinishedLimit.Refund(c.ID)
 	return writeJSON(w, http.StatusCreated, obj{"seal": seal})
 }
 
@@ -109,6 +117,12 @@ func uploadErr(err error) error {
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
 		return app.ErrTooLarge
+	}
+	if e, ok := errors.AsType[*app.Error](err); ok {
+		return e
+	}
+	if errors.Is(err, os.ErrDeadlineExceeded) {
+		return app.ErrUploadTooSlow
 	}
 	return app.BadRequest(`The upload must have exactly the parts "meta" and "blob", in this order.`)
 }

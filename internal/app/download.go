@@ -72,8 +72,8 @@ func (l *downloads) ids() []string {
 	return slices.Collect(maps.Keys(l.open))
 }
 
-// cutEndedDownloads stops the downloads of seals that are expired, deleted or
-// burned by someone. When only the views ran out, those who opened the seal may
+// cutEndedDownloads stops the downloads of seals that are expired, deleted,
+// burned by someone or owned by a disabled user. When only the views ran out, those who opened the seal may
 // finish.
 func (a *App) cutEndedDownloads(ctx context.Context) error {
 	ctx = context.WithoutCancel(ctx) // finish even if the client leaves
@@ -84,7 +84,7 @@ func (a *App) cutEndedDownloads(ctx context.Context) error {
 			errs = append(errs, err)
 			continue
 		}
-		if err != nil || expired(s, a.now()) || s.BurnReason != nil && *s.BurnReason != store.BurnViews {
+		if err != nil || expired(s, a.now()) || s.OwnerDisabled || s.BurnReason != nil && *s.BurnReason != store.BurnViews {
 			a.downloads.cut(id)
 		}
 	}

@@ -35,19 +35,20 @@ type Server struct {
 
 	proxyWarning sync.Once
 
-	loginByIP     *limiter
-	loginByIPUser *limiter
-	loginBySite   *limiter
-	loginDone     *limiter
-	setupLimit    *limiter
-	registerLimit *limiter
-	passwordLimit *limiter
-	openLimit     *limiter
-	missLimit     *limiter
-	tokenLimit    *limiter
-	newTokenLimit *limiter
-	changeLimit   *limiter
-	burnLimit     *limiter
+	loginByIP       *limiter
+	loginByIPUser   *limiter
+	loginBySite     *limiter
+	loginDone       *limiter
+	setupLimit      *limiter
+	registerLimit   *limiter
+	passwordLimit   *limiter
+	unfinishedLimit *limiter
+	openLimit       *limiter
+	missLimit       *limiter
+	tokenLimit      *limiter
+	newTokenLimit   *limiter
+	changeLimit     *limiter
+	burnLimit       *limiter
 
 	uploads   *gate
 	downloads *gate
@@ -61,13 +62,14 @@ func New(o Options) (*Server, error) {
 		mux:  http.NewServeMux(),
 		csrf: http.NewCrossOriginProtection(),
 
-		loginByIP:     newLimiter(50, 15*time.Minute, now),
-		loginByIPUser: newLimiter(10, 15*time.Minute, now),
-		loginBySite:   newLimiter(500, 15*time.Minute, now), // IPv6 only
-		loginDone:     newLimiter(30, 15*time.Minute, now),  // successful ones
-		setupLimit:    newLimiter(10, 15*time.Minute, now),
-		registerLimit: newLimiter(10, time.Hour, now),
-		passwordLimit: newLimiter(10, 15*time.Minute, now),
+		loginByIP:       newLimiter(50, 15*time.Minute, now),
+		loginByIPUser:   newLimiter(10, 15*time.Minute, now),
+		loginBySite:     newLimiter(500, 15*time.Minute, now), // IPv6 only
+		loginDone:       newLimiter(30, 15*time.Minute, now),  // successful ones
+		setupLimit:      newLimiter(10, 15*time.Minute, now),
+		registerLimit:   newLimiter(10, time.Hour, now),
+		passwordLimit:   newLimiter(10, 15*time.Minute, now),
+		unfinishedLimit: newLimiter(10, 15*time.Minute, now), // uploads
 		// Opening a seal takes three requests, and an office may share one address.
 		openLimit:  newLimiter(900, 15*time.Minute, now),
 		missLimit:  newLimiter(60, 15*time.Minute, now), // unknown seals and wrong link proofs

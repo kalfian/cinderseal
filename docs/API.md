@@ -77,7 +77,7 @@ A seal whose views are used up is `burned` with reason `views` immediately, even
 
 ## Opening a seal
 
-Unknown, burned and expired seals, and a wrong `linkProof`, all return the same 404 `seal_unavailable`.
+Unknown, burned and expired seals, seals of a disabled user, and a wrong `linkProof`, all return the same 404 `seal_unavailable`.
 
 | Method and path | Body | Result |
 |---|---|---|
@@ -125,11 +125,13 @@ Limits apply per client address (per /64 for IPv6) unless noted. Exceeding one r
 | What | Limit |
 |---|---|
 | Failed logins | 10 per address and username, 50 per address, 500 per IPv6 /48, in 15 minutes |
-| Setup attempts, password changes | 10 in 15 minutes |
+| Setup attempts | 10 in 15 minutes |
+| Checks of the current password, for a new password or token | 10 per session in 15 minutes |
 | Registrations | 10 per hour |
 | Requests to open seals | 900 in 15 minutes |
 | Unknown seals or wrong link proofs; invalid API tokens | 60 each in 15 minutes. Valid requests still pass |
 | New seals | 300 per user per hour |
+| Uploads that did not finish | 10 per user in 15 minutes |
 | Changes to seals | 300 per user per hour. Burning has a separate limit of the same size. Requests that change nothing are free |
 | Running transfers | 4 uploads and 32 downloads per address |
 | New API tokens | 30 per user per hour |

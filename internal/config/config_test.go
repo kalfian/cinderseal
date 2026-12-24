@@ -51,6 +51,11 @@ func TestOtherVariables(t *testing.T) {
 	if len(c.TrustedProxies) != 2 || c.TrustedProxies[0] != netip.MustParsePrefix("10.0.0.0/8") {
 		t.Fatal(c.TrustedProxies)
 	}
+	for _, v := range []string{",", " , ", "0.0.0.0/0", "10.0.0.0/8,::/0"} {
+		if _, err := load(map[string]string{"CINDERSEAL_TRUSTED_PROXIES": v, "CINDERSEAL_BASE_URL": "https://x.test"}); err == nil {
+			t.Errorf("proxies %q accepted", v)
+		}
+	}
 	for k, v := range map[string]string{"CINDERSEAL_TRUSTED_PROXIES": "proxy", "CINDERSEAL_ADDR": "8080",
 		"CINDERSEAL_BASE_URL": "https://without-proxies.test"} {
 		if _, err := load(map[string]string{k: v}); err == nil {

@@ -47,7 +47,8 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("CINDERSEAL_TRUSTED_PROXIES must name the addresses your HTTPS proxy connects from, "+
 			"such as 172.16.0.0/12 for Docker networks, or be \"none\" to let all visitors share one rate limit"))
 	}
-	if proxies == "none" {
+	none := proxies == "none"
+	if none {
 		proxies = ""
 	}
 	for part := range strings.SplitSeq(proxies, ",") {
@@ -60,7 +61,14 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("CINDERSEAL_TRUSTED_PROXIES must list CIDRs such as 10.0.0.0/8: %w", err))
 			continue
 		}
+		if p.Bits() == 0 {
+			errs = append(errs, errors.New("CINDERSEAL_TRUSTED_PROXIES must not cover all addresses: every visitor could then pretend to be another"))
+			continue
+		}
 		c.TrustedProxies = append(c.TrustedProxies, p.Masked())
+	}
+	if c.HTTPS() && !none && proxies != "" && len(c.TrustedProxies) == 0 && len(errs) == 0 {
+		errs = append(errs, errors.New("CINDERSEAL_TRUSTED_PROXIES names no address"))
 	}
 	return c, errors.Join(errs...)
 }

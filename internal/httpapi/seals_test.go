@@ -574,6 +574,7 @@ func TestCreateValidation(t *testing.T) {
 		"cut in the blob": full[:len(full)-end-10], "cut before the end marker": full[:len(full)-end],
 		"cut in the end marker": full[:len(full)-4],
 	} {
+		h.clock.Advance(15 * time.Minute)                                                                // unfinished uploads are limited
 		for _, body := range []io.Reader{bytes.NewReader(body), io.MultiReader(bytes.NewReader(body))} { // with and without Content-Length
 			if r := c.upload(body); r.status != 400 {
 				t.Errorf("%s: %d %s", name, r.status, r.body)
