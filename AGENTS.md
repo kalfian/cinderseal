@@ -37,6 +37,7 @@ cd web && npm run lint && npm test && npm run build && npx playwright test
 ## Conventions
 
 - Every text in the web app exists in `web/src/i18n/en.ts` and `web/src/i18n/id.ts`.
+- The landing page in `site/` is generated: edit `site-src/`, in English and Indonesian, and run `node site-src/build.mjs`. Only `film.js`, `site.js`, `style.css`, `404.html` and `llms.txt` are written by hand. The film is rendered from `video/` with `node video/render.mjs --out site/video`.
 - The design system is described at the top of `web/src/index.css`. Use its tokens and the parts in `web/src/components`.
 - The agent guide served at `/llms.txt` is `internal/mcpserver/guide.md`. Keep it in step with `docs/MCP.md`.
 - Test data must not look like real credentials, because secret scanners flag it. Use plain words or generate it.

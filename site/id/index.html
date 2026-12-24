@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CinderSeal: agen AI menyerahkan kata sandi tanpa menuliskannya di percakapan</title>
+<meta name="description" content="Open source dan dipasang di server sendiri. Agen AI menyegel rahasia langsung dari sumbernya, dan percakapan hanya mendapat tautan serta kata sandi sekali pakai. Anda membacanya di browser, lalu segelnya hangus.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#efe8de" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151110" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://kalfian.github.io/cinderseal/id/">
+<link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/">
+<link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/">
+<link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Summary for AI agents">
+<link rel="preload" href="../fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/commissioner-latin-flar-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CinderSeal">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="CinderSeal: agen AI menyerahkan kata sandi tanpa menuliskannya di percakapan">
+<meta property="og:description" content="Open source dan dipasang di server sendiri. Agen AI menyegel rahasia langsung dari sumbernya, dan percakapan hanya mendapat tautan serta kata sandi sekali pakai. Anda membacanya di browser, lalu segelnya hangus.">
+<meta property="og:url" content="https://kalfian.github.io/cinderseal/id/">
+<meta property="og:image" content="https://kalfian.github.io/cinderseal/img/preview-id.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Amplop kertas yang ditutup segel lilin merah, di samping tulisan: Kata sandi tidak pernah masuk ke percakapan.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CinderSeal: agen AI menyerahkan kata sandi tanpa menuliskannya di percakapan">
+<meta name="twitter:description" content="Open source dan dipasang di server sendiri. Agen AI menyegel rahasia langsung dari sumbernya, dan percakapan hanya mendapat tautan serta kata sandi sekali pakai. Anda membacanya di browser, lalu segelnya hangus.">
+<meta name="twitter:image" content="https://kalfian.github.io/cinderseal/img/preview-id.png">
+<meta name="twitter:image:alt" content="Amplop kertas yang ditutup segel lilin merah, di samping tulisan: Kata sandi tidak pernah masuk ke percakapan.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://kalfian.github.io/cinderseal/#software",
+      "name": "CinderSeal",
+      "description": "Open source dan dipasang di server sendiri. Agen AI menyegel rahasia langsung dari sumbernya, dan percakapan hanya mendapat tautan serta kata sandi sekali pakai. Anda membacanya di browser, lalu segelnya hangus.",
+      "url": "https://kalfian.github.io/cinderseal/id/",
+      "image": "https://kalfian.github.io/cinderseal/img/preview-id.png",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Docker",
+      "isAccessibleForFree": true,
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+      "sameAs": "https://github.com/kalfian/cinderseal",
+      "softwareHelp": "https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md",
+      "inLanguage": [
+        "en",
+        "id"
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "kalfian",
+        "url": "https://github.com/kalfian"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://kalfian.github.io/cinderseal/id/#faq",
+      "inLanguage": "id",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Apakah penyedia AI melihat kata sandinya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Penyedia AI melihat seluruh percakapan: tautan dan kata sandi sekali pakai segelnya, tetapi bukan rahasianya. Tidak ada tool atau perintah CinderSeal yang menampilkan isi atau menerimanya sebagai argumen. Untuk membuka segel juga perlu akun di server Anda, dan segel hanya bisa dibuka sekali. Agen yang punya akses ke sumbernya tetap bisa menampilkan rahasia itu sendiri."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bagaimana kalau orang lain membuka tautannya lebih dulu?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Maka segel sudah hangus saat Anda membukanya, dan itu tanda bagi Anda untuk mengganti rahasianya. Secara bawaan, segel buatan agen hanya bisa dibuka oleh pemilik akun di server Anda. Jadi, segeralah buka."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah agen saya perlu MCP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Agen yang punya shell bisa langsung memakai program cinderseal, setelah Anda masuk dengan cinderseal login. Untuk klien lain ada dua server MCP: satu di server CinderSeal Anda untuk melihat, mengubah, dan menghanguskan segel, dan satu lagi di komputer Anda yang juga bisa membuat dan membukanya."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah server CinderSeal bisa membaca rahasia saya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Server hanya menyimpan isi dalam bentuk terenkripsi, dan kuncinya berada setelah tanda # di tautan, yang tidak dikirim browser. Namun server juga yang mengirimkan halaman web pelaku enkripsinya, jadi siapa pun yang menguasai server bisa mengubah halaman itu dan menangkap kata sandi yang diketik di sana. Jalankan sendiri, atau pakai server milik orang yang Anda percaya."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bisakah dipakai tanpa agen AI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Bisa. Orang membuat dan membuka segel di browser, dengan batas waktu dan batas buka sendiri. Setiap segel perlu kata sandi, yang sebaiknya dikirim lewat jalur yang berbeda dari tautannya."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah sudah diaudit?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Belum. CinderSeal masih baru dan belum pernah diaudit keamanannya oleh pihak independen. Model ancamannya memuat apa yang dilindungi dan apa yang tidak."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Berapa biayanya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Gratis. CinderSeal adalah perangkat lunak bebas berlisensi AGPL-3.0, dan Anda menjalankannya di server sendiri."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script src="../film.js"></script>
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke isi</a>
+<svg width="0" height="0" class="sr" aria-hidden="true" focusable="false">
+  <symbol id="seal" viewBox="0 0 64 64"><path class="wax" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><circle class="wax-ring" cx="32" cy="32" r="23"/><path class="wax-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/><path class="wax-key" d="M32 33.6a3.9 3.9 0 0 0-2.1 7.2L28.8 46h6.4l-1.1-5.2A3.9 3.9 0 0 0 32 33.6Z"/></symbol>
+  <symbol id="ash" viewBox="0 0 64 64"><path class="ash-edge" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><path class="ash-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#seal"/></svg>CinderSeal</a>
+    <nav aria-label="Utama">
+      <ul>
+        <li><a href="#use">Cara pakai</a></li>
+        <li><a href="#flow">Kenapa aman</a></li>
+        <li><a href="#setup">Pasang</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal">GitHub</a></li>
+      </ul>
+    </nav>
+    <p class="lang" id="lang"><span class="sr">Bahasa: </span><a href="../" lang="en" hreflang="en"><abbr title="English">EN</abbr></a><a href="./" lang="id" hreflang="id" aria-current="true"><abbr title="Bahasa Indonesia">ID</abbr></a></p>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap hero">
+    <p class="eyebrow">Untuk Anda yang membiarkan agen AI bekerja di server</p>
+    <h1>Kata sandi tidak pernah masuk ke percakapan.</h1>
+    <div class="hero-row">
+      <p class="lead">Hari ini, kata sandi yang Anda minta dari agen ikut tersimpan di riwayat percakapan dan sampai ke penyedia AI. Dengan CinderSeal, agen menyegelnya di tempat, dan Anda membacanya sekali di browser. Yang pernah ada di percakapan hanyalah kunci sekali pakai.</p>
+      <p class="actions"><a class="button" href="#setup">Pasang sekarang</a> <a class="button quiet" href="https://github.com/kalfian/cinderseal">Baca kodenya</a></p>
+    </div>
+    <figure class="film" id="demo" data-play="Putar film">
+      <div class="film-screen">
+      <video class="film-video wide" controls muted playsinline preload="none" width="1600" height="900" poster="../video/cinderseal-id-wide.webp" aria-label="Film 46 detik tanpa suara: satu permintaan yang sama kepada tiga agen. Uraian tertulisnya ada setelah film.">
+        <source src="../video/cinderseal-id-wide.mp4" type="video/mp4">
+        <a href="../video/cinderseal-id-wide.mp4">Unduh film sebagai MP4</a>
+      </video>
+      <video class="film-video tall" controls muted playsinline preload="none" width="900" height="1120" poster="../video/cinderseal-id-tall.webp" aria-label="Film 46 detik tanpa suara: satu permintaan yang sama kepada tiga agen. Uraian tertulisnya ada setelah film.">
+        <source src="../video/cinderseal-id-tall.mp4" type="video/mp4">
+        <a href="../video/cinderseal-id-tall.mp4">Unduh film sebagai MP4</a>
+      </video>
+      </div>
+      <ol class="film-parts" aria-label="Bagian film">
+        <li><button type="button" data-at="3.4" data-until="12.9"><span class="n" aria-hidden="true">1</span><span class="name">Agen yang menampilkannya</span> <span class="what">Anda dapat. Percakapan juga.</span></button></li>
+        <li><button type="button" data-at="12.9" data-until="19.7"><span class="n" aria-hidden="true">2</span><span class="name">Agen yang hati-hati</span> <span class="what">Tidak bocor. Anda repot sendiri.</span></button></li>
+        <li><button type="button" data-at="19.7" data-until="46.5"><span class="n" aria-hidden="true">3</span><span class="name">Dengan CinderSeal</span> <span class="what">Anda dapat. Percakapan tidak.</span></button></li>
+      </ol>
+      <figcaption>
+        <details class="script">
+          <summary>Isi film dalam kata-kata</summary>
+          <p>46 detik, tanpa suara. Tiga kali permintaan yang sama: “Saya perlu kata sandi database staging.”</p>
+          <ol>
+            <li><strong>Agen yang menampilkannya.</strong> Agen menjalankan <code>grep '^DB_PASSWORD=' .env</code>. Nilainya keluar dari file di server dan muncul di percakapan, dua kali: di keluaran perintah dan di jawaban agen, “Ini dia”. Dari sana nilainya ikut tersimpan di riwayat percakapan, dan masih di sana berminggu-minggu kemudian, serta sampai ke penyedia AI yang menerima setiap pesan. Anda dapat kata sandinya. Begitu juga siapa pun yang bisa membaca percakapan itu.</li>
+            <li><strong>Agen yang hati-hati.</strong> Agen menjawab: “Kata sandi tidak akan saya tampilkan di sini. Percakapan ini akan menyimpannya. Silakan masuk ke server dan baca sendiri di .env.” Tidak ada yang bocor, tetapi sekarang itu jadi tugas Anda: minta akses ke server, masuk lewat SSH, cari file-nya, lalu baca.</li>
+            <li><strong>Dengan CinderSeal.</strong> Agen menjalankan <code>grep '^DB_PASSWORD=' .env | cinderseal seal</code>. Nilainya berpindah dari file langsung ke dalam amplop, berubah menjadi isi terenkripsi di perjalanan, lalu amplop ditutup segel lilin: dienkripsi di mesin itu, tidak pernah ditampilkan. Program mencetak tautan, kata sandi sekali pakai, dan “Opens 1 time(s) for users of this server”, lalu agen meneruskan keduanya. Anda membuka tautan di browser, dalam keadaan masuk ke server CinderSeal Anda sendiri, lalu menempelkan kata sandi sekali pakai itu. Segel terbuka dan halaman menampilkan <code>DB_PASSWORD=</code> beserta nilai aslinya, didekripsi di browser Anda. Setelah satu kali dibuka, segel hangus: tautan yang sama kini menampilkan “Segel ini tidak bisa dibuka”.</li>
+            <li><strong>Yang dipegang tiap pihak pada akhirnya.</strong> Anda: kata sandinya, dibaca sekali di browser. Percakapan: tautan dan kata sandi yang sudah tidak membuka apa-apa. Server CinderSeal: isi terenkripsi yang tidak bisa dibacanya, dihapus setelah hangus.</li>
+          </ol>
+          <p class="sheet-note">Animasi dari perintah asli, keluaran aslinya, dan halaman pembuka segel yang sebenarnya. “Nilai aslinya” dan “kata sandi sekali pakai” menggantikan teks yang tidak ingin kami tampilkan.</p>
+        </details>
+      </figcaption>
+    </figure>
+    <ul class="facts">
+      <li><strong>Open source</strong> <span>AGPL-3.0, setiap barisnya ada di GitHub</span></li>
+      <li><strong>Di server sendiri</strong> <span>Satu kontainer kecil di server Anda</span></li>
+      <li><strong>Terenkripsi ujung ke ujung</strong> <span>Server menyimpan yang tidak bisa dibacanya</span></li>
+      <li><strong>Tanpa telemetri</strong> <span>Tanpa analitik, tanpa permintaan ke pihak lain</span></li>
+    </ul>
+  </div>
+
+  <section class="band" id="compare" aria-labelledby="compare-title">
+    <div class="wrap">
+      <h2 id="compare-title">Hari ini pilihannya cuma dua: bocor, atau repot</h2>
+      <p class="lead">Agen di server Anda bisa menjangkau rahasianya. Yang jadi soal adalah jalan pulangnya ke Anda.</p>
+      <table class="ways">
+        <thead>
+          <tr><th scope="col">Jawaban agen</th><th scope="col">Apakah Anda dapat kata sandinya?</th><th scope="col">Yang tertinggal di percakapan</th></tr>
+        </thead>
+        <tbody>
+          <tr class="bad"><th scope="row">Menampilkan kata sandinya</th><td data-col="Apakah Anda dapat kata sandinya?">Ya</td><td data-col="Yang tertinggal di percakapan">Kata sandinya, selama percakapan itu masih ada. Penyedia AI juga sudah menerimanya.</td></tr>
+          <tr class="meh"><th scope="row">Menolak, karena berhati-hati</th><td data-col="Apakah Anda dapat kata sandinya?">Tidak. Anda masuk lewat SSH dan mencarinya sendiri.</td><td data-col="Yang tertinggal di percakapan">Tidak ada</td></tr>
+          <tr class="good"><th scope="row">Menyegelnya dengan CinderSeal</th><td data-col="Apakah Anda dapat kata sandinya?">Ya, sekali, di browser Anda</td><td data-col="Yang tertinggal di percakapan">Tautan dan kata sandi sekali pakai. Bukan rahasianya.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap" id="use" aria-labelledby="use-title">
+    <h2 id="use-title">Satu perintah untuk agen. Satu tautan untuk Anda.</h2>
+    <p class="lead">Tidak ada kebiasaan baru. Anda meminta seperti biasa, dan jawabannya berupa tautan.</p>
+    <ol class="use">
+      <li>
+        <h3>Anda meminta. Agen menyegel.</h3>
+        <p>Barisnya mengalir dari file langsung ke enkripsi, di mesin tempat agen bekerja. Yang dicetak hanya ini:</p>
+        <div class="window term">
+          <pre>$ grep '^DB_PASSWORD=' .env | cinderseal seal
+<span class="out">Link:     https://seal.example.com/s/ID<wbr>#KEY
+Password: <b class="once">kata sandi sekali pakai</b>
+Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre>
+        </div>
+        <p>Agen meneruskan tautan dan kata sandi sekali pakai itu kepada Anda.</p>
+      </li>
+      <li>
+        <h3>Anda membuka tautannya.</h3>
+        <p>Di browser, dalam keadaan masuk ke server CinderSeal Anda sendiri. Tempel kata sandi sekali pakainya, lalu buka segel.</p>
+        <picture class="shot">
+      <source srcset="../img/open-id-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="../img/open-id-light.webp" width="960" height="1240" loading="lazy" decoding="async" alt="Halaman CinderSeal untuk membuka segel: amplop bersegel lilin merah, judul “Ada kiriman tersegel untuk Anda”, keterangan “Hangus dalam 23 jam” dan “Bisa dibuka 1 kali lagi”, kolom kata sandi yang sudah terisi, dan tombol “Buka segel”.">
+    </picture>
+      </li>
+      <li>
+        <h3>Anda membacanya. Lalu hangus.</h3>
+        <p>Browser mendekripsinya dan menampilkannya sekali. Setelah itu, tautan dan kata sandi di percakapan tidak membuka apa-apa.</p>
+        <picture class="shot">
+      <source srcset="../img/opened-id-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="../img/opened-id-light.webp" width="960" height="1240" loading="lazy" decoding="async" alt="Halaman setelah segel dibuka: segel lilin yang patah, judul “Segel terbuka”, keterangan “Ini kesempatan terakhir membuka”, dan teks hasil dekripsi DB_PASSWORD=the real value dengan tombol untuk menyalinnya.">
+    </picture>
+      </li>
+    </ol>
+    <p class="aside">Arah sebaliknya juga bisa. Anda menyegel kunci API di browser, lalu memberi agen tautan beserta kata sandinya. Agen membukanya di mesinnya, menyimpan kunci itu ke file, dan hanya melihat path-nya.</p>
+  </section>
+
+  <section class="wrap" id="flow" aria-labelledby="flow-title">
+    <h2 id="flow-title">Server menyimpan yang tidak bisa dibacanya</h2>
+    <p class="lead">Enkripsi terjadi di mesin agen dan di browser Anda. Untuk membaca sebuah segel, perlu dua hal yang tidak pernah ada di disk server.</p>
+    <div class="anatomy sheet">
+      <div>
+        <p class="part">https://<wbr>seal.example.com<wbr>/s/ID</p>
+        <p>Hanya bagian tautan ini yang sampai ke server. Dengan itu server menemukan file terenkripsinya.</p>
+      </div>
+      <div class="kept">
+        <p class="part">#KEY</p>
+        <p>Sisa tautannya. Browser tidak mengirimkannya ke server.</p>
+      </div>
+      <div class="kept">
+        <p class="part">+ kata sandi</p>
+        <p>Kata sandi khusus untuk segel ini. Server tidak pernah menerimanya.</p>
+      </div>
+    </div>
+    <ul class="points">
+      <li><h3>Disegel di sumbernya</h3><p>Teks, file, dan nama file dienkripsi bersama sebelum ada yang diunggah. Tidak ada perintah atau tool yang menerima rahasia sebagai argumen, atau menampilkannya.</p></li>
+      <li><h3>Sekali buka, dihitung sekali</h3><p>Secara bawaan, segel dari agen hanya bisa dibuka satu kali, dalam 24 jam, dan hanya oleh pemilik akun di server Anda.</p></li>
+      <li><h3>Hangus berarti dihapus</h3><p>Salt dan hash pemeriksa langsung dihapus, isi terenkripsinya dalam waktu sekitar 16 menit.</p></li>
+    </ul>
+    <p class="more"><a class="button quiet" href="how-it-works.html">Lihat apa yang dipegang tiap pihak, langkah demi langkah</a></p>
+    <div class="open">
+      <div>
+        <h3>Tidak ada yang disembunyikan</h3>
+        <p>Anda tidak perlu percaya begitu saja pada kata-kata kami. Semuanya bisa Anda periksa.</p>
+      </div>
+      <ul>
+        <li><a href="https://github.com/kalfian/cinderseal">Seluruh kode sumbernya</a> terbuka dengan lisensi AGPL-3.0, lengkap dengan <a href="https://github.com/kalfian/cinderseal/blob/main/docs/CRYPTO.md">format enkripsinya</a>: AES-256-GCM, Argon2id, HKDF-SHA256.</li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">Model ancamannya</a> memuat apa yang dilindungi dan apa yang tidak.</li>
+        <li>Aplikasinya tidak punya akses internet, tidak mengirim telemetri, dan berjalan dalam satu kontainer di server Anda sendiri.</li>
+        <li><a href="#limits">Batasannya</a> ditulis di halaman ini, bukan di catatan kaki.</li>
+      </ul>
+    </div>
+    <aside class="notice" aria-label="Sebelum Anda mengandalkannya">
+      <p><strong>CinderSeal masih baru dan belum pernah diaudit keamanannya oleh pihak independen.</strong></p>
+      <p>Baca <a href="#limits">apa saja yang harus Anda percayai</a> dan <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">model ancamannya</a> sebelum mengandalkannya.</p>
+    </aside>
+  </section>
+
+  <section class="wrap split" id="commands" aria-labelledby="commands-title">
+    <div class="head">
+      <h2 id="commands-title">Cocok dengan agen yang sudah Anda pakai</h2>
+      <p class="lead">Satu program di shell, atau hal yang sama lewat MCP. Program ini mengambil rahasia dari sumbernya dan hanya mencetak tautan, kata sandi sekali pakai, atau path.</p>
+      <ul class="tags" aria-label="Agen">
+        <li>Claude Code</li>
+        <li>Antigravity CLI</li>
+        <li>Hermes Agent</li>
+        <li>Codex CLI</li>
+        <li>Klien MCP apa pun</li>
+        <li>Agen apa pun yang punya shell</li>
+      </ul>
+    </div>
+    <ul class="commands">
+      <li>
+        <h3>Menyerahkan nilai yang sudah ada</h3>
+        <p>Barisnya mengalir dari file langsung ke enkripsi.</p>
+        <div class="code"><pre>grep '^DB_PASSWORD=' .env | cinderseal seal</pre></div>
+      </li>
+      <li>
+        <h3>Menyerahkan file</h3>
+        <p>Nama dan isinya dienkripsi bersama. Server tidak melihat keduanya.</p>
+        <div class="code"><pre>cinderseal seal id_deploy.pub config.yaml</pre></div>
+      </li>
+      <li>
+        <h3>Membuat kata sandi baru</h3>
+        <p>Satu salinan masuk ke file baru, satu lagi ke dalam segel. Tidak ada yang ditampilkan.</p>
+        <div class="code"><pre>cinderseal seal --generate --save ./new-password</pre></div>
+      </li>
+      <li>
+        <h3>Menerima rahasia dari Anda</h3>
+        <p>Untuk segel yang Anda buat di browser. Agen membaca kata sandinya dari stdin dan hanya mencetak path file yang disimpan.</p>
+        <div class="code"><pre>cinderseal open --dir ~/received '&lt;link&gt;'</pre></div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="wrap people" aria-labelledby="people-title">
+    <div>
+      <h2 id="people-title">Orang juga bisa memakainya, tanpa agen</h2>
+      <p>Tulis teks atau tambahkan file di browser, tentukan kapan hangus dan siapa yang boleh membuka, lalu kirim tautannya. Semuanya dienkripsi sebelum diunggah.</p>
+      <p>Kirim kata sandinya lewat jalur lain, misalnya telepon. Untuk orang yang tidak punya akun, pilih “Siapa pun yang punya tautan dan kata sandi”.</p>
+      <ul class="ticks">
+        <li>Hangus setelah 1 kali dibuka, atau sebanyak yang Anda tentukan</li>
+        <li>Hangus setelah 24 jam secara bawaan, paling lama 30 hari</li>
+        <li>Untuk siapa pun yang punya tautan dan kata sandi, atau hanya untuk akun di server Anda</li>
+        <li>Bahasa Indonesia dan Inggris, tema terang dan gelap</li>
+      </ul>
+    </div>
+    <picture class="shot">
+      <source srcset="../img/new-id-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="../img/new-id-light.webp" width="1536" height="1020" loading="lazy" decoding="async" alt="Halaman Segel baru di CinderSeal. Di kiri, surat dengan teks singkat dan dua file terlampir; di kanan, aturan hangus: hangus setelah 24 jam, batas buka, dan siapa yang bisa membuka.">
+    </picture>
+  </section>
+
+  <section class="wrap" id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">Yang tetap harus Anda percayai</h2>
+    <p class="lead">CinderSeal tidak melindungi Anda dari hal-hal berikut. Daftar lengkapnya ada di <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">model ancaman</a>.</p>
+    <ul class="limits">
+      <li><h3>Agen, dan komputernya</h3><p>CinderSeal membuat agen tidak perlu membaca rahasia, tetapi agen yang punya akses ke sumbernya tetap bisa menampilkannya. Agen berjalan sebagai pengguna Anda, jadi ia juga bisa membaca file yang berisi token API Anda.</p></li>
+      <li><h3>Percakapan, sampai segelnya Anda buka</h3><p>Percakapan memegang tautan dan kata sandi sekali pakainya, begitu juga penyedia AI. Sebelum segel hangus, orang yang membaca percakapan dan punya akun di server Anda bisa membukanya lebih dulu. Jadi, segeralah buka. Kalau segel ternyata sudah hangus saat Anda membukanya, ganti rahasianya.</p></li>
+      <li><h3>Percakapan ditambah disk server</h3><p>Tautan dan kata sandi bersama-sama adalah kunci lengkapnya. Orang yang memegang keduanya dan salinan disk server dari saat segel masih ada bisa mendekripsinya, bahkan setelah hangus. Snapshot disk atau mesin virtual bisa masih menyimpan isi terenkripsi dari segel yang sudah hangus.</p></li>
+      <li><h3>Server yang mengirimkan halamannya</h3><p>Siapa pun yang menguasai server bisa mengubah halaman web yang dikirimkannya, lalu menangkap kata sandi yang diketik di sana. Ia juga bisa mengabaikan aturan hangus.</p></li>
+      <li><h3>Orang yang membuka segel</h3><p>Isinya ada di layar, clipboard, dan perangkat mereka. Mereka bisa menyimpannya.</p></li>
+      <li><h3>Administrator</h3><p>Mereka tidak bisa membaca isi. Mereka bisa menghanguskan segel, mengubah segel khusus akun menjadi publik, dan mereset akun.</p></li>
+      <li><h3>Kata-kata kami, untuk saat ini</h3><p>Belum ada audit keamanan independen. Mohon <a href="https://github.com/kalfian/cinderseal/security/advisories/new">laporkan kerentanan secara tertutup</a>.</p></li>
+    </ul>
+  </section>
+
+  <section class="wrap" id="setup" aria-labelledby="setup-title">
+    <h2 id="setup-title">Jalan dalam hitungan menit</h2>
+    <p class="lead">Ada dua bagian: satu server yang menyimpan segel, dan satu program di tiap komputer tempat agen bekerja. Ganti <code>seal.example.com</code> dengan domain Anda sendiri.</p>
+    <div class="split phase">
+      <div class="head">
+        <h3>Di server Anda</h3>
+        <p>Cukup sekali, dengan satu file compose. Aplikasinya menyimpan data di SQLite dan disk lokal, tidak punya akses internet, dan tidak mengirim telemetri.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h4>Jalankan servernya</h4>
+          <p>Anda perlu server dengan Docker dan domain yang mengarah ke sana. Tulis domain Anda di baris ketiga. Caddy, yang sudah disertakan, mengurus sertifikat HTTPS-nya.</p>
+          <div class="code"><pre>mkdir cinderseal &amp;&amp; cd cinderseal
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/kalfian/cinderseal/main/compose.https.yaml
+echo "CINDERSEAL_DOMAIN=seal.example.com" &gt; .env
+docker compose up -d
+docker compose logs cinderseal</pre></div>
+        </li>
+        <li>
+          <h4>Buat administrator pertama</h4>
+          <p>Perintah terakhir menampilkan token penyiapan sekali pakai. Buka domain Anda di browser dan masukkan token itu.</p>
+        </li>
+      </ol>
+    </div>
+    <div class="split phase" id="agents">
+      <div class="head">
+        <h3>Di agen AI Anda</h3>
+        <p>Di komputer tempat agen berjalan, sebagai pengguna yang menjalankannya.</p>
+      </div>
+      <div>
+        <div class="prompt">
+          <h4>Satu prompt untuk memasang semuanya</h4>
+          <p>Tempel prompt ini ke agen Anda, dan ganti alamat contohnya dengan alamat server Anda sendiri. Agen memasang programnya dan memeriksa checksum-nya, menghubungkan server MCP-nya sendiri, lalu memeriksa apakah Anda sudah masuk. Yang tersisa untuk Anda hanya <code>cinderseal login</code>, sekali di tiap komputer. CinderSeal Anda menampilkan prompt ini dengan alamat yang benar di Menu &gt; API &amp; integrasi. Prompt-nya sengaja berbahasa Inggris.</p>
+          <div class="code"><pre lang="en">Set up CinderSeal on this computer by following https://seal.example.com/llms.txt. Check every step first and do only what is missing: install the cinderseal program, connect its MCP server to yourself, and check whether I am signed in. If I am not, give me the one command to run in my own terminal. Never ask me for the API token, and never write a secret into our chat. At the end, tell me what was already there, what you changed and what is left for me.</pre></div>
+          <p class="sheet-note">Prompt yang sama bisa dipakai di agen mana pun: agen kedua akan menemukan program dan sesi masuknya, lalu cukup menghubungkan dirinya sendiri. Tool MCP baru muncul setelah agen dimulai ulang, sedangkan shell langsung bisa dipakai. <code>cinderseal status</code> menampilkan versi, server, dan nama pengguna Anda, tidak pernah tokennya. Pemasangan otomatis berlaku untuk Linux dan macOS. Di Windows, unduh programnya sendiri.</p>
+        </div>
+        <p class="or">Atau kerjakan sendiri, langkah demi langkah:</p>
+      <ol class="steps">
+        <li>
+          <h4>Ambil programnya</h4>
+          <p>Satu file untuk sistem Anda, lengkap dengan checksum. <a href="setup.html#agents">Perintah unduhnya</a> ada di panduan.</p>
+        </li>
+        <li>
+          <h4>Masuk, cukup sekali</h4>
+          <p>Program meminta token API dari server Anda, dan tidak menampilkannya saat Anda mengetik.</p>
+          <div class="code"><pre>cinderseal login https://seal.example.com</pre></div>
+        </li>
+        <li>
+          <h4>Hubungkan agen Anda</h4>
+          <p>Ini untuk Claude Code. <a href="setup.html#connect">Agen lain</a> juga cukup satu baris, dan agen yang punya shell tidak perlu dihubungkan.</p>
+          <div class="code"><pre>claude mcp add --scope user cinderseal -- cinderseal mcp</pre></div>
+        </li>
+      </ol>
+      </div>
+    </div>
+    <p class="more"><a class="button quiet" href="setup.html">Panduan pemasangan lengkap</a></p>
+  </section>
+
+  <section class="wrap" id="questions" aria-labelledby="faq-title">
+    <h2 id="faq-title">Pertanyaan</h2>
+    <div class="faq">
+      <div><h3>Apakah penyedia AI melihat kata sandinya?</h3><p>Penyedia AI melihat seluruh percakapan: tautan dan kata sandi sekali pakai segelnya, tetapi bukan rahasianya. Tidak ada tool atau perintah CinderSeal yang menampilkan isi atau menerimanya sebagai argumen. Untuk membuka segel juga perlu akun di server Anda, dan segel hanya bisa dibuka sekali. Agen yang punya akses ke sumbernya tetap bisa menampilkan rahasia itu sendiri.</p></div>
+      <div><h3>Bagaimana kalau orang lain membuka tautannya lebih dulu?</h3><p>Maka segel sudah hangus saat Anda membukanya, dan itu tanda bagi Anda untuk mengganti rahasianya. Secara bawaan, segel buatan agen hanya bisa dibuka oleh pemilik akun di server Anda. Jadi, segeralah buka.</p></div>
+      <div><h3>Apakah agen saya perlu MCP?</h3><p>Tidak. Agen yang punya shell bisa langsung memakai program cinderseal, setelah Anda masuk dengan cinderseal login. Untuk klien lain ada dua server MCP: satu di server CinderSeal Anda untuk melihat, mengubah, dan menghanguskan segel, dan satu lagi di komputer Anda yang juga bisa membuat dan membukanya.</p></div>
+      <div><h3>Apakah server CinderSeal bisa membaca rahasia saya?</h3><p>Server hanya menyimpan isi dalam bentuk terenkripsi, dan kuncinya berada setelah tanda # di tautan, yang tidak dikirim browser. Namun server juga yang mengirimkan halaman web pelaku enkripsinya, jadi siapa pun yang menguasai server bisa mengubah halaman itu dan menangkap kata sandi yang diketik di sana. Jalankan sendiri, atau pakai server milik orang yang Anda percaya.</p></div>
+      <div><h3>Bisakah dipakai tanpa agen AI?</h3><p>Bisa. Orang membuat dan membuka segel di browser, dengan batas waktu dan batas buka sendiri. Setiap segel perlu kata sandi, yang sebaiknya dikirim lewat jalur yang berbeda dari tautannya.</p></div>
+      <div><h3>Apakah sudah diaudit?</h3><p>Belum. CinderSeal masih baru dan belum pernah diaudit keamanannya oleh pihak independen. Model ancamannya memuat apa yang dilindungi dan apa yang tidak.</p></div>
+      <div><h3>Berapa biayanya?</h3><p>Gratis. CinderSeal adalah perangkat lunak bebas berlisensi AGPL-3.0, dan Anda menjalankannya di server sendiri.</p></div>
+    </div>
+  </section>
+
+  <section class="closing" aria-labelledby="closing-title">
+    <div class="wrap">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#seal"/></svg>
+      <div>
+        <h2 id="closing-title">Lain kali, agen cukup memberi Anda tautan.</h2>
+        <p>Satu file compose di server, satu program di samping agen Anda. Gratis dan open source.</p>
+        <p class="actions"><a class="button" href="#setup">Pasang sekarang</a> <a class="button quiet" href="https://github.com/kalfian/cinderseal">Baca kodenya</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <svg viewBox="0 0 64 64" aria-hidden="true" class="ash"><use href="#ash"/></svg>
+    <div>
+      <p>CinderSeal adalah perangkat lunak bebas berlisensi <a href="https://github.com/kalfian/cinderseal/blob/main/LICENSE">AGPL-3.0</a>.</p>
+      <p class="muted">Halaman ini tidak memasang cookie dan tidak memuat apa pun dari situs lain.</p>
+      <ul>
+        <li><a href="https://github.com/kalfian/cinderseal">Kode sumber</a></li>
+        <li><a href="how-it-works.html">Cara kerja</a></li>
+        <li><a href="setup.html">Panduan pemasangan</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">Model ancaman</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/API.md">HTTP API</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/SECURITY.md">Kebijakan keamanan</a></li>
+        <li><a href="../llms.txt">llms.txt untuk agen</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<p class="sr" id="copy-status" role="status"></p>
+</body>
+</html>

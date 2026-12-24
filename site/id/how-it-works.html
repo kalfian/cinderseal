@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cara kerja CinderSeal: apa yang dipegang tiap pihak, langkah demi langkah</title>
+<meta name="description" content="Dari pemasangan sampai hangus: apa yang ada di komputer Anda, di percakapan beserta penyedia AI-nya, dan di server CinderSeal setelah tiap langkah, juga apa isi disk server.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#efe8de" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151110" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://kalfian.github.io/cinderseal/id/how-it-works.html">
+<link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/how-it-works.html">
+<link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/how-it-works.html">
+<link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/how-it-works.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Summary for AI agents">
+<link rel="preload" href="../fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/commissioner-latin-flar-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CinderSeal">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Cara kerja CinderSeal: apa yang dipegang tiap pihak, langkah demi langkah">
+<meta property="og:description" content="Dari pemasangan sampai hangus: apa yang ada di komputer Anda, di percakapan beserta penyedia AI-nya, dan di server CinderSeal setelah tiap langkah, juga apa isi disk server.">
+<meta property="og:url" content="https://kalfian.github.io/cinderseal/id/how-it-works.html">
+<meta property="og:image" content="https://kalfian.github.io/cinderseal/img/preview-id.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Amplop kertas yang ditutup segel lilin merah, di samping tulisan: Kata sandi tidak pernah masuk ke percakapan.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cara kerja CinderSeal: apa yang dipegang tiap pihak, langkah demi langkah">
+<meta name="twitter:description" content="Dari pemasangan sampai hangus: apa yang ada di komputer Anda, di percakapan beserta penyedia AI-nya, dan di server CinderSeal setelah tiap langkah, juga apa isi disk server.">
+<meta name="twitter:image" content="https://kalfian.github.io/cinderseal/img/preview-id.png">
+<meta name="twitter:image:alt" content="Amplop kertas yang ditutup segel lilin merah, di samping tulisan: Kata sandi tidak pernah masuk ke percakapan.">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke isi</a>
+<svg width="0" height="0" class="sr" aria-hidden="true" focusable="false">
+  <symbol id="seal" viewBox="0 0 64 64"><path class="wax" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><circle class="wax-ring" cx="32" cy="32" r="23"/><path class="wax-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/><path class="wax-key" d="M32 33.6a3.9 3.9 0 0 0-2.1 7.2L28.8 46h6.4l-1.1-5.2A3.9 3.9 0 0 0 32 33.6Z"/></symbol>
+  <symbol id="ash" viewBox="0 0 64 64"><path class="ash-edge" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><path class="ash-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#seal"/></svg>CinderSeal</a>
+    <nav aria-label="Utama">
+      <ul>
+        <li><a href="./#use">Cara pakai</a></li>
+        <li><a href="./#flow">Kenapa aman</a></li>
+        <li><a href="./#setup">Pasang</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal">GitHub</a></li>
+      </ul>
+    </nav>
+    <p class="lang" id="lang"><span class="sr">Bahasa: </span><a href="../how-it-works.html" lang="en" hreflang="en"><abbr title="English">EN</abbr></a><a href="how-it-works.html" lang="id" hreflang="id" aria-current="true"><abbr title="Bahasa Indonesia">ID</abbr></a></p>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap page-head">
+    <p class="eyebrow"><a href="./">Kembali ke ringkasan</a></p>
+    <h1 id="flow-title">Dari pemasangan sampai hangus, tanpa ada yang disembunyikan</h1>
+    <p class="lead">Enam langkah, dan apa yang dipegang tiap pihak setelah masing-masing langkah. <b class="bare">Tanda ini</b> menunjukkan tempat rahasia bisa dibaca. <b class="once">Tanda ini</b> adalah kata sandi sekali pakai sebuah segel: kunci yang hanya berlaku sekali, dan hanya bersama tautannya.</p>
+  </div>
+  <div class="wrap" id="flow">
+    <table class="flow" role="table" aria-labelledby="flow-title">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Langkah</th>
+          <th scope="col" role="columnheader">Komputer Anda</th>
+          <th scope="col" role="columnheader" class="chat-col">Percakapan dan penyedia AI-nya</th>
+          <th scope="col" role="columnheader">Server CinderSeal</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Pasang servernya</span> <span class="what">Anda membuat akun untuk orang-orang yang memakainya.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">Anda</span><div>Anda menentukan kata sandi untuk masuk. Administrator pertama juga perlu token sekali pakai dari log server.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div><span class="none">Tidak ada</span></div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Akun Anda. Dari kata sandi masuknya, hanya hash Argon2id.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Masuk, cukup sekali</span> <span class="what">Anda menjalankan <code>cinderseal login</code> di komputer agen.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">Anda</span><div><code>~/.config/<wbr>cinderseal/<wbr>account</code>: alamat dan <b class="bare">token API</b>, sebagai teks biasa yang hanya bisa dibaca pengguna Anda. Di Windows letaknya di <code>%LocalAppData%\<wbr>cinderseal</code>, dan sama tertutupnya dengan folder itu.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div><span class="none">Tidak ada</span></div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Hanya hash dari token itu.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Agen menyegel</span> <span class="what">Anda meminta kata sandi. Agen menjalankan <code>cinderseal seal</code>, atau hal yang sama lewat MCP.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">Anda</span><div><b class="bare">Kata sandinya</b> mengalir dari sumbernya ke enkripsi, di komputer ini.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div>Permintaan Anda, perintahnya, tautan beserta #KEY-nya, dan <b class="once">kata sandi sekali pakai</b> segelnya. Bukan rahasianya.</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Belum <span class="none">ada apa-apa</span></div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Server menyimpannya</span> <span class="what">Server menerima segel yang sudah terenkripsi.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">Anda</span><div><span class="none">Tidak ada</span> yang baru</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div>Masih tautan dan <b class="once">kata sandi sekali pakai</b> itu. Sebelum segel Anda buka, orang yang membaca percakapan dan punya akun di server Anda bisa membukanya lebih dulu.</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div><b>Tidak terbaca:</b> isi terenkripsi, salt, dan dua hash pemeriksa.<br><b>Terbaca:</b> pemilik, label, akses, ukuran, waktu, dan jumlah buka.<br>Server juga melihat alamat IP setiap orang yang terhubung, untuk pembatasan laju. Log reverse proxy bisa ikut menyimpannya.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Anda membuka tautannya</span> <span class="what">Anda masuk dan menempelkan kata sandi sekali pakainya.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">Anda</span><div>Browser Anda memuat halaman dari server, membuat kuncinya, dan mendekripsi. <b class="bare">Kata sandinya</b> ada di layar Anda.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div><span class="none">Tidak ada</span> yang baru</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Bahwa segel dibuka, dan kapan. Bukan isinya. Setelah 10 kata sandi salah, segel dikunci 15 menit.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Segel hangus</span> <span class="what">Setelah satu kali dibuka atau 24 jam, kecuali Anda mengaturnya lain.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">Anda</span><div>Hanya yang Anda salin atau simpan.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div>Tautan dan kata sandinya masih di sana. Keduanya tidak membuka apa-apa. Hanya bersama salinan disk server dari sebelum hangus, keduanya masih bisa mendekripsinya.</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Salt dan hash langsung dihapus, isi terenkripsinya dalam waktu sekitar 16 menit. Label, ukuran, waktu, jumlah buka, dan riwayat disimpan 30 hari.</div></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="aside">Arah sebaliknya juga bisa. Anda menyegel kunci API di browser, lalu menempelkan tautan dan kata sandinya ke percakapan. Agen membukanya di komputernya, menyimpan kunci itu ke file, dan hanya melihat path-nya.</p>
+
+    <h2 class="needs" id="server">Langkah 4 dari dekat: disk server</h2>
+    <div class="window disk">
+      <p class="bar">Disk server: /data</p>
+      <div class="pane">
+        <div>
+          <h3>blobs/ID</h3>
+          <p class="sheet-note">Isinya, sebagai satu file terenkripsi</p>
+          <pre aria-hidden="true"><span class="off">0000</span>  82 b7 0e ee 7f 1a 50 39<span class="gutter">  ......P9</span>
+<span class="off">0008</span>  be f0 7e c2 34 7f 06 6e<span class="gutter">  ..~.4..n</span>
+<span class="off">0010</span>  d0 8f 5d c7 51 24 47 e3<span class="gutter">  ..].Q$G.</span>
+<span class="off">0018</span>  40 43 00 02 6b 6e 54 55<span class="gutter">  @C..knTU</span>
+<span class="off">0020</span>  94 a0 65 68 5d 64 c4 98<span class="gutter">  ..eh]d..</span>
+<span class="off">0028</span>  0b b8 d4 54 4a 87 21 a9<span class="gutter">  ...TJ.!.</span>
+<span class="off">…</span></pre>
+          <p class="sheet-note">Teks, file, dan nama file dienkripsi bersama, dan ukurannya dibulatkan ke atas.</p>
+        </div>
+        <div>
+          <h3>cinderseal.db</h3>
+          <p class="sheet-note">Baris basis data untuk segel ini</p>
+          <dl class="row">
+            <div><dt>Pemilik</dt><dd>Anda</dd></div>
+            <div><dt>Label</dt><dd>Database staging</dd></div>
+            <div><dt>Siapa yang boleh membuka</dt><dd>pengguna server ini</dd></div>
+            <div><dt>Ukuran</dt><dd>1 KiB</dd></div>
+            <div><dt>Dibuat, hangus</dt><dd>hari ini, besok</dd></div>
+            <div><dt>Dibuka</dt><dd>0 dari 1</dd></div>
+            <div class="blind"><dt>Salt</dt><dd><span class="scrap" aria-hidden="true">9a 01 ad 21 9e …</span><span class="sr">byte acak</span></dd></div>
+            <div class="blind"><dt>Dua hash pemeriksa</dt><dd><span class="scrap" aria-hidden="true">b5 9c f6 a1 5e …</span><span class="sr">hash SHA-256</span></dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <h2 class="needs">Untuk membacanya perlu dua hal yang tidak ada di disk itu</h2>
+    <div class="anatomy sheet">
+      <div>
+        <p class="part">https://<wbr>seal.example.com<wbr>/s/ID</p>
+        <p>Hanya bagian tautan ini yang sampai ke server. Dengan itu server menemukan file terenkripsinya.</p>
+      </div>
+      <div class="kept">
+        <p class="part">#KEY</p>
+        <p>Sisa tautannya. Browser tidak mengirimkannya ke server.</p>
+      </div>
+      <div class="kept">
+        <p class="part">+ kata sandi</p>
+        <p>Kata sandi khusus untuk segel ini. Server tidak pernah menerimanya.</p>
+      </div>
+    </div>
+    <p class="aside">Basis data atau cadangan yang dicuri saja tidak cukup untuk membaca sebuah segel: masih perlu tautan dan kata sandinya. Orang yang memegang ketiganya, misalnya percakapan dan salinan disk dari saat segel masih ada, bisa mendekripsinya bahkan setelah hangus.</p>
+    <p class="aside"><strong>Periksa sendiri:</strong> <a href="https://github.com/kalfian/cinderseal/blob/main/docs/CRYPTO.md">format enkripsinya</a> (AES-256-GCM, Argon2id, HKDF-SHA256), kode yang mengenkripsi <a href="https://github.com/kalfian/cinderseal/tree/main/client">di komputer agen</a> dan <a href="https://github.com/kalfian/cinderseal/tree/main/web/src/lib/crypto">di browser Anda</a>, serta <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">model ancamannya</a>.</p>
+    <p class="more actions"><a class="button quiet" href="./#limits">Yang tetap harus Anda percayai</a> <a class="button" href="setup.html">Pasang sekarang</a></p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <svg viewBox="0 0 64 64" aria-hidden="true" class="ash"><use href="#ash"/></svg>
+    <div>
+      <p>CinderSeal adalah perangkat lunak bebas berlisensi <a href="https://github.com/kalfian/cinderseal/blob/main/LICENSE">AGPL-3.0</a>.</p>
+      <p class="muted">Halaman ini tidak memasang cookie dan tidak memuat apa pun dari situs lain.</p>
+      <ul>
+        <li><a href="https://github.com/kalfian/cinderseal">Kode sumber</a></li>
+        <li><a href="how-it-works.html">Cara kerja</a></li>
+        <li><a href="setup.html">Panduan pemasangan</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">Model ancaman</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/docs/API.md">HTTP API</a></li>
+        <li><a href="https://github.com/kalfian/cinderseal/blob/main/SECURITY.md">Kebijakan keamanan</a></li>
+        <li><a href="../llms.txt">llms.txt untuk agen</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<p class="sr" id="copy-status" role="status"></p>
+</body>
+</html>

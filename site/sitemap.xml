@@ -1,11 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
+  Written by site-src/build.mjs.
   There is no robots.txt on purpose. Crawlers read it only at the root of a domain, here kalfian.github.io/robots.txt,
   and a project page cannot publish there. Submit this sitemap in the search consoles instead.
 -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://kalfian.github.io/cinderseal/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/"/>
+  </url>
+  <url>
+    <loc>https://kalfian.github.io/cinderseal/id/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/"/>
+  </url>
+  <url>
+    <loc>https://kalfian.github.io/cinderseal/how-it-works.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/how-it-works.html"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/how-it-works.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/how-it-works.html"/>
+  </url>
+  <url>
+    <loc>https://kalfian.github.io/cinderseal/id/how-it-works.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/how-it-works.html"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/how-it-works.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/how-it-works.html"/>
+  </url>
+  <url>
+    <loc>https://kalfian.github.io/cinderseal/setup.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/setup.html"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/setup.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/setup.html"/>
+  </url>
+  <url>
+    <loc>https://kalfian.github.io/cinderseal/id/setup.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kalfian.github.io/cinderseal/setup.html"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://kalfian.github.io/cinderseal/id/setup.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kalfian.github.io/cinderseal/setup.html"/>
   </url>
 </urlset>

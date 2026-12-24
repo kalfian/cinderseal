@@ -43,6 +43,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: node site-src/build.mjs --check # the landing page matches its source
+        working-directory: .
 
   e2e:
     runs-on: ubuntu-latest
