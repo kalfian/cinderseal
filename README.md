@@ -22,15 +22,15 @@ grep '^DB_PASSWORD=' .env | cinderseal seal
 The value goes straight into the encryption and is never printed. The chat gets only a link:
 
 ```
-https://seal.example.com/s/<id>#<key>.<password>
+https://seal.example.com/s/<id>#<key>
 ```
 
-You open it, break the seal, and the content burns. After that, the link in the chat no longer opens anything. If the seal was already burned when you got there, you know that someone else opened it, and you replace the password.
+You open it and type your personal password. You chose it once on that server, and it never appears in the chat, so the link alone opens nothing. After one view, the content burns. If the seal was already burned when you got there, you know that someone else opened it, and you replace the password.
 
-It works the other way too. Seal a secret in the browser, give the agent the link, and it saves the content to a file without showing it:
+It works the other way too. Seal a secret in the browser with your personal password, give the agent the link, and it saves the content to a file without showing it:
 
 ```sh
-cinderseal open --dir ~/received '<link>'
+cinderseal open --personal-password --dir ~/received '<link>'
 ```
 
 ## For AI agents
@@ -49,10 +49,10 @@ https://seal.example.com/llms.txt
 
 - No command or tool accepts a secret as an argument or returns one.
 - Seals made by agents burn after **one view or 24 hours**, and only people with an account can open them, unless told otherwise.
-- Only seals for one view get a link that holds its password. All others need the password separately.
+- A link never holds its password. Choose a [personal password](docs/MCP.md#personal-password) once with `cinderseal password`, and only links appear in the chat. Without it, each seal gets a new password, which the agent passes on.
 - Each agent gets its own API token with only the scopes it needs, and you can revoke it.
 
-This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. And a link that holds its password is the complete key: someone who has both the chat and a copy of the server's disk could still decrypt the seal. Use `--separate-password` when that matters. Details: [MCP servers and shell commands](docs/MCP.md).
+This keeps secrets out of the conversation. It cannot stop an agent that has access to the source from printing it. And an agent on your server can read the file with your personal password, just as it can reach the secrets there. Details: [MCP servers and shell commands](docs/MCP.md).
 
 ## For people
 

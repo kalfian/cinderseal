@@ -8,7 +8,7 @@ CinderSeal shares text and files as end-to-end encrypted seals that burn after a
 
 - The server never receives plaintext, seal passwords, link keys or file names. Endpoints that would need them do not belong in `internal/httpapi` or `/mcp`.
 - No MCP tool and no command accepts a secret as an argument, or prints one. Contents come from files or stdin and go to files.
-- Only seals for exactly one view may have the password in the link, and only after the `#`.
+- A link never holds the seal password. `cinderseal` never prints a personal password (`CINDERSEAL_PASSWORD_FILE`), and problems with that file are errors, never a silent fallback to a generated password.
 - Admins never see contents, file names or labels.
 - A view is counted in one database transaction.
 - No telemetry, no external requests from the web app, no weaker Content Security Policy.

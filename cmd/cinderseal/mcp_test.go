@@ -47,7 +47,7 @@ func TestMCPBinary(t *testing.T) {
 		}
 		return res.StructuredContent.(map[string]any)
 	}
-	made := call("create_seal", map[string]any{"generateSecret": true, "separatePassword": true})
+	made := call("create_seal", map[string]any{"generateSecret": true})
 	opened := call("open_seal", map[string]any{"link": made["link"], "password": made["password"]})
 	if opened["textFile"] == nil {
 		t.Errorf("%v", opened)

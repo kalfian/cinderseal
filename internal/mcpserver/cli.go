@@ -26,8 +26,13 @@ import (
 const sealUsage = `Usage: <command> | cinderseal seal [options]
        cinderseal seal [options] <file>... [-]
 
-Encrypts text from stdin, or files, and prints one link that opens them once.
-Never prints the content. With files, stdin is only read if - is given.
+Encrypts text from stdin, or files, and prints a link. Never prints the content.
+The seal burns after one view unless told otherwise. With files, stdin is only
+read if - is given.
+
+Opening the seal needs a password too: the personal password in the file that
+CINDERSEAL_PASSWORD_FILE names, or else a new one, which is printed.
+"cinderseal password <file>" creates such a file.
 
 `
 
@@ -36,8 +41,8 @@ const openUsage = `Usage: cinderseal open --dir <directory> '<link>' [< password
 
 Opens a seal, which uses one view, saves its text and files in the directory
 and prints only their paths. The names start with "received-". The password is
-read from stdin if the link does not hold it. Quote the link, because it
-contains a #.
+read from stdin, or with --personal-password from the file that
+CINDERSEAL_PASSWORD_FILE names. Quote the link, because it contains a #.
 
 With - the link is the first line of stdin, and the password the second. Other
 users of this computer can see arguments, but not stdin.
@@ -53,7 +58,7 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 	label := f.String("label", "", "a name to recognize the seal by. The server can read it")
 	generate := f.Bool("generate", false, "seal a new random password, which is not printed")
 	save := f.String("save", "", "with --generate: also write the password to this new file")
-	separate := f.Bool("separate-password", false, "print link and password separately, to send them through different channels")
+	random := f.Bool("random-password", false, "print a new seal password instead of using the personal one, for other recipients")
 	asJSON := f.Bool("json", false, "print JSON")
 	names, err := parse(f, args)
 	if err != nil {
@@ -64,6 +69,12 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 	}
 	if *views < 0 || *views > 100 {
 		return errors.New("--views must be from 0 to 100")
+	}
+	personal := ""
+	if !*random {
+		if personal, err = readPersonal(personalFile(getenv)); err != nil {
+			return fmt.Errorf("nothing was sealed: %w", err)
+		}
 	}
 	c, err := newClient(getenv)
 	if err != nil {
@@ -112,27 +123,27 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if *public {
 		access = client.AccessPublic
 	}
-	made, err := c.Create(ctx, content, client.CreateOptions{Label: *label, Access: access, MaxViews: *views, ExpiresIn: *expires})
+	made, err := c.Create(ctx, content, client.CreateOptions{Label: *label, Access: access, MaxViews: *views, ExpiresIn: *expires, Password: personal})
 	if err != nil {
 		undo()
 		return err
 	}
-	result := created(made, *separate)
+	result := created(made, personal != "")
 	if *asJSON {
 		return json.NewEncoder(stdout).Encode(result)
 	}
 	who, often := "users of this server", "any number of times"
-	password := ""
-	if result.Password != "" {
-		password = "Password: " + result.Password + "\n"
+	password := result.Password
+	if personal != "" {
+		password = "your personal password (not shown)"
 	}
 	if made.Seal.Access == client.AccessPublic {
-		who = "anyone who has this"
+		who = "anyone who has both"
 	}
 	if n := made.Seal.MaxViews; n != nil {
 		often = fmt.Sprintf("%d time(s)", *n)
 	}
-	_, err = fmt.Fprintf(stdout, "Link:     %s\n%sOpens %s for %s, until %s\n",
+	_, err = fmt.Fprintf(stdout, "Link:     %s\nPassword: %s\nOpens %s for %s, until %s\n",
 		result.Link, password, often, who, made.Seal.ExpiresAt.UTC().Format(time.RFC3339))
 	return err
 }
@@ -141,6 +152,7 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 func Open(ctx context.Context, args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) error {
 	f := newFlags("open", openUsage, stderr)
 	dir := f.String("dir", "", "directory for the text and files (required)")
+	usePersonal := f.Bool("personal-password", false, "open it with the personal password")
 	links, err := parse(f, args)
 	if err != nil {
 		return ignoreHelp(err)
@@ -167,27 +179,31 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if err != nil {
 		return fmt.Errorf("the seal was not opened, because files cannot be saved: %w", err)
 	}
-	raw, typed := links[0], ""
-	if raw == "-" {
+	link, password := links[0], ""
+	if *usePersonal {
+		if password, err = readPersonal(personalFile(getenv)); err == nil && password == "" {
+			err = errors.New("--personal-password needs " + personalEnv)
+		}
+		if err != nil {
+			return fmt.Errorf("the seal was not opened: %w", err)
+		}
+	}
+	if link == "-" {
 		lines, err := readStdin(stdin, stderr, "Link", 8<<10)
 		if err != nil {
 			return fmt.Errorf("the seal was not opened: reading the link: %w", err)
 		}
-		raw, typed, _ = strings.Cut(lines, "\n")
+		first, second, _ := strings.Cut(lines, "\n")
+		if link = first; password == "" {
+			password = second
+		}
 	}
-	link, password := client.SplitLink(raw)
 	info, err := c.Inspect(ctx, link)
 	if err != nil {
 		return err
 	}
 	if err := info.Usable(); err != nil {
 		return err
-	}
-	if password != "" && !info.OneLink() {
-		return errOneLink
-	}
-	if password == "" {
-		password = typed
 	}
 	if password == "" {
 		if password, err = readStdin(stdin, stderr, "Seal password", 1<<10); err != nil {
@@ -218,8 +234,7 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	return failed
 }
 
-var errOneLink = errors.New("the seal was not opened: a password in the link only counts for a seal with one view left. " +
-	"If you trust the link, give the password separately")
+func personalFile(getenv func(string) string) string { return strings.TrimSpace(getenv(personalEnv)) }
 
 func newFlags(name, usage string, stderr io.Writer) *flag.FlagSet {
 	f := flag.NewFlagSet(name, flag.ContinueOnError)

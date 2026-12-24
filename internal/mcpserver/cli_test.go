@@ -30,7 +30,7 @@ func (c terminal) open(stdin string, args ...string) (stdout, stderr string, err
 
 func (c terminal) sealed(stdin string, args ...string) createOut {
 	c.t.Helper()
-	out, _, err := c.seal(stdin, append(args, "--json", "--separate-password")...)
+	out, _, err := c.seal(stdin, append(args, "--json")...)
 	check(c.t, err)
 	var made createOut
 	check(c.t, json.Unmarshal([]byte(out), &made))
@@ -50,14 +50,20 @@ func TestTerminalHandsOverAValue(t *testing.T) {
 	if strings.Contains(out+log, value) || !strings.Contains(out, "Opens 1 time(s) for users of this server") {
 		t.Fatal(out, log)
 	}
-	var link string
+	var link, password string
 	for line := range strings.Lines(out) {
 		if v, ok := strings.CutPrefix(line, "Link:"); ok {
 			link = strings.TrimSpace(v)
 		}
+		if v, ok := strings.CutPrefix(line, "Password:"); ok {
+			password = strings.TrimSpace(v)
+		}
+	}
+	if len(password) != 29 || strings.Contains(link, password) {
+		t.Fatal(out)
 	}
 	dir := filepath.Join(t.TempDir(), "new")
-	out, log, err = c.open(link+"\n", "-", "--dir", dir)
+	out, log, err = c.open(link+"\n"+password+"\n", "-", "--dir", dir)
 	check(t, err)
 	if strings.Contains(out+log, value) {
 		t.Error("the content was printed")
@@ -65,7 +71,7 @@ func TestTerminalHandsOverAValue(t *testing.T) {
 	if data, err := os.ReadFile(strings.TrimSpace(out)); err != nil || string(data) != value {
 		t.Errorf("%q %v", data, err)
 	}
-	if _, _, err := c.open("", "--dir", dir, link); err == nil {
+	if _, _, err := c.open(password, "--dir", dir, link); err == nil {
 		t.Error("the seal opened twice")
 	}
 }
@@ -82,8 +88,8 @@ func TestTerminalFilesAndOptions(t *testing.T) {
 	if made.MaxViews != nil || made.Access != "public" {
 		t.Errorf("%+v", made)
 	}
-	if _, _, err := c.open("", "--dir", dst, made.Link+"."+made.Password); err == nil || !strings.Contains(err.Error(), "one view") {
-		t.Error("used the password from the link of a seal with more views:", err)
+	if _, _, err := c.open("", "--dir", dst, made.Link+"."+made.Password); err == nil || strings.Contains(err.Error(), made.Password) {
+		t.Error("accepted a link that holds the password:", err)
 	}
 	out, log, err := c.open(made.Link+"\n"+made.Password+"\n", "--dir", dst, "-")
 	check(t, err)

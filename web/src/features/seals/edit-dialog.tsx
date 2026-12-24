@@ -30,7 +30,7 @@ export function EditDialog({ seal, onClose, onSaved }: { seal: Seal; onClose: ()
   // The input has minute precision, so an untouched field must not count as a change.
   const expiryChanged = expiry !== toLocalInput(seal.expiresAt)
 
-  // Its link may hold the password, so the server keeps the limit.
+  // The server keeps the limit, so that an opened link never works again.
   const single = seal.maxViews === 1
 
   function maxViews() {

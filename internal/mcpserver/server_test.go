@@ -40,8 +40,13 @@ func connect(t *testing.T, c *client.Client, dir string) *agent {
 	t.Helper()
 	s, err := New(Config{Client: c, FilesDir: dir, Version: "test"})
 	check(t, err)
+	return connectTo(t, s, dir)
+}
+
+func connectTo(t *testing.T, s *mcp.Server, dir string) *agent {
+	t.Helper()
 	near, far := mcp.NewInMemoryTransports()
-	_, err = s.Connect(t.Context(), far, nil)
+	_, err := s.Connect(t.Context(), far, nil)
 	check(t, err)
 	session, err := mcp.NewClient(&mcp.Implementation{Name: "agent"}, nil).Connect(t.Context(), near, nil)
 	check(t, err)
@@ -104,12 +109,12 @@ func (a *agent) write(name, data string) {
 	check(a.t, os.WriteFile(filepath.Join(a.dir, name), []byte(data), 0o600))
 }
 
-// seal creates a seal with this text and a separate password.
+// seal creates a seal with this text.
 func (a *agent) seal(text string, args obj) obj {
 	a.t.Helper()
 	a.write("text", text)
 	defer os.Remove(filepath.Join(a.dir, "text"))
-	in := obj{"textFile": "text", "separatePassword": true}
+	in := obj{"textFile": "text"}
 	for k, v := range args {
 		in[k] = v
 	}
@@ -429,6 +434,7 @@ func TestRunConfiguration(t *testing.T) {
 		"must use https":            {"CINDERSEAL_URL": "http://seal.example.com"},
 		"an API token is":           {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_TOKEN": "not-a-token"},
 		"CINDERSEAL_FILES_DIR":      {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_FILES_DIR": "relative"},
+		"must be absolute":          {"CINDERSEAL_URL": "https://seal.example.com", "CINDERSEAL_PASSWORD_FILE": "relative"},
 	} {
 		var out, log bytes.Buffer
 		err := Run(t.Context(), func(k string) string { return env[k] }, io.NopCloser(strings.NewReader("")), &out, &log, "test")
@@ -444,18 +450,19 @@ func TestSecretsStayOutOfTheConversation(t *testing.T) {
 	const value = "example value from a file"
 	a.write("db.env", value+"\n")
 
-	// Passing on an existing secret, with one link that works once.
+	// Passing on an existing secret.
 	res := a.call("create_seal", obj{"textFile": "db.env"})
 	if res.IsError || strings.Contains(text(res), value) {
 		t.Fatal(text(res))
 	}
 	var made obj
 	check(t, json.Unmarshal([]byte(text(res)), &made))
-	if made["maxViews"] != 1.0 || made["access"] != "login" || made["password"] != nil {
-		t.Errorf("an agent's seal must get one link and burn after one view by default: %v", made)
+	if made["maxViews"] != 1.0 || made["access"] != "login" || strings.Contains(made["link"].(string), made["password"].(string)) {
+		t.Errorf("an agent's seal must burn after one view and keep its password out of the link: %v", made)
 	}
 	a.ok("inspect_seal", obj{"link": made["link"]})
-	res = a.call("open_seal", obj{"link": made["link"]})
+	a.fails("open_seal", obj{"link": made["link"]}, "password is missing")
+	res = a.call("open_seal", obj{"link": made["link"], "password": made["password"]})
 	if res.IsError || strings.Contains(text(res), value) {
 		t.Fatal(text(res))
 	}
@@ -463,17 +470,7 @@ func TestSecretsStayOutOfTheConversation(t *testing.T) {
 	if data, err := os.ReadFile(filepath.Join(a.dir, name)); err != nil || string(data) != value {
 		t.Errorf("%q %v", data, err)
 	}
-	a.fails("open_seal", obj{"link": made["link"]}, "seal_unavailable")
-
-	// Links that keep working never hold the password.
-	for _, more := range []obj{{"maxViews": 2}, {"unlimitedViews": true}} {
-		more["textFile"] = "db.env"
-		made := a.ok("create_seal", more)
-		if len(made["password"].(string)) != 29 || strings.Contains(made["link"].(string), made["password"].(string)) {
-			t.Errorf("%v", made)
-		}
-		a.fails("open_seal", obj{"link": made["link"]}, "password is missing")
-	}
+	a.fails("open_seal", obj{"link": made["link"], "password": made["password"]}, "seal_unavailable")
 
 	// A new secret that the agent never sees.
 	res = a.call("create_seal", obj{"generateSecret": true, "saveSecretAs": "new-password"})
@@ -484,7 +481,7 @@ func TestSecretsStayOutOfTheConversation(t *testing.T) {
 	if len(secret) != 29 || strings.Contains(text(res), string(secret)) {
 		t.Error("the new secret is missing or was shown")
 	}
-	if _, content := a.opens(obj{"link": made["link"]}); content != string(secret) {
+	if _, content := a.opens(obj{"link": made["link"], "password": made["password"]}); content != string(secret) {
 		t.Error("the seal holds something else")
 	}
 

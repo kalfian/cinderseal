@@ -35,6 +35,19 @@ func openFileDir(path string) (*fileDir, error) {
 	return &fileDir{path, root}, nil
 }
 
+// contains reports whether the file at path is inside the directory.
+func (d *fileDir) contains(path string) bool {
+	dir, err := filepath.EvalSymlinks(d.path)
+	if err != nil {
+		return true
+	}
+	if path, err = filepath.EvalSymlinks(path); err != nil {
+		return true
+	}
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
+}
+
 // read loads a regular file of at most limit bytes.
 func (d *fileDir) read(name string, limit int64) (client.File, error) {
 	if !filepath.IsLocal(name) {

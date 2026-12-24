@@ -154,7 +154,7 @@ describe('MCP guide', () => {
     expect(local.getByText(/No tool accepts or returns the contents/)).toBeVisible()
     expect(local.getByText(/CINDERSEAL_FILES_DIR/)).toBeVisible()
     expect(screen.getByText(/The AI provider sees/)).toBeVisible()
-    expect(screen.getByText(/links and seal passwords, but not the contents/)).toBeVisible()
+    expect(screen.getByText(/not your personal password or the contents/)).toBeVisible()
   })
 
   it('leads with the use case, then lists the ways from the easiest on', async () => {
@@ -173,13 +173,16 @@ describe('MCP guide', () => {
     const { actor } = open()
     const shell = within(await screen.findByRole('region', { name: 'In a shell' }))
     expect(shell.getByText(/address from CINDERSEAL_URL and the API token from CINDERSEAL_TOKEN/)).toBeVisible()
-    expect(shell.getByText(/one link that works once/)).toBeVisible()
+    expect(shell.getByText(/type your personal password/)).toBeVisible()
     expect(shell.getByText(/without showing it/)).toBeVisible()
     const copied = async (button: string) => {
       await actor.click(shell.getByRole('button', { name: button }))
       return navigator.clipboard.readText()
     }
     expect(await copied('Copy variables')).toBe(`export CINDERSEAL_URL=${origin} CINDERSEAL_TOKEN=cs_YOUR_TOKEN`)
+    expect(await copied('Copy password commands')).toBe(
+      'cinderseal password "$HOME/.cinderseal-password"\nexport CINDERSEAL_PASSWORD_FILE="$HOME/.cinderseal-password"',
+    )
     expect(await copied('Copy seal command')).toBe("grep '^DB_PASSWORD=' .env | cinderseal seal")
     expect(await copied('Copy open command')).toBe("cinderseal open --dir <directory> '<link>'")
   })

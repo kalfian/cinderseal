@@ -1,6 +1,6 @@
 # CinderSeal
 
-> CinderSeal is open source (AGPL-3.0), self-hosted, end-to-end encrypted sharing of text and files. Each share is a "seal" that burns after a time or a number of views. Its main purpose is to let AI agents hand over secrets, such as a password on a server, as a link that opens once, without writing the secret into the conversation.
+> CinderSeal is open source (AGPL-3.0), self-hosted, end-to-end encrypted sharing of text and files. Each share is a "seal" that burns after a time or a number of views. Its main purpose is to let AI agents hand over secrets, such as a password on a server, as a link that opens once with a password only the user knows, without writing the secret into the conversation.
 
 **The rule: a real secret never enters the conversation.** Do not print a secret, and do not read one to pass it on. Everything in the conversation reaches the AI provider. Seal the secret from its source, so that it goes straight into the encryption.
 
@@ -15,7 +15,7 @@ It needs a running CinderSeal server. If the user has none, they must run one: a
 
 **Every running CinderSeal server has its own `/llms.txt`**, for example `https://seal.example.com/llms.txt`. It is public and gives the exact set-up steps for that server, with its address filled in: the API token and its scopes, the `cinderseal` program, the shell, and both MCP servers. If the user has a server, read that page next. Never ask the user to paste the API token into the chat.
 
-Shell commands. They need `CINDERSEAL_URL` and `CINDERSEAL_TOKEN` in the environment:
+Shell commands. They need `CINDERSEAL_URL` and `CINDERSEAL_TOKEN` in the environment, and should have `CINDERSEAL_PASSWORD_FILE`:
 
 ```sh
 # Hand over an existing value. Do not print it first
@@ -28,15 +28,16 @@ cinderseal seal id_deploy.pub config.yaml
 cinderseal seal --generate --save ./new-password
 
 # Receive a secret into a directory. Prints only the paths. Uses one view
-cinderseal open --dir ~/received '<link>'
+cinderseal open --personal-password --dir ~/received '<link>'
 ```
 
-By default a seal made this way burns after 1 view or 24 hours, only users of that server can open it, and its link needs no separate password. Keep these defaults for secrets. Such a link may appear in the conversation, because the server opens it only once.
+By default a seal made this way burns after 1 view or 24 hours, and only users of that server can open it. Keep these defaults for secrets.
+
+Opening a seal needs its link and a password. The user chooses a personal password once by running `cinderseal password <file>` in a terminal on the computer where you work, and `CINDERSEAL_PASSWORD_FILE` names that file. Then only the link appears in the conversation. Never read that file and never ask for the password. Without it, each seal gets a new password, which is printed with the link.
 
 Limits to tell the user about:
 
-- Until the seal is opened or expires, whoever reads the conversation could open it. Login-only seals also need an account.
-- A one-view link holds the complete key. Someone with the conversation and a copy of the server's disk could decrypt the seal even after it burned. `--separate-password` avoids that.
+- Without a personal password, link and password are both in the conversation. Whoever reads it could open the seal until it burns, and with a copy of the server's disk even decrypt it later. Login-only seals also need an account to open.
 - If a one-view seal has already burned when the recipient opens it, someone else may have opened it. Advise replacing the secret.
 - CinderSeal cannot stop an agent with access to the source from printing the secret.
 - Whoever controls the server can change the code it delivers and ignore the burn rules.

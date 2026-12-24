@@ -71,7 +71,7 @@
           "name": "Does the AI provider see the password?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Not if the agent seals it from its source. The provider sees everything in the conversation, so it sees the link, but no CinderSeal tool or command takes the content as an argument or prints it. An agent with access to the source could still print the secret itself."
+            "text": "Not if the agent seals it from its source. The provider sees everything in the conversation, so it sees the link. It does not see the content or your personal password: no CinderSeal tool or command takes them as an argument or prints them. An agent with access to the source could still print the secret itself."
           }
         },
         {
@@ -103,7 +103,7 @@
           "name": "Can I use it without an AI agent?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. People create and open seals in the browser, with their own limits on time and views. A seal for more than one view always has a separate password."
+            "text": "Yes. People create and open seals in the browser, with their own limits on time and views. Every seal needs a password, best sent through a different channel than the link."
           }
         },
         {
@@ -178,9 +178,10 @@ DB_PASSWORD=<span class="ink-bar"></span><span class="sr">(hidden)</span></pre>
           <li>
             <p class="who">Agent</p>
             <pre class="ran">$ grep '^DB_PASSWORD=' .env | cinderseal seal
-<span class="out">Link:     <span class="link">https://seal.example.com/s/ID<wbr>#KEY.PASSWORD</span>
+<span class="out">Link:     <span class="link">https://seal.example.com/s/ID<wbr>#KEY</span>
+Password: your personal password (not shown)
 Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre>
-            <p class="said">I sealed it without reading it. The link opens once and burns within 24 hours.</p>
+            <p class="said">I sealed it without reading it. It opens once with your personal password, and burns within 24 hours.</p>
           </li>
         </ol>
       </div>
@@ -301,12 +302,12 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
         <p>The server sees this. It finds the ciphertext, checks the time and view limits, and hands it over.</p>
       </div>
       <div class="kept">
-        <p class="part">#KEY.PASSWORD</p>
-        <p>This stays in the browser, which uses it to decrypt.</p>
+        <p class="part">#KEY</p>
+        <p>This stays in the browser, which uses it together with the password to decrypt.</p>
       </div>
     </div>
     <dl class="facts">
-      <div><dt>One view, one link</dt><dd>Only a seal for exactly one view may carry its password in the link. All others get a separate password, best sent through a different channel.</dd></div>
+      <div><dt>The link is not enough</dt><dd>Every seal also needs a password. For seals from your agent, you choose a personal password once, and it never appears in the chat.</dd></div>
       <div><dt>Published format</dt><dd>AES-256-GCM, with a key made from the link key and the password by Argon2id and HKDF-SHA256. The <a href="https://github.com/kalfian/cinderseal/blob/main/docs/CRYPTO.md">encryption format</a> is documented in full.</dd></div>
       <div><dt>What the server does know</dt><dd>Who made a seal, its label, who may open it, when it burns, its approximate size and how often it was viewed.</dd></div>
     </dl>
@@ -330,8 +331,8 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
     <p class="lead">Know these before you trust it with something that matters. The full list is in the <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">threat model</a>.</p>
     <ul class="limits">
       <li><h3>It cannot stop an agent from looking</h3><p>CinderSeal makes it unnecessary for an agent to read a secret. An agent with access to the source can still print it.</p></li>
-      <li><h3>An unopened link still works</h3><p>Until a seal is opened or expires, whoever reads the conversation could open it. If a one-view seal has already burned when you get there, replace the secret. Seals limited to users of your server also need an account.</p></li>
-      <li><h3>A one-view link is the complete key</h3><p>The server opens it once. Someone who has both the conversation and a copy of the server’s disk could still decrypt the seal. Use <code>--separate-password</code> when that matters.</p></li>
+      <li><h3>Link and password together open a seal</h3><p>Without a personal password, the agent has to write both into the conversation, and whoever reads it could open the seal until it burns. If a one-view seal has already burned when you get there, replace the secret. Seals limited to users of your server also need an account.</p></li>
+      <li><h3>It cannot hide your personal password from the agent’s machine</h3><p>It is in a private file there. An agent that runs as your user could read it, just as it could reach the secrets themselves.</p></li>
       <li><h3>It cannot protect you from its own server</h3><p>The server delivers the code that encrypts. Whoever controls it can replace that code, and can ignore the burn rules.</p></li>
       <li><h3>Recipients can keep what they open</h3><p>They can copy it, save it or take a screenshot.</p></li>
       <li><h3>Copies elsewhere may outlive a seal</h3><p>Snapshots of a disk or virtual machine can keep the ciphertext of burned seals.</p></li>
@@ -368,7 +369,7 @@ docker compose logs cinderseal</pre></div>
         <h3>Point your agent at it</h3>
         <p>Every CinderSeal server explains itself to agents at <code>/llms.txt</code>, with your address already filled in. Tell your agent:</p>
         <div class="code"><pre>Read https://seal.example.com/llms.txt and set up CinderSeal.</pre></div>
-        <p>The agent will need the <code>cinderseal</code> program and an API token. You create the token in your account and put it in place yourself, never in the chat. The same page covers <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md">the two MCP servers</a>.</p>
+        <p>The agent will need the <code>cinderseal</code> program and an API token. You create the token in your account and put it in place yourself, never in the chat. Run <code>cinderseal password</code> once in a terminal there to choose your personal password. The same page covers <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md">the two MCP servers</a>.</p>
       </li>
     </ol>
   </section>
@@ -376,11 +377,11 @@ docker compose logs cinderseal</pre></div>
   <section class="wrap" id="questions" aria-labelledby="faq-title">
     <h2 id="faq-title">Questions</h2>
     <div class="faq">
-      <div><h3>Does the AI provider see the password?</h3><p>Not if the agent seals it from its source. The provider sees everything in the conversation, so it sees the link, but no CinderSeal tool or command takes the content as an argument or prints it. An agent with access to the source could still print the secret itself.</p></div>
+      <div><h3>Does the AI provider see the password?</h3><p>Not if the agent seals it from its source. The provider sees everything in the conversation, so it sees the link. It does not see the content or your personal password: no CinderSeal tool or command takes them as an argument or prints them. An agent with access to the source could still print the secret itself.</p></div>
       <div><h3>What if someone else opens the link first?</h3><p>Then the seal has already burned when you open it, and that is your sign to replace the secret. By default only people with an account on your server can open a seal that an agent makes.</p></div>
       <div><h3>Does my agent need MCP?</h3><p>No. An agent with a shell can use the cinderseal program directly. For other clients there are two MCP servers: one on your CinderSeal server that lists, changes and burns seals, and a local one that can also create and open them.</p></div>
       <div><h3>Can the CinderSeal server read my secrets?</h3><p>It stores only ciphertext, and the key stays after the # in the link, which browsers do not send. But the server also delivers the web page that does the encryption, so whoever controls the server could change that page. Run it yourself, or use one run by someone you trust.</p></div>
-      <div><h3>Can I use it without an AI agent?</h3><p>Yes. People create and open seals in the browser, with their own limits on time and views. A seal for more than one view always has a separate password.</p></div>
+      <div><h3>Can I use it without an AI agent?</h3><p>Yes. People create and open seals in the browser, with their own limits on time and views. Every seal needs a password, best sent through a different channel than the link.</p></div>
       <div><h3>Has it been audited?</h3><p>No. CinderSeal is new and has had no independent security audit. The threat model lists what it protects against and what it does not.</p></div>
       <div><h3>What does it cost?</h3><p>Nothing. CinderSeal is free software under the AGPL-3.0 licence, and you run it on your own server.</p></div>
     </div>
