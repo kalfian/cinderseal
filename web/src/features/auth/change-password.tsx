@@ -1,0 +1,91 @@
+import { useState } from 'react'
+import { useSession } from '../../app/session'
+import { Button } from '../../components/button'
+import { PasswordField } from '../../components/field'
+import { Form } from '../../components/form'
+import { PageHeading } from '../../components/heading'
+import { ErrorNotice, Notice } from '../../components/notice'
+import { useI18n } from '../../i18n'
+import { onlyErrors, passwordError } from '../../lib/account-rules'
+import { api } from '../../lib/api'
+import { useAction } from '../../lib/hooks'
+
+export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
+  const { t } = useI18n()
+  const [saved, setSaved] = useState(false)
+  return (
+    <div className="grid max-w-md gap-6">
+      <PageHeading title={t(forced ? 'password.forced.title' : 'password.title')}>
+        {t(forced ? 'password.forced.intro' : 'password.intro')}
+      </PageHeading>
+      {saved ? (
+        <Notice>{t('password.saved')}</Notice>
+      ) : (
+        <ChangePasswordForm forced={forced} onSuccess={() => setSaved(true)} />
+      )}
+    </div>
+  )
+}
+
+/** Also shown inside the open page, where leaving would lose the link. */
+export function ChangePasswordForm({ forced, onSuccess }: { forced: boolean; onSuccess: () => void }) {
+  const { t } = useI18n()
+  const { user, signIn } = useSession()
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const [errors, setErrors] = useState<ReturnType<typeof validate>>()
+  const { busy, error, run } = useAction()
+
+  function validate() {
+    return onlyErrors({
+      current: current ? undefined : t('invalid.required'),
+      next: passwordError(next, t) ?? (next === current ? t('invalid.samePassword') : undefined),
+      repeat: next === repeat ? undefined : t('invalid.repeat'),
+    })
+  }
+
+  async function submit() {
+    const found = validate()
+    setErrors(found)
+    if (found) return
+    await run(async () => {
+      const { user: updated } = await api.changePassword({ currentPassword: current, newPassword: next })
+      signIn(updated)
+      onSuccess()
+    })
+  }
+
+  return (
+    <Form errors={errors} onSubmit={submit}>
+      <ErrorNotice error={error} />
+      {/* Lets password managers store the new password under the right account. */}
+      <input type="text" autoComplete="username" value={user?.username ?? ''} readOnly hidden />
+      <PasswordField
+        label={t(forced ? 'password.current.forced' : 'account.currentPassword')}
+        value={current}
+        onChange={(event) => setCurrent(event.target.value)}
+        error={errors?.current}
+        autoComplete="current-password"
+      />
+      <PasswordField
+        label={t('account.newPassword')}
+        hint={t('account.passwordHint')}
+        value={next}
+        onChange={(event) => setNext(event.target.value)}
+        error={errors?.next}
+        autoComplete="new-password"
+      />
+      <PasswordField
+        label={t('account.repeatPassword')}
+        value={repeat}
+        onChange={(event) => setRepeat(event.target.value)}
+        error={errors?.repeat}
+        autoComplete="new-password"
+      />
+      <Button type="submit" look="wax" busy={busy}>
+        {t('password.submit')}
+      </Button>
+    </Form>
+  )
+}

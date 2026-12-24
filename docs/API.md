@@ -6,7 +6,7 @@ Integrations must encrypt and decrypt on their own side as described in [CRYPTO.
 
 JSON uses camelCase. Times are RFC 3339 UTC. Binary values in JSON are unpadded base64url. Sizes are bytes.
 
-Errors: `{"error":{"code":"...","message":"English text"}}`. Clients translate by `code`. `429` responses include `Retry-After`.
+Errors: `{"error":{"code":"...","message":"English text"}}`. Extra members such as `field`, `attemptsRemaining` and `lockedUntil` are inside `error`. Clients translate by `code`. `429` responses include `Retry-After`.
 
 Sessions use an HttpOnly, SameSite=Strict cookie. State-changing requests from other origins are rejected. All API responses are `Cache-Control: no-store`.
 

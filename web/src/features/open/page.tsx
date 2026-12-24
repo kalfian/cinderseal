@@ -1,0 +1,121 @@
+import type { ReactNode } from 'react'
+import { useLocation, useParams } from 'react-router'
+import { Button } from '../../components/button'
+import { PageHeading } from '../../components/heading'
+import { InsecureContext } from '../../components/insecure'
+import { WorkProgress } from '../../components/meter'
+import { ErrorNotice, LoadState } from '../../components/notice'
+import { useI18n } from '../../i18n'
+import { hasCode } from '../../lib/errors'
+import { Contents } from './contents'
+import { Envelope } from './envelope'
+import type { OpenState } from './machine'
+import { InlineLogin, Locked, Resume, Sealed } from './sealed'
+import { useOpenSeal } from './use-open-seal'
+
+export function OpenPage() {
+  const { id = '' } = useParams()
+  const linkKey = useLocation().hash.slice(1)
+  if (!window.isSecureContext) return <InsecureContext />
+  // Another link pasted into the same tab starts over.
+  return <OpenSeal key={`${id}#${linkKey}`} id={id} linkKey={linkKey} />
+}
+
+function OpenSeal({ id, linkKey }: { id: string; linkKey: string }) {
+  const seal = useOpenSeal(id, linkKey)
+  const { state } = seal
+  if (state.step === 'opened') return <Contents content={state.content} lastView={state.lastView} />
+  return (
+    <Envelope state="sealed">
+      <Step state={state} seal={seal} />
+    </Envelope>
+  )
+}
+
+function Step({ state, seal }: { state: Exclude<OpenState, { step: 'opened' }>; seal: ReturnType<typeof useOpenSeal> }) {
+  const { t } = useI18n()
+  switch (state.step) {
+    case 'loading':
+      return <LoadStateText>{t('open.loading')}</LoadStateText>
+    case 'bad_link':
+      return <PageHeading title={t('open.badLink.title')}>{t('open.badLink.body')}</PageHeading>
+    case 'unavailable':
+      return <PageHeading title={t('open.unavailable.title')}>{t('open.unavailable.body')}</PageHeading>
+    case 'unsupported':
+      return <PageHeading title={t('open.version.title')}>{t('open.version.body')}</PageHeading>
+    case 'damaged':
+      return <PageHeading title={t('open.damaged.title')}>{t('open.damaged.body')}</PageHeading>
+    case 'load_failed':
+      return (
+        <>
+          <PageHeading title={t('open.failed.title')} />
+          <LoadState error={state.error} retry={seal.load} />
+        </>
+      )
+    case 'sealed':
+      return (
+        <Sealed
+          info={state.info}
+          refusal={state.refusal}
+          onUnlock={(password) => void seal.unlock(state.info, password)}
+          onSignedIn={() => void seal.loadInfo()}
+        />
+      )
+    case 'locked':
+      return <Locked until={state.until} onEnd={seal.load} />
+    case 'resume':
+      return (
+        <Resume
+          ticket={state.ticket}
+          wrong={state.wrong}
+          error={state.error}
+          onSubmit={(password) => void seal.resume(state.ticket, password)}
+        />
+      )
+    case 'working':
+      return <Working phase={state.phase} progress={state.progress} />
+    case 'interrupted': {
+      const retry = () => void seal.retryDownload(state.grant)
+      const loginNeeded = ['login_required', 'unauthorized', 'password_change_required'].some((code) =>
+        hasCode(state.error, code),
+      )
+      return (
+        <div className="grid justify-items-start gap-5">
+          <PageHeading title={t('open.interrupted.title')}>{t('open.interrupted.body')}</PageHeading>
+          {loginNeeded ? (
+            <div className="w-full">
+              <InlineLogin onSignedIn={retry} />
+            </div>
+          ) : (
+            <>
+              <ErrorNotice error={state.error} />
+              <Button look="wax" onClick={retry}>
+                {t('open.interrupted.retry')}
+              </Button>
+            </>
+          )}
+        </div>
+      )
+    }
+  }
+}
+
+function LoadStateText({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="py-8 text-muted">
+      {children}
+    </p>
+  )
+}
+
+const PHASES = { keys: 'open.keys', download: 'open.downloading', decrypt: 'open.decrypting' } as const
+
+function Working({ phase, progress }: { phase: keyof typeof PHASES; progress?: number }) {
+  const { t } = useI18n()
+  return (
+    <div className="grid gap-6">
+      <PageHeading title={t('open.working.title')} />
+      <WorkProgress label={t(PHASES[phase])} value={progress} />
+    </div>
+  )
+}
