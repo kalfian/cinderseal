@@ -18,11 +18,11 @@ CinderSeal has not had an independent security audit.
 
 - **A server that is actively malicious.** It delivers the JavaScript, so whoever controls it can replace the code and steal keys and passwords from later visits. It can also ignore burn rules.
 - **Someone with both link and password.** Until the seal burns, they can open it, unless it is login-only and they have no account. With a copy of the ciphertext, from the disk, a snapshot or a malicious server, they can decrypt it even later. Send link and password through different channels. An AI agent without a personal password puts both into the conversation.
-- **Someone who learns a personal password.** It opens every seal that was made with it, if they also have the link. The file is readable by the user the agent runs as, including the agent.
+- **Someone who learns a personal password.** It opens every seal that was made with it, if they also have the link. The file is readable by the user the agent runs as, including the agent. The agent can also open such seals from their link without reading the file.
 - **Recipients.** They can copy, screenshot or save what they open.
 - **AI agents using the MCP server.** Their provider sees links and generated seal passwords. No tool or command accepts or returns content, but that cannot stop an agent that reads a secret at its source. The instructions at `/llms.txt` come from the server, so an agent that follows them trusts it. See [MCP.md](MCP.md).
 - **Compromised devices or browser extensions** on either side.
-- **Copies outside CinderSeal.** The server deletes the ciphertext at the latest 15 minutes after the last view, which leaves time to repeat a failed download. Disk or VM snapshots can keep it longer. SSDs may keep deleted blocks.
+- **Copies outside CinderSeal.** The server deletes the ciphertext at the latest 16 minutes after the last view, which leaves time to repeat a failed download. Disk or VM snapshots can keep it longer. SSDs may keep deleted blocks.
 
 - **A leaked link combined with a stolen database or a malicious server.** Password guessing then happens offline, slowed only by Argon2id, and the 10-attempt lock does not apply. Generated passwords (about 118 bits) resist this; short manual ones may not. That includes a personal password: `cinderseal` only checks its length.
 - **Changed policy on a malicious server.** Expiry, view limits and access mode are enforced by the server, not by cryptography.

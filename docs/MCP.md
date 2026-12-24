@@ -70,7 +70,7 @@ The client then starts it by itself. In Claude Code, `/mcp` shows both servers.
 |---|---|---|
 | `CINDERSEAL_URL` | yes | The address recipients use, because links start with it. HTTPS, or HTTP on localhost |
 | `CINDERSEAL_TOKEN` | for own and login-only seals | API token |
-| `CINDERSEAL_PASSWORD_FILE` | recommended | File with your [personal password](#personal-password). Must be absolute, private to your user, and outside the files directory |
+| `CINDERSEAL_PASSWORD_FILE` | no | Another place for the file with your [personal password](#personal-password). Must be absolute |
 | `CINDERSEAL_FILES_DIR` | for files | The only directory from which files may be sealed and into which opened files are saved. Must be absolute. Without it, file features are off. Do not use a project folder: senders choose the file names |
 
 ## Tools
@@ -91,16 +91,17 @@ The client then starts it by itself. In Claude Code, `/mcp` shows both servers.
 Opening a seal needs its link and a password. If the agent passed on both, the conversation would hold everything it takes to open the seal. So choose a password once that only you know, on the computer where the agent works. Run this yourself in a terminal:
 
 ```sh
-cinderseal password "$HOME/.cinderseal-password"
-export CINDERSEAL_PASSWORD_FILE="$HOME/.cinderseal-password"
+cinderseal password
 ```
 
-It asks for 14 to 256 characters without showing them, and saves them in a file that only your user can read. From then on, seals from that computer get this password, and the agent shows only the link. You type the password when you open one.
+It asks for 14 to 256 characters without showing them, and saves them in `~/.config/cinderseal/password` (`%AppData%\cinderseal\password` on Windows), which only your user can read. From then on, all seals that your user makes there with `cinderseal` get this password, and the agent shows only the link. An agent that runs as another user, or in a container, needs its own. You type the password when you open one.
 
 - Do not use the password of an account. One password protects all these seals, so make it long, such as several random words.
-- If the file is missing or other users can read it, nothing is sealed. A generated password never takes its place silently.
+- If the file exists but cannot be used, for example because other users can read it, nothing is sealed. A generated password never takes its place silently.
+- On Windows, CinderSeal cannot check who can read the file. It is as private as its folder.
+- `CINDERSEAL_FILES_DIR` must not contain the file. No MCP tool seals it.
 - For someone else, use `--random-password`, or `randomPassword` over MCP. The seal then gets its own password, which is printed.
-- It also works in the other direction: seal a secret in the browser with your personal password, and give the agent only the link. It opens it with `--personal-password`, or over MCP without a password.
+- It also works in the other direction: seal a secret in the browser with your personal password, and give the agent only the link. It opens it with `--personal-password`, or over MCP without a password. The agent can do that without seeing the password.
 - The agent runs as your user, so it can read the file if it tries. But an agent there can also reach the secrets themselves.
 - To change the password, delete the file and run the command again. Existing seals keep the old one.
 
@@ -124,7 +125,7 @@ It prints a link. The person opens it in a browser and types their [personal pas
 | `cinderseal seal --generate [--save <file>]` | Seals a new random password, and optionally saves it to a new file |
 | `cinderseal open --dir <directory> '<link>'` | Saves the content and prints only the paths. Reads the seal password from stdin |
 | `cinderseal open --personal-password ...` | The same with your personal password |
-| `cinderseal password <file>` | Asks for a new personal password and saves it. Only works in a terminal |
+| `cinderseal password [file]` | Asks for a new personal password and saves it. Only works in a terminal |
 | `cinderseal open --dir <directory> -` | The same, with the link and then the password on lines of stdin. Other users of the computer can see arguments while a program runs, but not stdin |
 
 Defaults are 1 view, 24 hours and login-only: see `--views`, `--expires`, `--public` and `--random-password`. `--json` prints the result for programs.

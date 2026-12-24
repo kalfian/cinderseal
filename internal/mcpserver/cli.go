@@ -30,9 +30,8 @@ Encrypts text from stdin, or files, and prints a link. Never prints the content.
 The seal burns after one view unless told otherwise. With files, stdin is only
 read if - is given.
 
-Opening the seal needs a password too: the personal password in the file that
-CINDERSEAL_PASSWORD_FILE names, or else a new one, which is printed.
-"cinderseal password <file>" creates such a file.
+Opening the seal needs a password too: the personal password that you chose with
+"cinderseal password", or else a new one, which is printed.
 
 `
 
@@ -41,8 +40,8 @@ const openUsage = `Usage: cinderseal open --dir <directory> '<link>' [< password
 
 Opens a seal, which uses one view, saves its text and files in the directory
 and prints only their paths. The names start with "received-". The password is
-read from stdin, or with --personal-password from the file that
-CINDERSEAL_PASSWORD_FILE names. Quote the link, because it contains a #.
+read from stdin. --personal-password takes the one that you chose with
+"cinderseal password". Quote the link, because it contains a #.
 
 With - the link is the first line of stdin, and the password the second. Other
 users of this computer can see arguments, but not stdin.
@@ -72,7 +71,7 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 	}
 	personal := ""
 	if !*random {
-		if personal, err = readPersonal(personalFile(getenv)); err != nil {
+		if personal, err = findPersonal(getenv).read(); err != nil {
 			return fmt.Errorf("nothing was sealed: %w", err)
 		}
 	}
@@ -104,7 +103,7 @@ func Seal(ctx context.Context, args []string, getenv func(string) string, stdin 
 		content.Files = append(content.Files, file)
 	}
 	if readText {
-		if content.Text, err = readStdin(stdin, stderr, "Text to seal, one line", left); err != nil {
+		if content.Text, err = readStdin(ctx, stdin, stderr, "Text to seal, one line", left); err != nil {
 			return fmt.Errorf("nothing was sealed: %w", err)
 		}
 	}
@@ -181,15 +180,15 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	}
 	link, password := links[0], ""
 	if *usePersonal {
-		if password, err = readPersonal(personalFile(getenv)); err == nil && password == "" {
-			err = errors.New("--personal-password needs " + personalEnv)
+		if password, err = findPersonal(getenv).read(); err == nil && password == "" {
+			err = errors.New(`--personal-password needs a personal password: the user can choose one with "cinderseal password"`)
 		}
 		if err != nil {
 			return fmt.Errorf("the seal was not opened: %w", err)
 		}
 	}
 	if link == "-" {
-		lines, err := readStdin(stdin, stderr, "Link", 8<<10)
+		lines, err := readStdin(ctx, stdin, stderr, "Link", 8<<10)
 		if err != nil {
 			return fmt.Errorf("the seal was not opened: reading the link: %w", err)
 		}
@@ -206,7 +205,7 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 		return err
 	}
 	if password == "" {
-		if password, err = readStdin(stdin, stderr, "Seal password", 1<<10); err != nil {
+		if password, err = readStdin(ctx, stdin, stderr, "Seal password", 1<<10); err != nil {
 			return fmt.Errorf("the seal was not opened: reading the password: %w", err)
 		}
 	}
@@ -233,8 +232,6 @@ func Open(ctx context.Context, args []string, getenv func(string) string, stdin 
 	}
 	return failed
 }
-
-func personalFile(getenv func(string) string) string { return strings.TrimSpace(getenv(personalEnv)) }
 
 func newFlags(name, usage string, stderr io.Writer) *flag.FlagSet {
 	f := flag.NewFlagSet(name, flag.ContinueOnError)
@@ -269,12 +266,12 @@ func ignoreHelp(err error) error {
 
 // readStdin returns text without the line break that commands put at the end.
 // At a terminal it asks for one line, which stays hidden.
-func readStdin(r io.Reader, stderr io.Writer, prompt string, limit int64) (string, error) {
+func readStdin(ctx context.Context, r io.Reader, stderr io.Writer, prompt string, limit int64) (string, error) {
 	var data []byte
 	var err error
 	if f, ok := r.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
 		fmt.Fprint(stderr, prompt+" (hidden): ")
-		data, err = term.ReadPassword(int(f.Fd()))
+		data, err = readHidden(ctx, int(f.Fd()))
 		fmt.Fprintln(stderr)
 	} else {
 		data, err = io.ReadAll(io.LimitReader(r, limit+1))
@@ -293,6 +290,30 @@ func readStdin(r io.Reader, stderr io.Writer, prompt string, limit int64) (strin
 		return "", errors.New("the input is not text: seal it as a file")
 	}
 	return text, nil
+}
+
+// readHidden reads a line without showing it. The program catches Ctrl-C, so
+// this must stop with ctx, and then show again what is typed.
+func readHidden(ctx context.Context, fd int) ([]byte, error) {
+	state, err := term.GetState(fd)
+	if err != nil {
+		return nil, err
+	}
+	type line struct {
+		data []byte
+		err  error
+	}
+	read := make(chan line, 1)
+	go func() {
+		data, err := term.ReadPassword(fd)
+		read <- line{data, err}
+	}()
+	select {
+	case l := <-read:
+		return l.data, l.err
+	case <-ctx.Done():
+		return nil, errors.Join(ctx.Err(), term.Restore(fd, state))
+	}
 }
 
 // readFile reads any file the user names, unlike the MCP tools.

@@ -22,10 +22,10 @@ They can be set up together. This server never accepts plaintext, links or seal 
 4. **For B and C, a personal password**, so that no seal password appears in the chat. The user runs this once in a terminal on the computer where you run, and types a new password:
 
    ```sh
-   cinderseal password "$HOME/.cinderseal-password"
+   cinderseal password
    ```
 
-   Then `CINDERSEAL_PASSWORD_FILE` must hold the absolute path of that file. Never read the file, and never ask for the password.
+   The program finds it by itself from then on. Never read its file, and never ask for the password.
 
 Do not ask the user to paste the token into the chat. Give them the command below with the placeholder `cs_YOUR_TOKEN`, and let them fill it in and run it themselves.
 
@@ -87,13 +87,11 @@ Other clients:
 }
 ```
 
-Also set `CINDERSEAL_PASSWORD_FILE` to the absolute path of the file with the personal password.
-
 To seal or save files, also set `CINDERSEAL_FILES_DIR` to an absolute path. Only files in that directory can be used. It should not be a project folder, because senders choose the names of the files saved there.
 
 ## C. In a shell
 
-Best for a secret that is on the machine where you run, such as a value in a configuration file. It goes straight into the encryption, and only a link is printed. Set `CINDERSEAL_URL={{.URL}}`, `CINDERSEAL_TOKEN` and `CINDERSEAL_PASSWORD_FILE` in the environment first.
+Best for a secret that is on the machine where you run, such as a value in a configuration file. It goes straight into the encryption, and only a link is printed. Set `CINDERSEAL_URL={{.URL}}` and `CINDERSEAL_TOKEN` in the environment first.
 
 ```sh
 # Hand over an existing value. Do not print it first

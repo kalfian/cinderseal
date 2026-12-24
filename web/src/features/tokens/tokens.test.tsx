@@ -180,10 +180,8 @@ describe('MCP guide', () => {
       return navigator.clipboard.readText()
     }
     expect(await copied('Copy variables')).toBe(`export CINDERSEAL_URL=${origin} CINDERSEAL_TOKEN=cs_YOUR_TOKEN`)
-    expect(await copied('Copy password commands')).toBe(
-      'cinderseal password "$HOME/.cinderseal-password"\nexport CINDERSEAL_PASSWORD_FILE="$HOME/.cinderseal-password"',
-    )
+    expect(await copied('Copy password command')).toBe('cinderseal password')
     expect(await copied('Copy seal command')).toBe("grep '^DB_PASSWORD=' .env | cinderseal seal")
-    expect(await copied('Copy open command')).toBe("cinderseal open --dir <directory> '<link>'")
+    expect(await copied('Copy open command')).toBe("cinderseal open --personal-password --dir <directory> '<link>'")
   })
 })

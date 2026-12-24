@@ -1,13 +1,17 @@
 package mcpserver
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/term"
@@ -26,41 +30,94 @@ const (
 	maxPersonal = 256
 )
 
-// readPersonal returns the personal password, or "" if no file is configured.
-// Every problem is an error: falling back to a generated password would put
-// one into the conversation that the user meant to keep out.
-func readPersonal(path string) (string, error) {
-	if path == "" {
+// personalFile is the place of the personal password.
+type personalFile struct {
+	path string // "": there is none
+	// optional is set for the standard place, which may be empty. A file that
+	// the user named must exist: falling back to a generated password would
+	// put one into the conversation that the user meant to keep out.
+	optional bool
+}
+
+// findPersonal returns the file that personalEnv names, or the standard one.
+func findPersonal(getenv func(string) string) personalFile {
+	if path := getenv(personalEnv); path != "" {
+		return personalFile{path: path}
+	}
+	return personalFile{path: standardPersonal(getenv), optional: true}
+}
+
+func standardPersonal(getenv func(string) string) string {
+	dir := getenv("XDG_CONFIG_HOME")
+	if runtime.GOOS == "windows" {
+		dir = getenv("AppData")
+	} else if !filepath.IsAbs(dir) {
+		if dir = getenv("HOME"); dir != "" {
+			dir = filepath.Join(dir, ".config")
+		}
+	}
+	if !filepath.IsAbs(dir) {
+		return ""
+	}
+	return filepath.Join(dir, "cinderseal", "password")
+}
+
+// read returns the personal password, or "" if none is set up.
+func (p personalFile) read() (string, error) {
+	if p.path == "" {
 		return "", nil
 	}
-	password, err := func() (string, error) {
-		if !filepath.IsAbs(path) {
-			return "", errors.New("the path must be absolute")
+	if p.optional {
+		if _, err := os.Lstat(p.path); errors.Is(err, fs.ErrNotExist) {
+			return "", nil
 		}
-		info, err := os.Stat(path)
-		if err != nil {
-			return "", err
-		}
-		if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
-			return "", errors.New("other users can access the file: run chmod 600 on it")
-		}
-		file, err := readFile(path, 4*maxPersonal+2)
-		if err != nil {
-			return "", err
-		}
-		password := strings.TrimSuffix(strings.TrimSuffix(string(file.Data), "\n"), "\r")
-		return password, checkPersonal(password)
-	}()
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", personalEnv, err)
 	}
-	return password, nil
+	data, err := p.load()
+	if err != nil {
+		return "", fmt.Errorf("the personal password (%s) cannot be used: %w", personalEnv, err)
+	}
+	return data, nil
+}
+
+func (p personalFile) load() (string, error) {
+	if !filepath.IsAbs(p.path) {
+		return "", errors.New("the path must be absolute")
+	}
+	// Checked before opening, because opening a device can have side effects.
+	// The checks that count are on the opened file, which cannot be replaced.
+	info, err := os.Stat(p.path)
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("it is not a regular file")
+	}
+	f, err := os.OpenFile(p.path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	if info, err = f.Stat(); err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("it is not a regular file")
+	}
+	if err := checkPrivate(info); err != nil {
+		return "", err
+	}
+	data, err := io.ReadAll(io.LimitReader(f, 4*maxPersonal+3))
+	if err != nil {
+		return "", err
+	}
+	password := strings.TrimSuffix(strings.TrimSuffix(string(data), "\n"), "\r")
+	return password, checkPersonal(password)
 }
 
 func checkPersonal(password string) error {
 	switch n := utf8.RuneCountInString(password); {
-	case !utf8.ValidString(password) || strings.ContainsAny(password, "\r\n\x00"):
-		return errors.New("the password must be one line of text")
+	case !utf8.ValidString(password) || strings.ContainsFunc(password, func(r rune) bool { return !unicode.IsPrint(r) }):
+		return errors.New("the password must be one line of characters that can be typed")
 	case strings.TrimSpace(password) != password:
 		return errors.New("the password must not start or end with a space")
 	case n < minPersonal || n > maxPersonal:
@@ -69,29 +126,36 @@ func checkPersonal(password string) error {
 	return nil
 }
 
-// SetPassword runs "cinderseal password <file>". It only reads from a
+// SetPassword runs "cinderseal password [file]". It only reads from a
 // terminal, so that the password does not pass through an agent.
-func SetPassword(path string, stdin io.Reader, stdout, stderr io.Writer) error {
+func SetPassword(ctx context.Context, args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) error {
 	f, ok := stdin.(*os.File)
 	if !ok || !term.IsTerminal(int(f.Fd())) {
 		return errors.New("run this yourself in a terminal: a personal password must not pass through an AI agent or a script")
 	}
-	path, err := filepath.Abs(path)
-	if err != nil {
+	path := standardPersonal(getenv)
+	if len(args) > 0 {
+		var err error
+		if path, err = filepath.Abs(args[0]); err != nil {
+			return err
+		}
+	} else if path == "" {
+		return errors.New("there is no home directory: name a file")
+	} else if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
 	if _, err := os.Lstat(path); err == nil {
 		return fmt.Errorf("%s already exists. Delete it first to choose a new password", path)
 	}
 	fmt.Fprintln(stderr, "You will type this password whenever you open a seal from your agent. Do not use the password of an account.")
-	password, err := readStdin(f, stderr, "New personal password", 4*maxPersonal)
+	password, err := readStdin(ctx, f, stderr, "New personal password", 4*maxPersonal)
 	if err != nil {
 		return err
 	}
 	if err := checkPersonal(password); err != nil {
 		return err
 	}
-	again, err := readStdin(f, stderr, "Repeat it", 4*maxPersonal)
+	again, err := readStdin(ctx, f, stderr, "Repeat it", 4*maxPersonal)
 	if err != nil {
 		return err
 	}
@@ -101,6 +165,9 @@ func SetPassword(path string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if _, err := writeNew(path, password); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(stdout, "Saved. Now set %s=%s for the agent.\n", personalEnv, path)
-	return err
+	fmt.Fprintln(stdout, "Saved in", path)
+	if used := findPersonal(getenv).path; used != path {
+		fmt.Fprintf(stdout, "It only counts where %s holds this path.\n", personalEnv)
+	}
+	return nil
 }

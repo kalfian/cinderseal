@@ -10,7 +10,8 @@ import { useI18n } from '../../i18n'
 
 export interface SealedResult {
   link: string
-  password: string
+  /** Null for a password the user chose. */
+  password: string | null
   expiresInSeconds: number
   maxViews: number | null
 }
@@ -33,8 +34,8 @@ export function Result({ link, password, expiresInSeconds, maxViews }: SealedRes
           </p>
         </PageHeading>
       </div>
-      <Notice tone="ember" title={t('result.once')}>
-        <p>{t('result.onceBody')}</p>
+      <Notice tone="ember" title={t(password === null ? 'result.own.once' : 'result.once')}>
+        <p>{t(password === null ? 'result.own.onceBody' : 'result.onceBody')}</p>
       </Notice>
       {/* They travel apart: each has its own sheet and its own copy button. */}
       <div className="grid gap-4 md:grid-cols-2 md:gap-5">
@@ -48,14 +49,14 @@ export function Result({ link, password, expiresInSeconds, maxViews }: SealedRes
         <Secret
           step={2}
           title={t('result.password')}
-          hint={t('result.passwordHint')}
+          hint={t(password === null ? 'result.own.hint' : 'result.passwordHint')}
           value={password}
           copyLabel={t('result.copyPassword')}
         />
       </div>
       <Acknowledge
-        label={t('result.ack')}
-        reminder={t('result.ackFirst')}
+        label={t(password === null ? 'result.own.ack' : 'result.ack')}
+        reminder={t(password === null ? 'result.own.ackFirst' : 'result.ackFirst')}
         leaveTitle={t('result.leave.title')}
         leaveBody={t('result.leave.body')}
         onDone={() => void navigate('/')}
@@ -74,7 +75,7 @@ function Secret({
   step: number
   title: string
   hint: string
-  value: string
+  value: string | null
   copyLabel: string
 }) {
   const id = useId()
@@ -95,12 +96,16 @@ function Secret({
         </h2>
         <p className="text-sm text-muted">{hint}</p>
       </div>
-      <code className="block self-start rounded-base bg-field px-3.5 py-3 font-mono text-sm break-all shadow-[inset_0_0_0_1px_var(--line)] select-all">
-        {value}
-      </code>
-      <div className="flex flex-wrap gap-2">
-        <CopyButton text={value} label={copyLabel} look="wax" className="w-full" />
-      </div>
+      {value !== null && (
+        <>
+          <code className="block self-start rounded-base bg-field px-3.5 py-3 font-mono text-sm break-all shadow-[inset_0_0_0_1px_var(--line)] select-all">
+            {value}
+          </code>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton text={value} label={copyLabel} look="wax" className="w-full" />
+          </div>
+        </>
+      )}
     </section>
   )
 }

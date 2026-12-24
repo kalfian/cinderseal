@@ -24,12 +24,9 @@ function snippets(origin: string) {
   return {
     install: `go install github.com/kalfian/cinderseal/cmd/cinderseal@latest`,
     environment: `export CINDERSEAL_URL=${origin} CINDERSEAL_TOKEN=${TOKEN}`,
-    personal: [
-      `${PROGRAM} password "$HOME/.cinderseal-password"`,
-      'export CINDERSEAL_PASSWORD_FILE="$HOME/.cinderseal-password"',
-    ].join('\n'),
+    personal: `${PROGRAM} password`,
     seal: `grep '^DB_PASSWORD=' .env | ${PROGRAM} seal`,
-    open: `${PROGRAM} open --dir <directory> '<link>'`,
+    open: `${PROGRAM} open --personal-password --dir <directory> '<link>'`,
     remoteCommand: [
       `claude mcp add --transport http cinderseal ${origin}/mcp \\`,
       `  --header "Authorization: Bearer ${TOKEN}"`,
@@ -122,7 +119,7 @@ export function McpGuide({ page = false }: { page?: boolean }) {
             text={text.localCommand}
           />
           <Snippet caption={t('mcp.others')} label={t('mcp.config')} name={t('mcp.copy')} text={text.localConfig} />
-          <p>{t('mcp.local.personal', { variable: 'CINDERSEAL_PASSWORD_FILE' })}</p>
+          <p>{t('mcp.local.personal', { command: `${PROGRAM} password` })}</p>
           <p>{t('mcp.files', { variable: 'CINDERSEAL_FILES_DIR' })}</p>
         </Way>
         <Way as={Sub} step={4} title={t('mcp.remote.title')} when={t('mcp.remote.when')}>

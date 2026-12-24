@@ -168,6 +168,19 @@ describe('result screen', () => {
     await expect(navigator.clipboard.readText()).resolves.toBe('auto-pass-word')
   })
 
+  it('never shows a password that the user chose', async () => {
+    vi.spyOn(api, 'createSeal').mockResolvedValue({ seal: { id: 'seal1' } as Seal })
+    const { actor } = open()
+    await actor.type(screen.getByLabelText('Text'), 'hello')
+    await actor.click(screen.getByRole('radio', { name: 'Choose my own' }))
+    await actor.type(screen.getByLabelText('Password'), 'several plain words')
+    await actor.click(screen.getByRole('button', { name: 'Seal it' }))
+    expect(await screen.findByText(LINK)).toBeVisible()
+    expect(document.body.innerHTML).not.toContain('several plain words')
+    expect(screen.queryByRole('button', { name: 'Copy password' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'I have saved the link and know the password' })).toBeInTheDocument()
+  })
+
   it('links to the configured address when the page is open under another one', async () => {
     const { baseUrl } = status
     status.baseUrl = 'https://seal.example.com'

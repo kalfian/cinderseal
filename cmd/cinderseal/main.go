@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -37,7 +38,7 @@ const usage = `Usage: cinderseal <command>
   restore <file>           load a backup into an instance without users
   seal [file...]           encrypt stdin or files and print a link
   open <link>              open a seal without showing its content
-  password <file>          choose a personal password for seals from your agent
+  password [file]          choose a personal password for seals from your agent
   mcp                      run the local MCP server for AI agents on stdin and stdout
   healthcheck              exit 0 when the local server answers
   version                  print the version
@@ -72,8 +73,13 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		return mcpserver.Seal(ctx, args, getenv, os.Stdin, stdout, stderr)
 	case "open":
 		return mcpserver.Open(ctx, args, getenv, os.Stdin, stdout, stderr)
+	case "password":
+		if len(args) > 1 || len(args) == 1 && strings.HasPrefix(args[0], "-") {
+			return errUsage
+		}
+		return mcpserver.SetPassword(ctx, args, getenv, os.Stdin, stdout, stderr)
 	}
-	wantArgs, known := map[string]int{"serve": 0, "admin": 2, "backup": 1, "restore": 1, "healthcheck": 0, "mcp": 0, "password": 1,
+	wantArgs, known := map[string]int{"serve": 0, "admin": 2, "backup": 1, "restore": 1, "healthcheck": 0, "mcp": 0,
 		"version": 0, "help": 0, "--help": 0, "-h": 0}[cmd]
 	if !known || len(args) != wantArgs || cmd == "admin" && args[0] != "reroll" {
 		return errUsage
@@ -85,8 +91,6 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	case "help", "--help", "-h":
 		fmt.Fprint(stdout, usage)
 		return nil
-	case "password":
-		return mcpserver.SetPassword(args[0], os.Stdin, stdout, stderr)
 	case "mcp":
 		return mcpserver.Run(ctx, getenv, os.Stdin, stdout, stderr, version)
 	}

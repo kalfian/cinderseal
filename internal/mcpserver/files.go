@@ -21,6 +21,9 @@ import (
 type fileDir struct {
 	path string
 	root *os.Root
+	// personal is the path of the personal password, or "". It is never read
+	// as a file to seal, whatever name it has in the directory.
+	personal string
 }
 
 func openFileDir(path string) (*fileDir, error) {
@@ -32,7 +35,7 @@ func openFileDir(path string) (*fileDir, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &fileDir{path, root}, nil
+	return &fileDir{path: path, root: root}, nil
 }
 
 // contains reports whether the file at path is inside the directory.
@@ -72,6 +75,11 @@ func (d *fileDir) read(name string, limit int64) (client.File, error) {
 	}
 	if !info.Mode().IsRegular() {
 		return client.File{}, fmt.Errorf("%q is not a regular file", name)
+	}
+	if d.personal != "" {
+		if own, err := os.Stat(d.personal); err == nil && os.SameFile(own, info) {
+			return client.File{}, fmt.Errorf("%q is the personal password of the user and is never sealed", name)
+		}
 	}
 	if info.Size() > limit {
 		return client.File{}, fmt.Errorf("%q does not fit: this server accepts less text and files per seal", name)
