@@ -179,6 +179,8 @@ function SealPassword({
         />
       )}
       <div className="grid gap-3">
+        {/* Says why nothing is asked, so a missing field does not look like a mistake. */}
+        {!ask && <p className="text-center text-muted">{t('open.linkHolds')}</p>}
         <Button type="submit" look="wax" size="lg">
           {submitLabel}
         </Button>

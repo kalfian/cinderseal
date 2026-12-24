@@ -2,6 +2,7 @@ import { Bot, ChevronDown, KeyRound, LogOut, Plug, SlidersHorizontal, type Lucid
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Choices } from '../components/choices'
+import { Initial } from '../components/initial'
 import { useI18n } from '../i18n'
 import { applyTheme, savedTheme, type Theme } from '../lib/preferences'
 import { useSession } from './session'
@@ -84,17 +85,6 @@ export function Menu() {
         </div>
       )}
     </div>
-  )
-}
-
-/** The first letter is drawn by CSS, so it is decoration and not part of the button's text. */
-function Initial({ username }: { username: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      data-initial={[...username][0]}
-      className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-paper uppercase before:content-[attr(data-initial)]"
-    />
   )
 }
 

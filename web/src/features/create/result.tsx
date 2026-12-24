@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { useId } from 'react'
 import { useNavigate } from 'react-router'
 import { Acknowledge } from '../../components/acknowledge'
@@ -66,11 +67,12 @@ export function Result({ link, password, expiresInSeconds, maxViews }: SealedRes
             value={oneLink(link, password)}
             copyLabel={t('result.one.copy')}
           />
-          <details className="grid">
-            <summary className="min-h-11 content-center font-semibold underline underline-offset-4">
+          <details className="group">
+            <summary className="flex min-h-11 w-fit list-none items-center gap-1.5 rounded-base font-semibold underline decoration-edge underline-offset-4 hover:decoration-ink [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden className="size-[1.125rem] shrink-0 text-muted group-open:rotate-90" />
               {t('result.one.separate')}
             </summary>
-            <div className="pt-4">{halves}</div>
+            <div className="pt-3">{halves}</div>
           </details>
         </>
       ) : (

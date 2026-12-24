@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { Button, ButtonLink } from '../components/button'
 import { PageHeading } from '../components/heading'
-import { LoadState } from '../components/notice'
+import { Loading, LoadState } from '../components/notice'
 import { AshMark } from '../components/seal-mark'
 import { useI18n } from '../i18n'
 import { useSession } from './session'
@@ -31,6 +31,7 @@ export function CrashPage() {
 
 /** Reached only from the menu. A link from elsewhere has no state and logs nobody out. */
 export function LogoutPage() {
+  const { t } = useI18n()
   const { user, signOut } = useSession()
   const confirmed = Boolean((useLocation().state as { confirmed?: boolean } | null)?.confirmed)
   const [error, setError] = useState<unknown>()
@@ -42,6 +43,7 @@ export function LogoutPage() {
   }, [attempt])
   if (!user) return <Navigate to="/login" replace />
   if (!confirmed) return <Navigate to="/" replace />
+  if (!error) return <Loading>{t('logout.working')}</Loading>
   return (
     <LoadState
       error={error}

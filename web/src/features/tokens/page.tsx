@@ -1,9 +1,10 @@
-import { Plus } from 'lucide-react'
+import { KeyRound, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/button'
 import { ConfirmDialog } from '../../components/dialog'
-import { PageHeading } from '../../components/heading'
+import { PageHeading, SectionHeading } from '../../components/heading'
 import { ErrorNotice, LoadState } from '../../components/notice'
+import { SHEET } from '../../components/sheet'
 import { useI18n } from '../../i18n'
 import { api } from '../../lib/api'
 import type { ApiToken } from '../../lib/api-types'
@@ -24,19 +25,25 @@ export function TokensPage() {
         {t('tokens.intro')}
       </PageHeading>
       <section aria-labelledby="tokens-title" className="grid gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-3">
-          <h2 id="tokens-title" className="text-lg">
-            {t('tokens.list')}
-          </h2>
-          <Button look="wax" onClick={() => setDialog('create')}>
-            <Plus aria-hidden />
-            {t('tokens.create')}
-          </Button>
-        </div>
+        <SectionHeading
+          id="tokens-title"
+          count={data?.tokens.length}
+          aside={
+            // Wax is kept for the dialog, where the token is really made.
+            <Button onClick={() => setDialog('create')}>
+              <Plus aria-hidden />
+              {t('tokens.create')}
+            </Button>
+          }
+        >
+          {t('tokens.list')}
+        </SectionHeading>
         {data ? <ErrorNotice error={error} /> : <LoadState error={error} retry={reload} />}
-        {data?.tokens.length === 0 && <p className="text-muted">{t('tokens.empty')}</p>}
+        {data?.tokens.length === 0 && (
+          <p className="rounded-sheet border border-dashed border-edge px-5 py-6 text-muted">{t('tokens.empty')}</p>
+        )}
         {data && data.tokens.length > 0 && (
-          <ul>
+          <ul className={`${SHEET} divide-y divide-line`}>
             {data.tokens.map((token) => (
               <TokenRow key={token.id} token={token} onRevoke={() => setDialog(token)} />
             ))}
@@ -75,11 +82,17 @@ function TokenRow({ token, onRevoke }: { token: ApiToken; onRevoke: () => void }
   const { expiresAt, lastUsedAt } = token
   const [expired] = useState(() => expiresAt !== null && Date.parse(expiresAt) <= Date.now())
   return (
-    <li className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line py-4 first:border-t-0">
-      <div className="min-w-0 flex-1 basis-64">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6">
+      <span
+        aria-hidden="true"
+        className="grid size-9 place-items-center self-start rounded-full bg-flap text-muted shadow-[inset_0_0_0_1px_var(--line)]"
+      >
+        <KeyRound className="size-[1.125rem]" />
+      </span>
+      <div className="grid min-w-0 gap-0.5">
         <h3 className="text-base break-words">{token.name}</h3>
         <p>{token.scopes.map((scope) => scopeText(scope, i18n)).join(', ')}</p>
-        <p className="flex flex-wrap gap-x-4 text-sm text-muted tabular-nums">
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted tabular-nums">
           <span className={expired ? 'font-semibold text-wax-text' : ''}>
             {expiresAt
               ? t(expired ? 'tokens.expired' : 'tokens.expires', { time: dateTime(expiresAt) })
@@ -89,7 +102,11 @@ function TokenRow({ token, onRevoke }: { token: ApiToken; onRevoke: () => void }
           <span>{t('tokens.created', { time: dateTime(token.createdAt) })}</span>
         </p>
       </div>
-      <Button onClick={onRevoke} aria-label={t('tokens.revokeFor', { name: token.name })}>
+      <Button
+        onClick={onRevoke}
+        aria-label={t('tokens.revokeFor', { name: token.name })}
+        className="col-start-2 justify-self-start sm:col-start-3"
+      >
         {t('tokens.revoke')}
       </Button>
     </li>

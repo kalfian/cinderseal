@@ -144,11 +144,40 @@ describe('MCP guide', () => {
 
   it('says what each server can do, and what the AI provider sees', async () => {
     open()
-    const remote = within(await screen.findByRole('region', { name: 'On this server' }))
+    const remote = within(await screen.findByRole('region', { name: 'MCP endpoint of this server' }))
     expect(remote.getByText(/cannot create or open seals/)).toBeVisible()
-    const local = within(screen.getByRole('region', { name: 'On your computer' }))
+    const local = within(screen.getByRole('region', { name: 'Local MCP server' }))
     expect(local.getByText(/also creates and opens seals/)).toBeVisible()
+    expect(local.getByText(/No tool accepts or returns the contents/)).toBeVisible()
     expect(local.getByText(/CINDERSEAL_FILES_DIR/)).toBeVisible()
     expect(screen.getByText(/The AI provider sees/)).toBeVisible()
+    expect(screen.getByText(/links and seal passwords, but not the contents/)).toBeVisible()
+  })
+
+  it('leads with the use case, then lists the ways from the easiest on', async () => {
+    open()
+    const guide = within(await screen.findByRole('region', { name: 'Connect an AI agent' }))
+    expect(guide.getByText(/hand you a password without writing it into the chat/)).toBeVisible()
+    expect(within(guide.getAllByRole('list')[0]!).getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+      'Give the agent the address',
+      'In a shell',
+      'Local MCP server',
+      'MCP endpoint of this server',
+    ])
+  })
+
+  it('shows how to seal and open in a shell, with a placeholder token', async () => {
+    const { actor } = open()
+    const shell = within(await screen.findByRole('region', { name: 'In a shell' }))
+    expect(shell.getByText(/address from CINDERSEAL_URL and the API token from CINDERSEAL_TOKEN/)).toBeVisible()
+    expect(shell.getByText(/one link that works once/)).toBeVisible()
+    expect(shell.getByText(/without showing it/)).toBeVisible()
+    const copied = async (button: string) => {
+      await actor.click(shell.getByRole('button', { name: button }))
+      return navigator.clipboard.readText()
+    }
+    expect(await copied('Copy variables')).toBe(`export CINDERSEAL_URL=${origin} CINDERSEAL_TOKEN=cs_YOUR_TOKEN`)
+    expect(await copied('Copy seal command')).toBe("grep '^DB_PASSWORD=' .env | cinderseal seal")
+    expect(await copied('Copy open command')).toBe("cinderseal open --dir <directory> '<link>'")
   })
 })

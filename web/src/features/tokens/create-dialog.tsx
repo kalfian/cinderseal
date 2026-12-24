@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Acknowledge } from '../../components/acknowledge'
 import { Button } from '../../components/button'
 import { Choices, MultiChoices } from '../../components/choices'
-import { CopyButton } from '../../components/copy'
 import { Dialog, DIALOG_ACTIONS } from '../../components/dialog'
 import { TextField } from '../../components/field'
 import { Form } from '../../components/form'
-import { ErrorNotice } from '../../components/notice'
+import { ErrorNotice, Notice } from '../../components/notice'
+import { SecretValue } from '../../components/secret-value'
 import { useI18n } from '../../i18n'
 import { onlyErrors } from '../../lib/account-rules'
 import { api } from '../../lib/api'
@@ -124,13 +124,8 @@ function TokenSecret({ name, secret, onDone }: { name: string; secret: string; o
   return (
     <Dialog title={t('tokens.secret.title')}>
       <div className="grid gap-5">
-        <p>{t('tokens.secret.body', { name })}</p>
-        <div className="flex flex-wrap items-center gap-3 rounded-base border border-line bg-field p-3">
-          <code aria-label={t('tokens.secret.label')} className="basis-full font-mono break-all select-all">
-            {secret}
-          </code>
-          <CopyButton text={secret} label={t('tokens.secret.copy')} look="wax" className="w-full" />
-        </div>
+        <Notice tone="ember">{t('tokens.secret.body', { name })}</Notice>
+        <SecretValue label={t('tokens.secret.label')} value={secret} copyLabel={t('tokens.secret.copy')} />
         <Acknowledge
           label={t('tokens.secret.ack')}
           reminder={t('tokens.secret.ackFirst')}

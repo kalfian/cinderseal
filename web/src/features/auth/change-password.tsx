@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useSession } from '../../app/session'
-import { Button } from '../../components/button'
+import { Button, ButtonLink } from '../../components/button'
 import { PasswordField } from '../../components/field'
 import { Form } from '../../components/form'
 import { PageHeading } from '../../components/heading'
 import { ErrorNotice, Notice } from '../../components/notice'
+import { Sheet } from '../../components/sheet'
 import { useI18n } from '../../i18n'
 import { onlyErrors, passwordError } from '../../lib/account-rules'
 import { api } from '../../lib/api'
@@ -15,13 +16,19 @@ export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
   const [saved, setSaved] = useState(false)
   return (
     <div className="grid max-w-md gap-6">
-      <PageHeading title={t(forced ? 'password.forced.title' : 'password.title')}>
+      {/* Saving removes the form and the focused button with it: the new key gives the focus to the heading. */}
+      <PageHeading key={String(saved)} title={t(forced ? 'password.forced.title' : 'password.title')}>
         {t(forced ? 'password.forced.intro' : 'password.intro')}
       </PageHeading>
       {saved ? (
-        <Notice>{t('password.saved')}</Notice>
+        <div className="grid justify-items-start gap-5">
+          <Notice>{t('password.saved')}</Notice>
+          <ButtonLink to="/">{t('notFound.back')}</ButtonLink>
+        </div>
       ) : (
-        <ChangePasswordForm forced={forced} onSuccess={() => setSaved(true)} />
+        <Sheet className="p-5 sm:p-7">
+          <ChangePasswordForm forced={forced} onSuccess={() => setSaved(true)} />
+        </Sheet>
       )}
     </div>
   )
