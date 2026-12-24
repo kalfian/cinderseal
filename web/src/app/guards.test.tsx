@@ -23,8 +23,33 @@ describe('guards', () => {
 
   it('follows only paths inside the app', () => {
     expect(safeNext('/seals/1')).toBe('/seals/1')
-    for (const next of [null, 'https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)']) {
-      expect(safeNext(next)).toBe('/')
-    }
+    expect(safeNext('/seals/1?a=b#c')).toBe('/seals/1?a=b#c')
+    expect(safeNext('/a/../seals')).toBe('/seals')
+  })
+
+  it.each([
+    null,
+    '',
+    'seals/1',
+    'https://evil.example',
+    '//evil.example',
+    '///evil.example',
+    '/\\evil.example',
+    '/\t/evil.example',
+    '/\n//evil.example',
+    '/\u0000/evil.example',
+    '\t//evil.example',
+    '/.//evil.example',
+    '/a/..//evil.example',
+    'javascript:alert(1)',
+  ])('does not follow %j', (next) => expect(safeNext(next)).toBe('/'))
+
+  it('survives a crafted login link', async () => {
+    const { router } = renderRoutes(
+      [...routes, { path: '/', element: <p>home</p> }],
+      '/login?next=/%09/evil.example',
+    )
+    expect(await screen.findByText('home')).toBeVisible()
+    expect(router.state.location.pathname).toBe('/')
   })
 })

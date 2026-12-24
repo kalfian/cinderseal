@@ -6,6 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -96,7 +99,26 @@ func (a *App) Seals(ctx context.Context, owner User) (l SealList[Seal], err erro
 	return SealList[Seal]{mapSeals(seals, a.now(), ownSeal), used, set.UserQuotaBytes}, err
 }
 
-func (a *App) AllSeals(ctx context.Context) (l SealList[AdminSeal], err error) {
+// AdminSealList is one page of the seals of everyone.
+type AdminSealList struct {
+	SealList[AdminSeal]
+	Next *string `json:"next"`
+}
+
+// AllSeals returns the page after the cursor before, which is a creation time
+// and an ID, because seals can be created in the same millisecond.
+func (a *App) AllSeals(ctx context.Context, status, before string) (l AdminSealList, err error) {
+	if status != "" && status != "active" && status != "burned" {
+		return l, Invalid("status", `Status must be "active" or "burned".`)
+	}
+	created, id := int64(math.MaxInt64), ""
+	if before != "" {
+		at, rest, ok := strings.Cut(before, ".")
+		if created, err = strconv.ParseInt(at, 10, 64); err != nil || !ok {
+			return l, errBadCursor
+		}
+		id = rest
+	}
 	set, err := a.store.Settings(ctx)
 	if err != nil {
 		return l, err
@@ -105,8 +127,10 @@ func (a *App) AllSeals(ctx context.Context) (l SealList[AdminSeal], err error) {
 	if err != nil {
 		return l, err
 	}
-	seals, err := a.store.Seals(ctx)
-	return SealList[AdminSeal]{mapSeals(seals, a.now(), adminSeal), used, set.ServerQuotaBytes}, err
+	now := a.now()
+	seals, err := a.store.SealPage(ctx, status != "burned", now, time.UnixMilli(created), id, pageSize+1)
+	seals, next := page(seals, func(s store.Seal) string { return fmt.Sprintf("%d.%s", s.CreatedAt.UnixMilli(), s.ID) })
+	return AdminSealList{SealList[AdminSeal]{mapSeals(seals, now, adminSeal), used, set.ServerQuotaBytes}, next}, err
 }
 
 // ownedSeal hides the seals of other users.
@@ -222,7 +246,8 @@ func (p SealPatch) apply(s *store.Seal, now time.Time) (changed bool, err error)
 	return changed, nil
 }
 
-func (a *App) UpdateSeal(ctx context.Context, owner Caller, id string, p SealPatch) (out Seal, err error) {
+// UpdateSeal asks allow, which can refuse, only if there is something to change.
+func (a *App) UpdateSeal(ctx context.Context, owner Caller, id string, p SealPatch, allow func() error) (out Seal, err error) {
 	if err := p.check(); err != nil {
 		return out, err
 	}
@@ -247,6 +272,9 @@ func (a *App) UpdateSeal(ctx context.Context, owner Caller, id string, p SealPat
 		if !changed {
 			return nil
 		}
+		if err := allow(); err != nil {
+			return err
+		}
 		if err := q.UpdateSeal(ctx, s); err != nil {
 			return err
 		}
@@ -260,7 +288,7 @@ func (a *App) UpdateSeal(ctx context.Context, owner Caller, id string, p SealPat
 }
 
 // SetSealAccess is the only thing an administrator can change about a seal.
-func (a *App) SetSealAccess(ctx context.Context, actor User, id, access string) (out AdminSeal, err error) {
+func (a *App) SetSealAccess(ctx context.Context, actor Caller, id, access string) (out AdminSeal, err error) {
 	if err := checkAccess(access); err != nil {
 		return out, err
 	}
@@ -290,7 +318,8 @@ func (a *App) SetSealAccess(ctx context.Context, actor User, id, access string) 
 	return out, err
 }
 
-func (a *App) BurnSeal(ctx context.Context, owner Caller, id string) (Seal, error) {
+// BurnSeal asks allow, which can refuse, only if there is something to burn.
+func (a *App) BurnSeal(ctx context.Context, owner Caller, id string, allow func() error) (Seal, error) {
 	var s store.Seal
 	err := a.store.Tx(ctx, func(q store.Queries) (err error) {
 		if err := a.recheck(ctx, q, owner); err != nil {
@@ -299,17 +328,21 @@ func (a *App) BurnSeal(ctx context.Context, owner Caller, id string) (Seal, erro
 		if s, err = ownedSeal(ctx, q, owner.User, id); err != nil {
 			return err
 		}
-		s, _, err = a.burn(ctx, q, s, store.BurnOwner, "burned")
+		var burned bool
+		if s, burned, err = a.burn(ctx, q, s, store.BurnOwner, "burned"); err == nil && burned {
+			err = allow()
+		}
 		return err
 	})
 	if err != nil {
 		return Seal{}, err
 	}
+	a.downloads.cut(id)
 	a.removeBlobs(ctx, id)
 	return ownSeal(s, a.now()), nil
 }
 
-func (a *App) AdminBurnSeal(ctx context.Context, actor User, id string) (AdminSeal, error) {
+func (a *App) AdminBurnSeal(ctx context.Context, actor Caller, id string) (AdminSeal, error) {
 	var s store.Seal
 	err := a.adminTx(ctx, actor, func(q store.Queries) (err error) {
 		if s, err = q.SealByID(ctx, id); err != nil {
@@ -325,12 +358,13 @@ func (a *App) AdminBurnSeal(ctx context.Context, actor User, id string) (AdminSe
 	if err != nil {
 		return AdminSeal{}, err
 	}
+	a.downloads.cut(id)
 	a.removeBlobs(ctx, id)
 	return adminSeal(s, a.now()), nil
 }
 
-// burn ends a seal and all its tickets. The caller removes the file after the
-// commit. burned is false when nothing was left to end.
+// burn ends a seal and all its tickets. The caller stops the downloads and
+// removes the file after the commit. burned is false when nothing was left to end.
 func (a *App) burn(ctx context.Context, q store.Queries, s store.Seal, reason, event string) (_ store.Seal, burned bool, err error) {
 	now := a.now()
 	if s.BurnedAt == nil && expired(s, now) {

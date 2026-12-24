@@ -40,6 +40,7 @@ test('a new user must replace the temporary password, and a reroll ends the sess
   await admin.goto(`${server.url}/admin/users`)
   await admin.getByRole('button', { name: 'Manage budi' }).click()
   await admin.getByRole('dialog').getByRole('button', { name: 'New temporary password' }).click()
+  await admin.getByRole('dialog', { name: /Replace the password of budi/ }).getByRole('button', { name: 'Replace password' }).click()
   await expect(admin.getByRole('dialog', { name: /Temporary password for budi/ })).toBeVisible()
   await user.reload()
   await expect(user.getByRole('button', { name: 'Log in' })).toBeVisible()

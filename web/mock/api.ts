@@ -34,7 +34,7 @@ export function createMockApi({ empty }: { empty: boolean }) {
   const audit: AuditEntry[] = []
   const apiTokens: (ApiToken & { owner: string })[] = []
   const sessions = new Map<string, string>()
-  const tickets = new Map<string, { seal: string; expires: number }>()
+  const tickets = new Map<string, { seal: string; openToken: string; expires: number }>()
   const settings: Settings = {
     registrationOpen: true,
     maxSealBytes: 20 * 1024 ** 2,
@@ -92,6 +92,12 @@ export function createMockApi({ empty }: { empty: boolean }) {
     addUser('sari', 'password', 'user')
     addUser('budi.pratama', 'password', 'user', true)
     const now = Date.now()
+    // Enough for a second page in the admin lists.
+    for (let day = 130; day > 10; day--) {
+      const at = iso(now - (day / 5) * DAY)
+      addSeal('sari', { createdAt: at, expiresAt: at, status: 'burned', burnedAt: at, burnReason: 'expired' })
+      log('admin', 'settings_changed', '', `userQuotaBytes: ${day} MiB`)
+    }
     addSeal('admin', {
       label: 'Old VPN profile',
       createdAt: iso(now - 9 * DAY),
@@ -175,7 +181,7 @@ export function createMockApi({ empty }: { empty: boolean }) {
   }
 
   async function route(request: Request): Promise<Response> {
-    const { pathname } = new URL(request.url)
+    const { pathname, searchParams } = new URL(request.url)
     const cookie = /mock_session=([\w-]+)/.exec(request.headers.get('cookie') ?? '')?.[1] ?? ''
     const user = users.find((candidate) => candidate.id === sessions.get(cookie) && !candidate.disabled)
     const [, , area, id = '', verb = ''] = pathname.split('/')
@@ -240,7 +246,7 @@ export function createMockApi({ empty }: { empty: boolean }) {
 
     if (area === 'admin') {
       if (user.role !== 'admin') throw new Failure(403, 'forbidden')
-      return admin(request.method, id, verb, pathname.split('/')[5], body, user)
+      return admin(request.method, id, verb, pathname.split('/')[5], body, user, searchParams)
     }
     if (area === 'tokens') return tokens(request.method, id, body, user)
     if (area !== 'seals') throw new Failure(404, 'not_found')
@@ -276,7 +282,7 @@ export function createMockApi({ empty }: { empty: boolean }) {
     request: Request,
     id: string,
     verb: string,
-    body: { linkProof: string; openToken: string },
+    body: { linkProof: string; openToken: string; ticket: string },
     user?: MockUser,
   ) {
     const seal = seals.find((s) => s.id === id)
@@ -287,6 +293,10 @@ export function createMockApi({ empty }: { empty: boolean }) {
       if (ticket?.seal !== id || ticket.expires < Date.now()) throw new Failure(404, 'seal_unavailable')
       if (loginRequired) throw new Failure(401, 'login_required')
       return new Response(seal.secret.blob, { headers: { 'content-type': 'application/octet-stream' } })
+    }
+    const issued = tickets.get(body.ticket)
+    if (verb === 'unlock' && issued?.seal === id && issued.openToken === body.openToken && issued.expires > Date.now()) {
+      return json({ ticketExpiresAt: iso(issued.expires) })
     }
     if (seal.status === 'burned' || sha(body.linkProof) !== seal.secret.linkProofHash) {
       throw new Failure(404, 'seal_unavailable')
@@ -320,10 +330,9 @@ export function createMockApi({ empty }: { empty: boolean }) {
     seal.viewCount++
     seal.events.unshift({ at: iso(Date.now()), type: 'opened', detail: '' })
     if (seal.viewCount === seal.maxViews) burn(seal, 'views')
-    const ticket = token(32)
     const expires = Math.min(Date.now() + 15 * 60_000, Date.parse(seal.expiresAt))
-    tickets.set(ticket, { seal: id, expires })
-    return json({ ticket, ticketExpiresAt: iso(expires) })
+    tickets.set(body.ticket, { seal: id, openToken: body.openToken, expires })
+    return json({ ticketExpiresAt: iso(expires) })
   }
 
   function tokens(
@@ -362,12 +371,20 @@ export function createMockApi({ empty }: { empty: boolean }) {
     verb: string | undefined,
     body: { username?: string; role?: User['role']; disabled?: boolean },
     actor: MockUser,
+    params: URLSearchParams,
   ) {
-    if (area === 'audit') return json({ entries: audit })
+    if (area === 'audit') {
+      const { items, next } = page(audit, params)
+      return json({ entries: items, next })
+    }
     if (area === 'settings') return json(method === 'PATCH' ? Object.assign(settings, body) : settings)
     if (area === 'seals') {
       if (!id) {
-        return json({ seals: seals.map(adminSeal), usedBytes: used(), quotaBytes: settings.serverQuotaBytes })
+        const { items, next } = page(
+          seals.filter((seal) => seal.status === (params.get('status') ?? 'active')),
+          params,
+        )
+        return json({ seals: items.map(adminSeal), next, usedBytes: used(), quotaBytes: settings.serverQuotaBytes })
       }
       const seal = find(seals, (s) => s.id === id)
       if (verb === 'burn') burn(seal, 'admin')
@@ -417,6 +434,15 @@ export function createMockApi({ empty }: { empty: boolean }) {
       return json({ error: { code: 'internal', message: 'mock failure' } }, 500)
     }
   }
+}
+
+const PAGE_SIZE = 100
+
+function page<T extends { id: string | number }>(all: T[], params: URLSearchParams) {
+  const before = params.get('before')
+  const start = before ? all.findIndex((item) => String(item.id) === before) + 1 : 0
+  const items = all.slice(start, start + PAGE_SIZE)
+  return { items, next: start + PAGE_SIZE < all.length ? String(items.at(-1)!.id) : null }
 }
 
 function omit<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {

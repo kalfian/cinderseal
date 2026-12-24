@@ -21,6 +21,9 @@ export function LoginPage() {
           t('login.closed')
         )}
       </p>
+      <TextLink to="/integrations" className="justify-self-start text-sm text-muted">
+        {t('mcp.title')}
+      </TextLink>
     </AuthPage>
   )
 }

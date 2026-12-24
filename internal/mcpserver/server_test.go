@@ -315,6 +315,33 @@ func TestOpenSurvivesFailures(t *testing.T) {
 	a.fails("open_seal", args, "seal_unavailable")
 }
 
+func TestOpenResumesLostUnlock(t *testing.T) {
+	var lose atomic.Int32
+	srv := servertest.Start(t, func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/unlock") && lose.Add(-1) >= 0 {
+				next.ServeHTTP(httptest.NewRecorder(), r)
+				panic(http.ErrAbortHandler)
+			}
+			next.ServeHTTP(w, r)
+		})
+	})
+	a := newAgent(t, srv, t.TempDir())
+	made := a.ok("create_seal", obj{"text": "precious", "maxViews": 1})
+	args := obj{"link": made["link"], "password": made["password"]}
+	lose.Store(3) // every attempt of one call
+	if msg := a.fails("open_seal", args, "a view may have been used"); !strings.Contains(msg, "does not use another view") {
+		t.Error(msg)
+	}
+	if n := a.views(made["id"]); n != 1 {
+		t.Fatalf("%v views", n)
+	}
+	if opened := a.ok("open_seal", args); opened["untrustedText"] != "precious" {
+		t.Errorf("%v", opened)
+	}
+	a.fails("open_seal", args, "seal_unavailable")
+}
+
 func TestParallelOpens(t *testing.T) {
 	a := newAgent(t, servertest.Start(t, nil), t.TempDir())
 	made := a.ok("create_seal", obj{"text": "x", "maxViews": 1})

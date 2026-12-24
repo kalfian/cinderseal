@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kalfian/cinderseal/internal/app"
@@ -32,14 +33,25 @@ type Server struct {
 	mux     *http.ServeMux
 	csrf    *http.CrossOriginProtection
 
+	proxyWarning sync.Once
+
 	loginByIP     *limiter
 	loginByIPUser *limiter
+	loginBySite   *limiter
+	loginDone     *limiter
 	setupLimit    *limiter
 	registerLimit *limiter
 	passwordLimit *limiter
 	openLimit     *limiter
 	missLimit     *limiter
 	tokenLimit    *limiter
+	newTokenLimit *limiter
+	changeLimit   *limiter
+	burnLimit     *limiter
+
+	uploads   *gate
+	downloads *gate
+	stall     time.Duration // tests use a short one
 }
 
 func New(o Options) (*Server, error) {
@@ -51,6 +63,8 @@ func New(o Options) (*Server, error) {
 
 		loginByIP:     newLimiter(50, 15*time.Minute, now),
 		loginByIPUser: newLimiter(10, 15*time.Minute, now),
+		loginBySite:   newLimiter(500, 15*time.Minute, now), // IPv6 only
+		loginDone:     newLimiter(30, 15*time.Minute, now),  // successful ones
 		setupLimit:    newLimiter(10, 15*time.Minute, now),
 		registerLimit: newLimiter(10, time.Hour, now),
 		passwordLimit: newLimiter(10, 15*time.Minute, now),
@@ -58,6 +72,14 @@ func New(o Options) (*Server, error) {
 		openLimit:  newLimiter(900, 15*time.Minute, now),
 		missLimit:  newLimiter(60, 15*time.Minute, now), // unknown seals and wrong link proofs
 		tokenLimit: newLimiter(60, 15*time.Minute, now), // invalid API tokens
+		// These three count per user.
+		newTokenLimit: newLimiter(30, time.Hour, now),
+		changeLimit:   newLimiter(300, time.Hour, now),
+		burnLimit:     newLimiter(300, time.Hour, now),
+
+		uploads:   newGate(maxUploadsPerClient),
+		downloads: newGate(maxDownloadsPerClient),
+		stall:     stallTimeout,
 	}
 	// Without Sec-Fetch-Site the check compares Origin with Host, which a
 	// proxy may rewrite. The public origin is always ours.
@@ -109,8 +131,10 @@ func (s *Server) routes() {
 	s.handle("GET /api/admin/audit", s.admin(s.adminAudit))
 }
 
-// HandleMCP serves the MCP endpoint, which authenticates by itself.
-func (s *Server) HandleMCP(h http.Handler) {
+// HandleMCP serves the MCP endpoint, which authenticates by itself, and the
+// public instructions for agents.
+func (s *Server) HandleMCP(h, guide http.Handler) {
+	s.mux.Handle("GET /llms.txt", guide)
 	s.mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		h.ServeHTTP(w, r)
@@ -125,9 +149,6 @@ type handlerFunc func(w http.ResponseWriter, r *http.Request) error
 
 // callerHandler also gets the user of the session or API token.
 type callerHandler func(w http.ResponseWriter, r *http.Request, c app.Caller) error
-
-// userHandler also gets the signed-in user.
-type userHandler func(w http.ResponseWriter, r *http.Request, u app.User) error
 
 // handle adds a route that refuses API tokens.
 func (s *Server) handle(pattern string, h handlerFunc) {
@@ -165,6 +186,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
 		h.Set("Cache-Control", "no-store")
 	}
+	s.warnAboutProxy(r)
 	if err := s.csrf.Check(r); err != nil {
 		e := *app.ErrForbidden
 		e.Message = "Cross-origin request rejected."
@@ -175,7 +197,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // HTTPServer returns a server with timeouts for small requests. Handlers that
-// move blobs call allowSlowTransfer.
+// move blobs call startTransfer.
 func (s *Server) HTTPServer() *http.Server {
 	return &http.Server{
 		Addr:              s.cfg.Addr,
@@ -187,18 +209,4 @@ func (s *Server) HTTPServer() *http.Server {
 		MaxHeaderBytes:    64 << 10,
 		ErrorLog:          slog.NewLogLogger(s.log.Handler(), slog.LevelWarn),
 	}
-}
-
-// slowTransfer lets 100 MiB through at about 0.5 Mbit/s.
-const slowTransfer = 30 * time.Minute
-
-// allowSlowTransfer extends the deadlines of the current request. Call it only
-// after authorization, so strangers cannot hold connections open.
-func allowSlowTransfer(w http.ResponseWriter) error {
-	c := http.NewResponseController(w)
-	deadline := time.Now().Add(slowTransfer)
-	if err := c.SetReadDeadline(deadline); err != nil {
-		return err
-	}
-	return c.SetWriteDeadline(deadline)
 }

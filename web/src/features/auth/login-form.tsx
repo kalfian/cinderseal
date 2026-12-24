@@ -7,10 +7,18 @@ import { ErrorNotice } from '../../components/notice'
 import { useI18n } from '../../i18n'
 import { normalizeUsername, onlyErrors } from '../../lib/account-rules'
 import { api } from '../../lib/api'
+import type { User } from '../../lib/api-types'
 import { useAction } from '../../lib/hooks'
 
 /** Used on the login page and wherever a session is needed without leaving the page. */
-export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
+export function LoginForm({
+  onSuccess,
+  onTemporaryPassword,
+}: {
+  onSuccess?: () => void
+  /** Called instead of signing in, because signing in would replace the whole page with the password change. */
+  onTemporaryPassword?: (user: User) => void
+}) {
   const { t } = useI18n()
   const { signIn } = useSession()
   const [username, setUsername] = useState('')
@@ -31,6 +39,10 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
     if (found) return
     await run(async () => {
       const { user } = await api.login({ username: normalizeUsername(username), password })
+      if (user.mustChangePassword && onTemporaryPassword) {
+        onTemporaryPassword(user)
+        return
+      }
       signIn(user)
       onSuccess?.()
     })

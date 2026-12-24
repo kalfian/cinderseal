@@ -11,6 +11,8 @@ CinderSeal offers two MCP servers. They can be used together.
 
 Creating and opening need the plaintext and the password. If the server's endpoint did that, the server would see them and the encryption would no longer be end-to-end. So these tools exist only in the local server, which encrypts and decrypts on your computer and uses the [API](API.md).
 
+Every server also publishes setup instructions for agents at `/llms.txt`, without a login. Give an agent that address, such as `https://seal.example.com/llms.txt`, and it can read what to do and what it needs. Opening `/mcp` in a browser shows the same text.
+
 Both need an API token from **Menu > API & integrations**. Grant only the scopes the agent needs.
 
 ## Endpoint on the server

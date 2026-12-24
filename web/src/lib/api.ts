@@ -6,13 +6,13 @@ import type {
   AuditEntry,
   Role,
   Seal,
+  SealFacts,
   SealEvent,
   SealInfo,
   SealMeta,
   SealPatch,
   Settings,
   Status,
-  Ticket,
   TokenScope,
   User,
 } from './api-types'
@@ -105,6 +105,21 @@ async function call<T>(method: string, path: string, json?: unknown): Promise<T>
 }
 
 const id = encodeURIComponent
+const query = (params: Record<string, string | undefined>) =>
+  new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => entry[1] !== undefined))
+
+export interface AdminSealPage {
+  seals: AdminSeal[]
+  next: string | null
+  usedBytes: number
+  quotaBytes: number
+}
+
+export interface AuditPageData {
+  entries: AuditEntry[]
+  next: string | null
+}
+
 export type Progress = (fraction: number) => void
 
 /** XMLHttpRequest because fetch cannot report upload progress. */
@@ -176,8 +191,9 @@ export const api = {
 
   openInfo: (sealId: string, linkProof: string) =>
     call<SealInfo>('POST', `/api/open/${id(sealId)}/info`, { linkProof }),
-  unlock: (sealId: string, body: { linkProof: string; openToken: string }) =>
-    call<Ticket>('POST', `/api/open/${id(sealId)}/unlock`, body),
+  /** Repeating a request with the same ticket never uses a second view. */
+  unlock: (sealId: string, body: { linkProof: string; openToken: string; ticket: string }) =>
+    call<{ ticketExpiresAt: string }>('POST', `/api/open/${id(sealId)}/unlock`, body),
   downloadBlob,
 
   admin: {
@@ -189,12 +205,13 @@ export const api = {
     updateUser: (userId: string, patch: { role?: Role; disabled?: boolean }) =>
       call<{ user: AdminUser }>('PATCH', `/api/admin/users/${id(userId)}`, patch),
     deleteUser: (userId: string) => call<{ burnedSeals: number }>('DELETE', `/api/admin/users/${id(userId)}`),
-    seals: () => call<{ seals: AdminSeal[]; usedBytes: number; quotaBytes: number }>('GET', '/api/admin/seals'),
+    seals: (status: SealFacts['status'], before?: string) =>
+      call<AdminSealPage>('GET', `/api/admin/seals?${query({ status, before })}`),
     setSealAccess: (sealId: string, access: Access) =>
       call<{ seal: AdminSeal }>('PATCH', `/api/admin/seals/${id(sealId)}`, { access }),
     burnSeal: (sealId: string) => call<{ seal: AdminSeal }>('POST', `/api/admin/seals/${id(sealId)}/burn`),
     settings: () => call<Settings>('GET', '/api/admin/settings'),
     updateSettings: (patch: Partial<Settings>) => call<Settings>('PATCH', '/api/admin/settings', patch),
-    audit: () => call<{ entries: AuditEntry[] }>('GET', '/api/admin/audit'),
+    audit: (before?: string) => call<AuditPageData>('GET', `/api/admin/audit?${query({ before })}`),
   },
 }

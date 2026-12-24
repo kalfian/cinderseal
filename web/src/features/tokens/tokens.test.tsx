@@ -114,17 +114,41 @@ describe('creating a token', () => {
   })
 })
 
-it('offers an MCP configuration with this server and a placeholder token', async () => {
-  const { actor } = open()
-  await actor.click(await screen.findByRole('button', { name: 'Copy configuration' }))
-  expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
-    mcpServers: {
-      cinderseal: {
-        command: 'cinderseal',
-        args: ['mcp'],
-        env: { CINDERSEAL_URL: window.location.origin, CINDERSEAL_TOKEN: 'cs_YOUR_TOKEN' },
+describe('MCP guide', () => {
+  const origin = window.location.origin
+
+  it('copies a command for each server and a configuration, all with a placeholder token', async () => {
+    const { actor } = open()
+    await screen.findByRole('heading', { name: 'Connect an AI agent' })
+    const copied = async (button: string) => {
+      await actor.click(screen.getByRole('button', { name: button }))
+      return navigator.clipboard.readText()
+    }
+    expect(await copied('Copy address')).toBe(`${origin}/llms.txt`)
+    expect(await copied('Copy server command')).toBe(
+      `claude mcp add --transport http cinderseal ${origin}/mcp \\\n  --header "Authorization: Bearer cs_YOUR_TOKEN"`,
+    )
+    expect(await copied('Copy local command')).toBe(
+      `claude mcp add cinderseal-local \\\n  -e CINDERSEAL_URL=${origin} -e CINDERSEAL_TOKEN=cs_YOUR_TOKEN \\\n  -- cinderseal mcp`,
+    )
+    expect(JSON.parse(await copied('Copy configuration'))).toEqual({
+      mcpServers: {
+        'cinderseal-local': {
+          command: 'cinderseal',
+          args: ['mcp'],
+          env: { CINDERSEAL_URL: origin, CINDERSEAL_TOKEN: 'cs_YOUR_TOKEN' },
+        },
       },
-    },
+    })
   })
-  expect(screen.getByText(/The AI provider sees/)).toBeVisible()
+
+  it('says what each server can do, and what the AI provider sees', async () => {
+    open()
+    const remote = within(await screen.findByRole('region', { name: 'On this server' }))
+    expect(remote.getByText(/cannot create or open seals/)).toBeVisible()
+    const local = within(screen.getByRole('region', { name: 'On your computer' }))
+    expect(local.getByText(/also creates and opens seals/)).toBeVisible()
+    expect(local.getByText(/CINDERSEAL_FILES_DIR/)).toBeVisible()
+    expect(screen.getByText(/The AI provider sees/)).toBeVisible()
+  })
 })

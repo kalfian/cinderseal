@@ -69,6 +69,7 @@ func Open(ctx context.Context, dataDir string) (*Store, error) {
 		"synchronous(FULL)", // a lost commit could give a view back
 		"foreign_keys(1)",
 		"secure_delete(1)",
+		"temp_store(MEMORY)", // the container has no writable /tmp
 	}}
 	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: path, RawQuery: q.Encode()}).String())
 	if err != nil {

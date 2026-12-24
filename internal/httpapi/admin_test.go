@@ -239,14 +239,14 @@ func TestAudit(t *testing.T) {
 		admin.do("PATCH", "/api/admin/settings", obj{"registrationOpen": false}).ok(200)
 		admin.do("PATCH", "/api/admin/settings", obj{"registrationOpen": true}).ok(200)
 	}
-	if n := len(admin.do("GET", "/api/admin/audit", nil).ok(200)["entries"].([]any)); n != 200 {
+	if n := len(admin.do("GET", "/api/admin/audit", nil).ok(200)["entries"].([]any)); n != 100 {
 		t.Errorf("%d entries", n)
 	}
 	h.clock.Advance(90*24*time.Hour + time.Second)
 	if err := h.app.Cleanup(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if e, _ := h.store.LatestAudit(t.Context(), 1); len(e) != 0 {
+	if e, _ := h.store.AuditPage(t.Context(), 1<<62, 1); len(e) != 0 {
 		t.Error("old audit entries survived cleanup")
 	}
 }

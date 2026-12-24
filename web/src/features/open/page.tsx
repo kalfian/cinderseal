@@ -6,7 +6,7 @@ import { InsecureContext } from '../../components/insecure'
 import { WorkProgress } from '../../components/meter'
 import { ErrorNotice, LoadState } from '../../components/notice'
 import { useI18n } from '../../i18n'
-import { hasCode } from '../../lib/errors'
+import { needsLogin } from '../../lib/errors'
 import { Contents } from './contents'
 import { Envelope } from './envelope'
 import type { OpenState } from './machine'
@@ -75,14 +75,14 @@ function Step({ state, seal }: { state: Exclude<OpenState, { step: 'opened' }>; 
     case 'working':
       return <Working phase={state.phase} progress={state.progress} />
     case 'interrupted': {
-      const retry = () => void seal.retryDownload(state.grant)
-      const loginNeeded = ['login_required', 'unauthorized', 'password_change_required'].some((code) =>
-        hasCode(state.error, code),
-      )
+      const retry = () => void seal.resumeGrant(state.grant)
+      const { confirmed } = state.grant.ticket
       return (
         <div className="grid justify-items-start gap-5">
-          <PageHeading title={t('open.interrupted.title')}>{t('open.interrupted.body')}</PageHeading>
-          {loginNeeded ? (
+          <PageHeading title={t(confirmed ? 'open.interrupted.title' : 'open.unconfirmed.title')}>
+            {t(confirmed ? 'open.interrupted.body' : 'open.unconfirmed.body')}
+          </PageHeading>
+          {needsLogin(state.error) ? (
             <div className="w-full">
               <InlineLogin onSignedIn={retry} />
             </div>
@@ -90,7 +90,7 @@ function Step({ state, seal }: { state: Exclude<OpenState, { step: 'opened' }>; 
             <>
               <ErrorNotice error={state.error} />
               <Button look="wax" onClick={retry}>
-                {t('open.interrupted.retry')}
+                {t(confirmed ? 'open.interrupted.retry' : 'app.retry')}
               </Button>
             </>
           )}
@@ -108,7 +108,7 @@ function LoadStateText({ children }: { children: ReactNode }) {
   )
 }
 
-const PHASES = { keys: 'open.keys', download: 'open.downloading', decrypt: 'open.decrypting' } as const
+const PHASES = { keys: 'open.keys', retry: 'open.retrying', download: 'open.downloading', decrypt: 'open.decrypting' } as const
 
 function Working({ phase, progress }: { phase: keyof typeof PHASES; progress?: number }) {
   const { t } = useI18n()

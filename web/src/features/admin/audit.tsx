@@ -1,21 +1,28 @@
 import { PageHeading } from '../../components/heading'
+import { PagedList } from '../../components/load-more'
 import { ErrorNotice, LoadState } from '../../components/notice'
 import { useI18n } from '../../i18n'
-import { api } from '../../lib/api'
+import { api, type AuditPageData } from '../../lib/api'
 import { auditActionText } from './audit-text'
-import { useLoad } from '../../lib/hooks'
+import { usePages } from '../../lib/hooks'
+
+const append = (shown: AuditPageData, page: AuditPageData) => ({
+  ...page,
+  entries: [...shown.entries, ...page.entries],
+})
 
 export function AuditPage() {
   const i18n = useI18n()
   const { t, dateTime } = i18n
-  const { data, error, reload } = useLoad(api.admin.audit)
+  const list = usePages(api.admin.audit, append)
+  const { data, error, reload } = list
   return (
     <div className="grid gap-6">
       <PageHeading title={t('admin.audit')}>{t('audit.intro')}</PageHeading>
       {data ? <ErrorNotice error={error} /> : <LoadState error={error} retry={reload} />}
       {data?.entries.length === 0 && <p className="text-muted">{t('audit.empty')}</p>}
       {data && (
-        <ol>
+        <PagedList list={list} count={data.entries.length}>
           {data.entries.map((entry) => (
             <li
               key={entry.id}
@@ -36,7 +43,7 @@ export function AuditPage() {
               </span>
             </li>
           ))}
-        </ol>
+        </PagedList>
       )}
     </div>
   )

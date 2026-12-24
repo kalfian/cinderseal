@@ -17,6 +17,7 @@ import { encryptSeal, generatePassword } from '../../lib/crypto'
 import { hasCode } from '../../lib/errors'
 import { useAction } from '../../lib/hooks'
 import { draftProblems, expirySeconds, viewLimit, type Draft } from '../../lib/seal-rules'
+import { ChangePasswordForm } from '../auth/change-password'
 import { LoginForm } from '../auth/login-form'
 import { AccessChoices } from '../seals/access-choices'
 import { ExpiryChoice, ViewsChoice } from './burn-rules'
@@ -50,7 +51,7 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
   }))
   const [errors, setErrors] = useState<ReturnType<typeof validate>>()
   const [upload, setUpload] = useState<number>()
-  const [needsLogin, setNeedsLogin] = useState(false)
+  const [account, setAccount] = useState<AccountStep>()
   const { busy, error, run } = useAction()
   const change = (part: Partial<Draft>) => setDraft((current) => ({ ...current, ...part }))
 
@@ -106,7 +107,8 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
           maxViews,
         })
       } catch (cause) {
-        if (hasCode(cause, 'unauthorized')) setNeedsLogin(true)
+        if (hasCode(cause, 'unauthorized')) setAccount({ step: 'login' })
+        if (hasCode(cause, 'password_change_required')) setAccount({ step: 'password' })
         throw cause
       }
     })
@@ -157,7 +159,7 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
             {busy ? (
               <WorkProgress label={t(upload === undefined ? 'create.encrypting' : 'create.uploading')} value={upload} />
             ) : (
-              !needsLogin && <ErrorNotice error={error} />
+              !account && <ErrorNotice error={error} />
             )}
           </div>
           <Button type="submit" look="wax" busy={busy} className="min-h-13 text-lg">
@@ -165,20 +167,46 @@ function CreateForm({ onSealed }: { onSealed: (result: SealedResult) => void }) 
           </Button>
         </div>
       </Form>
-      {busy && (
+      {(busy || draft.text || draft.files.length > 0 || draft.label) && (
         <LeaveGuard
-          title={t('create.leave.title')}
-          body={t('create.leave.body')}
+          title={t(busy ? 'create.leave.title' : 'create.discard.title')}
+          body={t(busy ? 'create.leave.body' : 'create.discard.body')}
           stay={t('result.leave.stay')}
           leave={t('result.leave.go')}
         />
       )}
-      {needsLogin && (
-        <Dialog title={t('create.login.title')} onClose={() => setNeedsLogin(false)}>
-          <p className="mb-5 text-muted">{t('create.login.body')}</p>
-          <LoginForm onSuccess={() => setNeedsLogin(false)} />
-        </Dialog>
-      )}
+      {account && <AccountDialog account={account} onChange={setAccount} />}
     </div>
+  )
+}
+
+type AccountStep = { step: 'login' } | { step: 'password'; username?: string }
+
+/** Gets a working session back without leaving the page, so the letter survives. */
+function AccountDialog({
+  account,
+  onChange,
+}: {
+  account: AccountStep
+  onChange: (account: AccountStep | undefined) => void
+}) {
+  const { t } = useI18n()
+  const close = () => onChange(undefined)
+  if (account.step === 'password') {
+    return (
+      <Dialog key="password" title={t('password.forced.title')} onClose={close}>
+        <p className="mb-5 text-muted">{t('create.password.forced')}</p>
+        <ChangePasswordForm forced username={account.username} onSuccess={close} />
+      </Dialog>
+    )
+  }
+  return (
+    <Dialog key="login" title={t('create.login.title')} onClose={close}>
+      <p className="mb-5 text-muted">{t('create.login.body')}</p>
+      <LoginForm
+        onSuccess={close}
+        onTemporaryPassword={({ username }) => onChange({ step: 'password', username })}
+      />
+    </Dialog>
   )
 }

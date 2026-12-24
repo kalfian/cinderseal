@@ -58,6 +58,9 @@ func (a *App) startSession(ctx context.Context, q store.Queries, u store.User) (
 	if u.TempPasswordExpiresAt != nil && u.TempPasswordExpiresAt.Before(expires) {
 		expires = *u.TempPasswordExpiresAt
 	}
+	if err := q.DeleteOldSessions(ctx, u.ID, maxSessions-1); err != nil {
+		return SignIn{}, err
+	}
 	token, hash := NewToken()
 	return SignIn{User: publicUser(u), Token: token, ExpiresAt: expires}, q.InsertSession(ctx, hash, u.ID, now, expires)
 }
@@ -218,14 +221,11 @@ func (a *App) Login(ctx context.Context, username, password string) (in SignIn, 
 
 // ChangePassword ends all sessions of the user and starts a new one. API
 // tokens stay.
-func (a *App) ChangePassword(ctx context.Context, userID, current, next string) (in SignIn, err error) {
+func (a *App) ChangePassword(ctx context.Context, c Caller, current, next string) (in SignIn, err error) {
 	if err := checkPassword("newPassword", next); err != nil {
 		return in, err
 	}
-	u, err := a.store.UserByID(ctx, userID)
-	if errors.Is(err, store.ErrNotFound) {
-		return in, ErrUnauthorized
-	}
+	u, err := a.sessionUser(ctx, a.store.Queries, c.cred)
 	if err != nil {
 		return in, err
 	}
@@ -244,11 +244,8 @@ func (a *App) ChangePassword(ctx context.Context, userID, current, next string) 
 		return in, err
 	}
 	err = a.store.Tx(ctx, func(q store.Queries) error {
-		cur, err := q.UserByID(ctx, userID)
-		if errors.Is(err, store.ErrNotFound) || err == nil && (cur.Disabled || cur.PasswordHash != u.PasswordHash) {
-			// Rerolled, disabled or changed elsewhere meanwhile: that ended this session.
-			return ErrUnauthorized
-		}
+		// Also ended by a reroll, a change elsewhere or disabling meanwhile.
+		cur, err := a.sessionUser(ctx, q, c.cred)
 		if err != nil {
 			return err
 		}
@@ -256,7 +253,7 @@ func (a *App) ChangePassword(ctx context.Context, userID, current, next string) 
 		if err := q.UpdateUser(ctx, cur); err != nil {
 			return err
 		}
-		if err := q.DeleteUserSessions(ctx, userID); err != nil {
+		if err := q.DeleteUserSessions(ctx, cur.ID); err != nil {
 			return err
 		}
 		in, err = a.startSession(ctx, q, cur)

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -67,12 +68,12 @@ func (s *Server) scoped(scope string, h callerHandler) handlerFunc {
 func (s *Server) user(h callerHandler) handlerFunc { return s.scoped("", h) }
 
 // admin is user for administrators only.
-func (s *Server) admin(h userHandler) handlerFunc {
+func (s *Server) admin(h callerHandler) handlerFunc {
 	return s.user(func(w http.ResponseWriter, r *http.Request, c app.Caller) error {
 		if !c.IsAdmin() {
 			return app.ErrForbidden
 		}
-		return h(w, r, c.User)
+		return h(w, r, c)
 	})
 }
 
@@ -149,25 +150,26 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	// There is no limit per username alone: it would let anyone lock a user out.
-	ip := s.clientKey(r)
+	ip := clientIP(r, s.cfg.TrustedProxies)
 	name := strings.ToLower(in.Username)
-	pair := ip + " " + name[:min(len(name), 33)] // longer names never exist; keep keys small
-	if err := s.loginByIP.Take(ip); err != nil {
-		return err
+	pair := limitKey(ip, 64) + " " + name[:min(len(name), 33)] // longer names never exist; keep keys small
+	failure := []attempt{{s.loginByIP, limitKey(ip, 64)}, {s.loginByIPUser, pair}}
+	if ip.Is6() { // many get a whole /48, which is 65536 times a /64
+		failure = append(failure, attempt{s.loginBySite, limitKey(ip, 48)})
 	}
-	if err := s.loginByIPUser.Take(pair); err != nil {
-		s.loginByIP.Refund(ip)
+	success := []attempt{{s.loginDone, pair}}
+	if err := takeAll(slices.Concat(failure, success)); err != nil {
 		return err
 	}
 	res, err := s.app.Login(r.Context(), in.Username, in.Password)
 	if err != nil {
+		refundAll(success)
 		if !errors.Is(err, app.ErrInvalidCredentials) {
-			s.loginByIP.Refund(ip)
-			s.loginByIPUser.Refund(pair)
+			refundAll(failure)
 		}
 		return err
 	}
-	s.loginByIP.Refund(ip)
+	refundAll(failure)
 	s.loginByIPUser.Reset(pair)
 	return s.signedIn(w, r, http.StatusOK, res)
 }
@@ -196,7 +198,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
 	if err := s.passwordLimit.Take(key); err != nil {
 		return err
 	}
-	res, err := s.app.ChangePassword(r.Context(), u.ID, in.CurrentPassword, in.NewPassword)
+	res, err := s.app.ChangePassword(r.Context(), u, in.CurrentPassword, in.NewPassword)
 	if err != nil {
 		if !errors.Is(err, app.ErrWrongPassword) {
 			s.passwordLimit.Refund(key)

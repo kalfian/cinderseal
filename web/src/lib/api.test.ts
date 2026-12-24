@@ -29,7 +29,7 @@ describe('api', () => {
 
   it('keeps the details of an error', async () => {
     answer(403, { error: { code: 'wrong_password', message: 'x', attemptsRemaining: 3 } })
-    const error = await failure(api.unlock('s', { linkProof: 'p', openToken: 'o' }))
+    const error = await failure(api.unlock('s', { linkProof: 'p', openToken: 'o', ticket: 't' }))
     expect(error).toMatchObject({ code: 'wrong_password', status: 403, fields: { attemptsRemaining: 3 } })
   })
 
@@ -55,6 +55,17 @@ describe('api', () => {
     await failure(api.login({ username: 'a', password: 'b' }))
     expect(handler.mock.calls).toEqual([['unauthorized'], ['password_change_required']])
   })
+})
+
+it('pages through the admin lists', async () => {
+  const fetch = answer(200, { seals: [], next: null })
+  await api.admin.seals('burned', 'a b')
+  answer(200, { entries: [], next: null })
+  await api.admin.audit()
+  expect(fetch.mock.calls.map((call) => call[0])).toEqual([
+    '/api/admin/seals?status=burned&before=a+b',
+    '/api/admin/audit?',
+  ])
 })
 
 describe('errorText', () => {

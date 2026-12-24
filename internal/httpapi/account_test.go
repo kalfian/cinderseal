@@ -168,10 +168,17 @@ func TestLoginLimits(t *testing.T) {
 
 	h.clock.Advance(15 * time.Minute)
 	attacker.do("POST", "/api/login", creds("admin", adminPassword)).ok(200)
-	// Successful logins are free.
-	for range 60 {
+	// Successful logins have a limit of their own. Wrong passwords do not count
+	// towards it, and it applies to one address only.
+	for i := range 29 {
+		if i < 9 {
+			attacker.do("POST", "/api/login", creds("admin", "wrong-password")).fail(401, "invalid_credentials")
+		}
 		attacker.do("POST", "/api/login", creds("admin", adminPassword)).ok(200)
 	}
+	attacker.do("POST", "/api/login", creds("admin", adminPassword)).fail(429, "rate_limited")
+	attacker.do("POST", "/api/login", creds("nobody", "wrong-password")).fail(401, "invalid_credentials")
+	victim.do("POST", "/api/login", creds("admin", adminPassword)).ok(200)
 }
 
 func TestForcedPasswordChange(t *testing.T) {

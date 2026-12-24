@@ -4,7 +4,8 @@ import { api, ApiError } from '../../lib/api'
 import type { SealInfo, User } from '../../lib/api-types'
 import { decryptSeal, deriveKeys } from '../../lib/crypto'
 import { SealCryptoError } from '../../lib/crypto/types'
-import { readTicket } from '../../lib/tickets'
+import { readTicket, type StoredTicket } from '../../lib/tickets'
+import { wait } from '../../lib/wait'
 import { renderRoutes } from '../../test/render'
 import { OpenPage } from './page'
 
@@ -16,6 +17,8 @@ vi.mock('../../lib/crypto', async () => ({
   decryptSeal: vi.fn(),
 }))
 
+vi.mock('../../lib/wait', () => ({ wait: vi.fn(async () => {}) }))
+
 const info: SealInfo = {
   access: 'public',
   loginRequired: false,
@@ -26,7 +29,23 @@ const info: SealInfo = {
   viewsRemaining: 1,
   lockedUntil: null,
 }
-const ticket = { ticket: 'TICKET', ticketExpiresAt: new Date(Date.now() + 900_000).toISOString() }
+const ticketExpiresAt = new Date(Date.now() + 900_000).toISOString()
+const lost = new ApiError('network', 0)
+/** The ticket sent with each unlock. */
+const sentTickets = () => vi.mocked(api.unlock).mock.calls.map((call) => call[1].ticket)
+
+function storeAsAfterReload(change: Partial<StoredTicket> = {}) {
+  const ticket: StoredTicket = {
+    ticket: 'TICKET',
+    ticketExpiresAt,
+    confirmed: true,
+    lastView: true,
+    salt: 'SALT',
+    sizeBytes: 10,
+    ...change,
+  }
+  sessionStorage.setItem('cinderseal.ticket.seal1', JSON.stringify(ticket))
+}
 const routes = [{ path: '/s/:id', element: <OpenPage /> }]
 const open = (hash = '#LINKKEY', user: User | null = null) => renderRoutes(routes, `/s/seal1${hash}`, user)
 type Actor = ReturnType<typeof open>['actor']
@@ -40,7 +59,7 @@ beforeEach(() => {
   vi.mocked(deriveKeys).mockResolvedValue({ openToken: 'OPEN', encKey: {} as CryptoKey })
   vi.mocked(decryptSeal).mockResolvedValue({ text: 'the secret', files: [new File(['a'], 'a.txt')] })
   vi.spyOn(api, 'openInfo').mockResolvedValue(info)
-  vi.spyOn(api, 'unlock').mockResolvedValue(ticket)
+  vi.spyOn(api, 'unlock').mockResolvedValue({ ticketExpiresAt })
   vi.spyOn(api, 'downloadBlob').mockResolvedValue(new ArrayBuffer(8))
 })
 
@@ -53,9 +72,13 @@ describe('open page', () => {
     expect(await screen.findByRole('heading', { name: 'Seal opened' })).toHaveFocus()
     expect(screen.getByText('the secret')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Download a.txt' })).toBeVisible()
-    expect(api.unlock).toHaveBeenCalledWith('seal1', { linkProof: 'PROOF', openToken: 'OPEN' })
+    expect(api.unlock).toHaveBeenCalledWith('seal1', {
+      linkProof: 'PROOF',
+      openToken: 'OPEN',
+      ticket: expect.stringMatching(/^[\w-]{43}$/) as string,
+    })
     const stored = JSON.stringify({ ...sessionStorage, ...localStorage })
-    expect(stored).toContain('TICKET')
+    expect(stored).toContain(sentTickets()[0])
     expect(stored).not.toMatch(/LINKKEY|the password/)
   })
 
@@ -144,11 +167,12 @@ describe('open page', () => {
     await actor.click(await screen.findByRole('button', { name: 'Resume download' }))
     expect(await screen.findByText('the secret')).toBeVisible()
     expect(api.unlock).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(api.downloadBlob).mock.calls.map((call) => call[1])).toEqual(['TICKET', 'TICKET'])
+    const [sent] = sentTickets()
+    expect(vi.mocked(api.downloadBlob).mock.calls.map((call) => call[1])).toEqual([sent, sent])
   })
 
   it('reopens after a reload with the stored ticket, without a new view', async () => {
-    sessionStorage.setItem('cinderseal.ticket.seal1', JSON.stringify({ ...ticket, salt: 'SALT', sizeBytes: 10 }))
+    storeAsAfterReload()
     vi.mocked(decryptSeal).mockRejectedValueOnce(new SealCryptoError('decrypt_failed'))
     const { actor } = open()
     await submit(actor, 'Open again')
@@ -157,6 +181,75 @@ describe('open page', () => {
     expect(await screen.findByText('the secret')).toBeVisible()
     expect(api.openInfo).not.toHaveBeenCalled()
     expect(api.unlock).not.toHaveBeenCalled()
+  })
+
+  it('stores the ticket before sending it, and drops it when the password is refused', async () => {
+    vi.mocked(api.unlock).mockImplementation(async (_id, { ticket }) => {
+      expect(readTicket('seal1')).toMatchObject({ ticket, confirmed: false, salt: 'SALT' })
+      throw new ApiError('wrong_password', 403, { attemptsRemaining: 9 })
+    })
+    const { actor } = open()
+    await submit(actor)
+    expect(await screen.findByRole('alert')).toHaveTextContent('9 attempts left')
+    expect(readTicket('seal1')).toBeNull()
+  })
+
+  it.each(['seal_locked', 'seal_unavailable', 'login_required'])('drops the ticket on %s', async (code) => {
+    vi.mocked(api.unlock).mockRejectedValue(new ApiError(code, 423))
+    const { actor } = open()
+    await submit(actor)
+    await waitFor(() => expect(readTicket('seal1')).toBeNull())
+    expect(api.unlock).toHaveBeenCalledTimes(1)
+    expect(api.openInfo).toHaveBeenCalledTimes(2)
+  })
+
+  it('repeats an unanswered unlock with the same ticket', async () => {
+    vi.mocked(api.unlock).mockRejectedValueOnce(lost).mockRejectedValueOnce(new ApiError('internal', 502))
+    const { actor } = open()
+    await submit(actor)
+    expect(await screen.findByText('the secret')).toBeVisible()
+    expect(sentTickets()).toHaveLength(3)
+    expect(new Set(sentTickets()).size).toBe(1)
+    expect(wait).toHaveBeenCalled()
+  })
+
+  it('offers a manual retry that finds out first whether the seal had opened', async () => {
+    vi.mocked(api.unlock).mockRejectedValue(lost)
+    const { actor } = open()
+    await submit(actor)
+    expect(await screen.findByRole('heading', { name: 'The server did not answer' })).toHaveFocus()
+    expect(api.unlock).toHaveBeenCalledTimes(4)
+    const [sent] = sentTickets()
+    expect(readTicket('seal1')).toMatchObject({ ticket: sent, confirmed: false })
+    await actor.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('the secret')).toBeVisible()
+    expect(api.downloadBlob).toHaveBeenCalledWith('seal1', sent, 10, expect.anything())
+    expect(api.unlock).toHaveBeenCalledTimes(4)
+  })
+
+  describe('after a reload with an unconfirmed ticket', () => {
+    beforeEach(() => storeAsAfterReload({ confirmed: false }))
+
+    it('sends the unlock with the same ticket when the seal had not opened', async () => {
+      vi.mocked(api.downloadBlob).mockRejectedValueOnce(new ApiError('seal_unavailable', 404))
+      const { actor } = open()
+      expect(await screen.findByText(/last attempt was cut off/)).toBeVisible()
+      await submit(actor, 'Open again')
+      expect(await screen.findByText('the secret')).toBeVisible()
+      expect(sentTickets()).toEqual(['TICKET'])
+      expect(screen.getByText(/This is the last view/)).toBeVisible()
+    })
+
+    it('survives a mistyped password when the seal had opened', async () => {
+      vi.mocked(decryptSeal).mockRejectedValueOnce(new SealCryptoError('decrypt_failed'))
+      const { actor } = open()
+      await submit(actor, 'Open again')
+      expect(await screen.findByRole('alert')).toHaveTextContent('That did not open the seal')
+      expect(readTicket('seal1')).toMatchObject({ ticket: 'TICKET', confirmed: true })
+      await submit(actor, 'Open again')
+      expect(await screen.findByText('the secret')).toBeVisible()
+      expect(api.unlock).not.toHaveBeenCalled()
+    })
   })
 
   it('drops a ticket the server no longer accepts', async () => {

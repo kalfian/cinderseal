@@ -94,3 +94,18 @@ test('ten wrong passwords lock the seal', async ({ admin, browser, server }) => 
   }
   await expect(guest.getByRole('heading', { name: 'Locked for a moment' })).toBeVisible()
 })
+
+test('losing the answer to the last unlock does not lose the seal', async ({ admin, browser, server }) => {
+  const sealed = await seal(admin, server, { text: 'still here', isPublic: true, once: true })
+  const guest = await visitor(browser)
+  let lost = 0
+  await guest.route('**/unlock', async (route) => {
+    if (lost > 0) return route.continue()
+    lost++
+    await route.fetch() // the server counts the view, but the browser never hears of it
+    await route.abort('connectionreset')
+  })
+  await breakSeal(guest, sealed)
+  await expect(guest.getByText('still here')).toBeVisible({ timeout: 20_000 })
+  expect(lost).toBe(1)
+})

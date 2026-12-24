@@ -2,8 +2,6 @@ package httpapi
 
 import (
 	"fmt"
-	"io"
-	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"strings"
@@ -179,44 +177,8 @@ func TestLimiterIsBounded(t *testing.T) {
 	}
 }
 
-func TestAllowSlowTransfer(t *testing.T) {
-	h := newHarness(t)
-	slowUpload := func(extend bool) (int64, error) {
-		got := make(chan error, 1)
-		var n int64
-		srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			var err error
-			if extend {
-				err = allowSlowTransfer(w)
-			}
-			if err == nil {
-				n, err = io.Copy(io.Discard, r.Body)
-			}
-			got <- err
-		}))
-		srv.Config.ReadTimeout = 50 * time.Millisecond
-		srv.Start()
-		defer srv.Close()
-		pr, pw := io.Pipe()
-		go func() {
-			pw.Write([]byte("first"))
-			time.Sleep(150 * time.Millisecond)
-			pw.Write([]byte("second"))
-			pw.Close()
-		}()
-		if res, err := http.Post(srv.URL, "", pr); err == nil {
-			res.Body.Close()
-		}
-		err := <-got
-		return n, err
-	}
-	if n, err := slowUpload(true); n != 11 || err != nil {
-		t.Errorf("extended: %d bytes, %v", n, err)
-	}
-	if _, err := slowUpload(false); err == nil {
-		t.Error("the default deadline did not apply")
-	}
-	if s := h.srv.HTTPServer(); s.ReadHeaderTimeout == 0 || s.ReadTimeout == 0 || s.WriteTimeout == 0 || s.IdleTimeout == 0 {
+func TestServerTimeouts(t *testing.T) {
+	if s := newHarness(t).srv.HTTPServer(); s.ReadHeaderTimeout == 0 || s.ReadTimeout == 0 || s.WriteTimeout == 0 || s.IdleTimeout == 0 {
 		t.Error("missing server timeout")
 	}
 }

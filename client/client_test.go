@@ -3,6 +3,7 @@ package client
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -334,6 +335,107 @@ func TestDownloadRetries(t *testing.T) {
 	}
 }
 
+// loseUnlock hides the first answers to unlock after the server handled it.
+type loseUnlock struct {
+	lose    []func(http.ResponseWriter)
+	tries   atomic.Int32
+	tickets sync.Map
+}
+
+func (l *loseUnlock) wrap(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/unlock") {
+			body, _ := io.ReadAll(r.Body)
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			var in struct{ Ticket string }
+			json.Unmarshal(body, &in)
+			l.tickets.Store(in.Ticket, true)
+			if n := int(l.tries.Add(1)); n <= len(l.lose) {
+				next.ServeHTTP(httptest.NewRecorder(), r)
+				l.lose[n-1](w)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func TestUnlockRetries(t *testing.T) {
+	type answers = []func(http.ResponseWriter)
+	for name, tc := range map[string]struct {
+		lose  answers
+		tries int
+		ok    bool
+	}{
+		"dropped":      {answers{hangUp, answer(502)}, 3, true},
+		"gives up":     {answers{hangUp, hangUp, hangUp}, 3, false},
+		"then limited": {answers{hangUp, answer(429)}, 2, false},
+		"redirect":     {answers{answer(502), answer(302)}, 2, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			l := &loseUnlock{lose: tc.lose}
+			srv := servertest.Start(t, l.wrap)
+			c := newClient(t, srv.URL, WithToken(srv.Token("seals:read", "seals:write", "seals:open")))
+			made, err := c.Create(t.Context(), Content{Text: "x"}, CreateOptions{MaxViews: 1})
+			if err != nil {
+				t.Fatal(err)
+			}
+			info, err := c.Inspect(t.Context(), made.Link)
+			if err != nil {
+				t.Fatal(err)
+			}
+			u, err := c.Unlock(t.Context(), info, made.Password)
+			if (err == nil) != tc.ok || int(l.tries.Load()) != tc.tries {
+				t.Fatalf("%d tries, %v", l.tries.Load(), err)
+			}
+			if !tc.ok { // the only view is used, but the same Info still works
+				if !errors.Is(err, ErrUnlockUncertain) {
+					t.Error(err)
+				}
+				if u, err = c.Unlock(t.Context(), info, made.Password); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got, err := u.Download(t.Context()); err != nil || got.Text != "x" {
+				t.Error(got.Text, err)
+			}
+			if s, _, err := c.Get(t.Context(), made.Seal.ID); err != nil || s.ViewCount != 1 {
+				t.Error(s.ViewCount, err)
+			}
+			n := 0
+			l.tickets.Range(func(any, any) bool { n++; return true })
+			if n != 1 {
+				t.Errorf("%d tickets", n)
+			}
+		})
+	}
+
+	// A refusal is final, and a new Info means a new view.
+	l := &loseUnlock{}
+	srv := servertest.Start(t, l.wrap)
+	c := newClient(t, srv.URL, WithToken(srv.Token("seals:read", "seals:write", "seals:open")))
+	made, err := c.Create(t.Context(), Content{Text: "x"}, CreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := c.Inspect(t.Context(), made.Link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.Unlock(t.Context(), info, "wrong password")
+	if code(t, err, "wrong_password"); l.tries.Load() != 1 {
+		t.Error("repeated a wrong password")
+	}
+	for range 2 {
+		if _, err := c.Open(t.Context(), made.Link, made.Password); err != nil {
+			t.Error(err)
+		}
+	}
+	if s, _, err := c.Get(t.Context(), made.Seal.ID); err != nil || s.ViewCount != 2 {
+		t.Error(s.ViewCount, err)
+	}
+}
+
 func TestStalledDownload(t *testing.T) {
 	stall := func(w http.ResponseWriter) {
 		w.Header().Set("Content-Length", "1052")
@@ -456,7 +558,7 @@ func TestHostileServer(t *testing.T) {
 		}
 	}
 
-	// A lost answer to unlock is reported and never repeated.
+	// Answers to unlock that are all lost are reported.
 	var unlocks atomic.Int32
 	setReply(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/unlock") {
@@ -466,7 +568,7 @@ func TestHostileServer(t *testing.T) {
 		info(1, vectorSalt, 2000)(w, r)
 	})
 	_, err = c.Open(ctx, link, "password")
-	if !errors.Is(err, ErrUnlockUncertain) || unlocks.Load() != 1 || strings.Contains(err.Error(), "abc") {
+	if !errors.Is(err, ErrUnlockUncertain) || unlocks.Load() != unlockAttempts || strings.Contains(err.Error(), "abc") {
 		t.Error(unlocks.Load(), err)
 	}
 	if _, err := c.Unlock(ctx, &Info{}, "password"); !errors.Is(err, ErrInvalidArgument) {

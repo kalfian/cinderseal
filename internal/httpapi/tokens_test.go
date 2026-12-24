@@ -193,6 +193,9 @@ func TestTokensAreRefusedByDefault(t *testing.T) {
 			continue
 		}
 		refused++
+		if route == "GET /llms.txt" { // public text that never looks at credentials
+			continue
+		}
 		method, path, _ := strings.Cut(strings.ReplaceAll(route, "{id}", tok.id), " ")
 		// Neither the admin role nor a valid cookie changes anything.
 		for _, authorization := range []string{"Bearer " + tok.secret, "bearer " + tok.secret, "Bearer wrong", "Basic YTpi", ""} {

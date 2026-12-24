@@ -118,6 +118,13 @@ func (q Queries) InsertSession(ctx context.Context, tokenHash []byte, userID str
 	return err
 }
 
+// DeleteOldSessions keeps only the newest sessions of a user.
+func (q Queries) DeleteOldSessions(ctx context.Context, userID string, keep int) error {
+	_, err := q.db.ExecContext(ctx, `DELETE FROM sessions WHERE token_hash IN
+		(SELECT token_hash FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT -1 OFFSET ?)`, userID, keep)
+	return err
+}
+
 // SessionUser finds the enabled user of an unexpired session.
 func (q Queries) SessionUser(ctx context.Context, tokenHash []byte, now time.Time) (User, error) {
 	return scanUser(q.db.QueryRowContext(ctx, "SELECT "+userColumns+`

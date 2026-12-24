@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/kalfian/cinderseal/internal/store"
@@ -29,12 +28,6 @@ type SealInfo struct {
 	ExpiresAt      time.Time  `json:"expiresAt"`
 	ViewsRemaining *int64     `json:"viewsRemaining"`
 	LockedUntil    *time.Time `json:"lockedUntil"`
-}
-
-// Ticket allows downloading the blob of one seal.
-type Ticket struct {
-	Token     string    `json:"ticket"`
-	ExpiresAt time.Time `json:"ticketExpiresAt"`
 }
 
 // noHash replaces the hashes of unknown seals, so they take the same path.
@@ -132,13 +125,21 @@ func locked(s store.Seal, now time.Time) bool {
 	return s.LockedUntil != nil && now.Before(*s.LockedUntil)
 }
 
-// Unlock checks the password proof, counts the view and issues a ticket, all
-// in one transaction, so parallel requests cannot exceed any limit.
-func (a *App) Unlock(ctx context.Context, id string, linkProof, openToken []byte, cred Credential) (t Ticket, err error) {
+// Unlock checks the password proof, counts the view and makes the ticket of the
+// client valid, all in one transaction, so parallel requests cannot exceed any
+// limit. A client whose ticket is valid already repeats a request because the
+// answer was lost: it gets the same answer without using another view.
+func (a *App) Unlock(ctx context.Context, id string, linkProof, openToken []byte, ticket string, cred Credential) (expires time.Time, err error) {
 	var refused error // unlike an error from the transaction, it keeps the counted attempt
 	var v visitor
 	err = a.store.Tx(ctx, func(q store.Queries) error {
 		if v, err = a.visitor(ctx, q, cred); err != nil {
+			return err
+		}
+		// The proofs may be gone with the last view, but the ticket alone
+		// already gives access to the blob. Without a valid ticket for this
+		// seal, the request is treated like any other.
+		if expires, err = a.checkTicket(ctx, q, id, ticket, v); !errors.Is(err, ErrSealUnavailable) {
 			return err
 		}
 		s, err := a.openable(ctx, q, id, linkProof)
@@ -157,7 +158,7 @@ func (a *App) Unlock(ctx context.Context, id string, linkProof, openToken []byte
 			refused, err = a.countFailure(ctx, q, s, now)
 			return err
 		}
-		t, err = a.countView(ctx, q, s, now)
+		expires, err = a.countView(ctx, q, s, ticket, now)
 		return err
 	})
 	a.visited(ctx, v)
@@ -165,9 +166,9 @@ func (a *App) Unlock(ctx context.Context, id string, linkProof, openToken []byte
 		err = refused
 	}
 	if err != nil {
-		return Ticket{}, err
+		return time.Time{}, err
 	}
-	return t, nil
+	return expires, nil
 }
 
 func (a *App) countFailure(ctx context.Context, q store.Queries, s store.Seal, now time.Time) (refused, err error) {
@@ -185,60 +186,74 @@ func (a *App) countFailure(ctx context.Context, q store.Queries, s store.Seal, n
 	return refused, q.UpdateSeal(ctx, s)
 }
 
-func (a *App) countView(ctx context.Context, q store.Queries, s store.Seal, now time.Time) (t Ticket, err error) {
+func (a *App) countView(ctx context.Context, q store.Queries, s store.Seal, ticket string, now time.Time) (expires time.Time, err error) {
 	s.ViewCount++
 	s.FailedAttempts, s.LockedUntil = 0, nil
 	if err := q.UpdateSeal(ctx, s); err != nil {
-		return t, err
+		return expires, err
 	}
 	if err := q.AddSealEvent(ctx, s.ID, now, "opened", ""); err != nil {
-		return t, err
+		return expires, err
 	}
 	if s.MaxViews != nil && s.ViewCount >= *s.MaxViews {
 		if err := q.BurnSeal(ctx, s.ID, now, store.BurnViews); err != nil {
-			return t, err
+			return expires, err
 		}
 		if err := q.AddSealEvent(ctx, s.ID, now, "burned", store.BurnViews); err != nil {
-			return t, err
+			return expires, err
 		}
 	}
-	token, hash := NewToken()
-	expires := now.Add(ticketTTL).UTC().Truncate(time.Millisecond) // the precision of the database
+	expires = now.Add(ticketTTL).UTC().Truncate(time.Millisecond) // the precision of the database
 	if expires.After(s.ExpiresAt) {
 		expires = s.ExpiresAt
 	}
-	return Ticket{token, expires}, q.InsertTicket(ctx, hash, s.ID, now, expires)
+	err = q.InsertTicket(ctx, HashToken(ticket), s.ID, now, expires)
+	if errors.Is(err, store.ErrNotFound) {
+		err = ErrTicketUsed
+	}
+	return expires, err
 }
 
-// OpenBlob opens the ciphertext for the holder of a ticket.
-func (a *App) OpenBlob(ctx context.Context, id, ticket string, cred Credential) (*os.File, error) {
+// OpenBlob opens the ciphertext for the holder of a ticket. Close the download
+// when done.
+func (a *App) OpenBlob(ctx context.Context, id, ticket string, cred Credential) (d *Download, err error) {
 	v, err := a.visitor(ctx, a.store.Queries, cred)
 	if err != nil {
 		return nil, err
 	}
 	a.visited(ctx, v)
-	if err := a.checkTicket(ctx, id, ticket, v); err != nil {
-		return nil, err
+	// Before the check: a burn that commits after it must find the download.
+	d = a.downloads.start(id)
+	defer func() {
+		if err != nil {
+			d.Close()
+			d = nil
+		}
+	}()
+	if _, err := a.checkTicket(ctx, a.store.Queries, id, ticket, v); err != nil {
+		return d, err
 	}
-	f, err := a.blobs.Open(id)
+	d.File, err = a.blobs.Open(id)
 	if errors.Is(err, fs.ErrNotExist) {
 		// Usually the seal was burned a moment ago.
-		if err := a.checkTicket(ctx, id, ticket, v); err != nil {
-			return nil, err
+		if _, err := a.checkTicket(ctx, a.store.Queries, id, ticket, v); err != nil {
+			return d, err
 		}
 	}
-	return f, err
+	return d, err
 }
 
-func (a *App) checkTicket(ctx context.Context, id, ticket string, v visitor) error {
+// checkTicket returns when a valid ticket for this seal expires, or
+// ErrSealUnavailable for any other.
+func (a *App) checkTicket(ctx context.Context, q store.Queries, id, ticket string, v visitor) (time.Time, error) {
 	now := a.now()
-	s, err := a.store.TicketSeal(ctx, HashToken(ticket), id, now)
+	s, expires, err := q.TicketSeal(ctx, HashToken(ticket), id, now)
 	// The expiry may have been shortened after the ticket was issued.
 	if errors.Is(err, store.ErrNotFound) || err == nil && expired(s, now) {
-		return ErrSealUnavailable
+		return time.Time{}, ErrSealUnavailable
 	}
 	if err != nil {
-		return err
+		return time.Time{}, err
 	}
-	return v.check(s)
+	return expires, v.check(s)
 }

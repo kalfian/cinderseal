@@ -127,7 +127,11 @@ func serve(ctx context.Context, cfg config.Config, a *app.App, log *slog.Logger)
 	if err != nil {
 		return err
 	}
-	api.HandleMCP(mcpserver.Remote(api, cfg.BaseURL, version, log))
+	guide := mcpserver.Guide(cfg.BaseURL, func(ctx context.Context) (bool, error) {
+		set, err := a.Settings(ctx)
+		return set.RegistrationOpen, err
+	})
+	api.HandleMCP(mcpserver.GuideOr(guide, mcpserver.Remote(api, cfg.BaseURL, version, log)), guide)
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return err

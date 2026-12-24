@@ -2,10 +2,13 @@ import type { SealInfo } from '../../lib/api-types'
 import type { SealContent } from '../../lib/crypto'
 import type { StoredTicket } from '../../lib/tickets'
 
-/** Everything needed to download again without another view or another key derivation. Memory only. */
+/** Everything needed to go on without another view or another key derivation. Memory only. */
 export interface Grant {
   ticket: StoredTicket
+  openToken: string
   encKey: CryptoKey
+  /** The server accepted this password, so a failure to decrypt means that the data itself is bad. */
+  verified: boolean
 }
 
 /** Why the password form is shown again. */
@@ -13,6 +16,8 @@ export type Refusal =
   | { kind: 'wrong_password'; attemptsRemaining: number }
   | { kind: 'ticket_expired' }
   | { kind: 'error'; error: unknown }
+
+export type Phase = 'keys' | 'retry' | 'download' | 'decrypt'
 
 export type OpenState =
   | { step: 'loading' }
@@ -22,9 +27,9 @@ export type OpenState =
   | { step: 'unsupported' }
   | { step: 'sealed'; info: SealInfo; refusal?: Refusal }
   | { step: 'locked'; info: SealInfo; until: string }
-  /** The seal is already broken in this tab, but a reload lost the key. */
+  /** This tab broke the seal, or may have, but a reload lost the key. */
   | { step: 'resume'; ticket: StoredTicket; wrong?: true; error?: unknown }
-  | { step: 'working'; phase: 'keys' | 'download' | 'decrypt'; progress?: number }
+  | { step: 'working'; phase: Phase; progress?: number }
   | { step: 'interrupted'; grant: Grant; error: unknown }
   | { step: 'opened'; content: SealContent; lastView: boolean }
   | { step: 'damaged' }
@@ -37,7 +42,7 @@ export type OpenEvent =
   | { type: 'info'; info: SealInfo; now: number; refusal?: Refusal }
   | { type: 'ticket_found'; ticket: StoredTicket }
   | { type: 'resume_failed'; ticket: StoredTicket; wrong?: true; error?: unknown }
-  | { type: 'phase'; phase: 'keys' | 'download' | 'decrypt' }
+  | { type: 'phase'; phase: Phase }
   | { type: 'progress'; progress: number }
   | { type: 'interrupted'; grant: Grant; error: unknown }
   | { type: 'opened'; content: SealContent; lastView: boolean }

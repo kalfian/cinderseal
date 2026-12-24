@@ -12,7 +12,7 @@ export default defineConfig(({ command, mode }) => ({
   ],
   // public/.gitkeep is copied along, so emptying the directory does not lose the tracked file.
   build: { outDir: '../internal/webui/dist', emptyOutDir: true, assetsInlineLimit: 0 },
-  server: mode.startsWith('mock') ? {} : { proxy: { '/api': 'http://localhost:8080' } },
+  server: mode.startsWith('mock') ? {} : { proxy: { '/api': 'http://localhost:8080', '/llms.txt': 'http://localhost:8080' } },
   worker: { format: 'es' },
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], setupFiles: ['src/test/setup.ts'] },
 }))

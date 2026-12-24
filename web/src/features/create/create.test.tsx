@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from '../../lib/api'
-import type { Seal } from '../../lib/api-types'
+import type { Seal, User } from '../../lib/api-types'
 import { encryptSeal } from '../../lib/crypto'
 import { renderRoutes } from '../../test/render'
 import { CreatePage } from './page'
@@ -85,6 +85,45 @@ describe('create form', () => {
     await actor.click(screen.getByRole('button', { name: 'Seal it' }))
     expect(await screen.findByRole('dialog', { name: 'Log in to finish sealing' })).toBeVisible()
     expect(screen.getByLabelText('Text')).toHaveValue('keep me')
+  })
+
+  it('replaces a temporary password inside the dialog, so the letter survives', async () => {
+    const create = vi.spyOn(api, 'createSeal').mockRejectedValueOnce(new ApiError('unauthorized', 401))
+    create.mockResolvedValue({ seal: { id: 'seal1' } as Seal })
+    const user: User = { id: 'u1', username: 'admin', role: 'admin', mustChangePassword: true }
+    vi.spyOn(api, 'login').mockResolvedValue({ user })
+    vi.spyOn(api, 'changePassword').mockResolvedValue({ user: { ...user, mustChangePassword: false } })
+    const { actor, session } = open()
+    await actor.type(screen.getByLabelText('Text'), 'keep me')
+    await actor.click(screen.getByRole('button', { name: 'Seal it' }))
+    const login = within(await screen.findByRole('dialog', { name: 'Log in to finish sealing' }))
+    await actor.type(login.getByLabelText('Username'), 'admin')
+    await actor.type(login.getByLabelText('Password'), 'temporary')
+    await actor.click(login.getByRole('button', { name: 'Log in' }))
+
+    const change = within(await screen.findByRole('dialog', { name: 'Choose your own password' }))
+    expect(session.signIn).not.toHaveBeenCalled()
+    await actor.type(change.getByLabelText('Temporary password'), 'temporary')
+    await actor.type(change.getByLabelText('New password'), 'my own one')
+    await actor.type(change.getByLabelText('Repeat the password'), 'my own one')
+    await actor.click(change.getByRole('button', { name: 'Change password' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(session.signIn).toHaveBeenCalledWith({ ...user, mustChangePassword: false })
+    expect(screen.getByLabelText('Text')).toHaveValue('keep me')
+    await actor.click(screen.getByRole('button', { name: 'Seal it' }))
+    expect(await screen.findByRole('heading', { name: 'Sealed' })).toBeVisible()
+  })
+
+  it('asks before an unsent letter is thrown away, and only then', async () => {
+    const { actor, router } = open()
+    await actor.type(screen.getByLabelText(/^Label/), 'x')
+    void router.navigate('/')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Discard this letter?' }))
+    await actor.click(dialog.getByRole('button', { name: 'Stay here' }))
+    expect(screen.getByLabelText(/^Label/)).toHaveValue('x')
+    await actor.clear(screen.getByLabelText(/^Label/))
+    void router.navigate('/')
+    expect(await screen.findByText('dashboard')).toBeVisible()
   })
 
   it('explains itself without a secure context', () => {

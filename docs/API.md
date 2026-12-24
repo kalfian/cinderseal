@@ -89,7 +89,7 @@ Unknown, burned and expired seals, and a wrong `linkProof`, all return the same 
 
 `unlock` errors: 401 `login_required` (login-only without a usable session, checked before the password), 403 `wrong_password` with `attemptsRemaining`, 423 `seal_locked` with `lockedUntil`. The tenth wrong attempt locks the seal for 15 minutes and resets the counter; so does a correct one.
 
-The tenth wrong attempt itself returns 403 with `attemptsRemaining: 0`; 423 starts with the next one. While the visitor's own password change is pending, login-only seals return `password_change_required` and `info` reports `loginRequired: true`. An invalid or expired ticket returns `seal_unavailable`. A malformed proof or token returns 422.
+The tenth wrong attempt itself returns 403 with `attemptsRemaining: 0`; 423 starts with the next one. While the visitor's own password change is pending, login-only seals return `password_change_required` and `info` reports `loginRequired: true`. An invalid or expired ticket returns `seal_unavailable`. A malformed proof, token or ticket returns 422, and so does a ticket already used for another seal (field `ticket`, only after the correct password).
 
 Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, an admin or expiry removes data and tickets at once and cuts off running downloads. When views run out, data stays only until the last ticket expires. Login-only seals also need a session on `blob`.
 
@@ -106,7 +106,7 @@ Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, 
 | PATCH `/api/admin/seals/{id}` | `{access}` | `{seal: AdminSeal}` |
 | POST `/api/admin/seals/{id}/burn` | | `{seal: AdminSeal}` |
 | GET, PATCH `/api/admin/settings` | any `Settings` field | `Settings` |
-| GET `/api/admin/audit?before=` | | `{entries: [{id, at, actor, action, target, detail}], next: string or null}`, newest first, 100 per page, paged like seals |
+| GET `/api/admin/audit?before=` | | `{entries: [{id, at, actor, action, target, detail}], next: string or null}`, newest first, 100 per page, paged like seals. A bad `status` or `before` returns 422 |
 
 `AdminUser = User + {disabled, createdAt, lastLoginAt or null, temporaryPasswordExpiresAt or null, activeSeals, usedBytes}`
 
@@ -124,12 +124,13 @@ Limits apply per client address (per /64 for IPv6) unless noted. Exceeding one r
 
 | What | Limit |
 |---|---|
-| Failed logins | 10 per address and username, 50 per address, in 15 minutes |
+| Failed logins | 10 per address and username, 50 per address, 500 per IPv6 /48, in 15 minutes |
 | Setup attempts, password changes | 10 in 15 minutes |
 | Registrations | 10 per hour |
 | Requests to open seals | 900 in 15 minutes |
 | Unknown seals or wrong link proofs; invalid API tokens | 60 each in 15 minutes. Valid requests still pass |
 | New seals | 300 per user per hour |
-| Changes to seals | 300 per user per hour |
+| Changes to seals | 300 per user per hour. Burning has a separate limit of the same size. Requests that change nothing are free |
+| Running transfers | 4 uploads and 32 downloads per address |
 | New API tokens | 30 per user per hour |
 | Successful logins | 30 per address and username in 15 minutes. A user keeps the newest 20 sessions |

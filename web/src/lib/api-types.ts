@@ -88,11 +88,6 @@ export interface SealInfo {
   lockedUntil: string | null
 }
 
-export interface Ticket {
-  ticket: string
-  ticketExpiresAt: string
-}
-
 export interface AdminUser extends User {
   disabled: boolean
   createdAt: string

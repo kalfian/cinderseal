@@ -27,8 +27,17 @@ export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
   )
 }
 
-/** Also shown inside the open page, where leaving would lose the link. */
-export function ChangePasswordForm({ forced, onSuccess }: { forced: boolean; onSuccess: () => void }) {
+/** Also shown inside other pages, where leaving would lose a link or a letter. */
+export function ChangePasswordForm({
+  forced,
+  username,
+  onSuccess,
+}: {
+  forced: boolean
+  /** For an account that is not signed in on this page yet. */
+  username?: string
+  onSuccess: () => void
+}) {
   const { t } = useI18n()
   const { user, signIn } = useSession()
   const [current, setCurrent] = useState('')
@@ -60,7 +69,7 @@ export function ChangePasswordForm({ forced, onSuccess }: { forced: boolean; onS
     <Form errors={errors} onSubmit={submit}>
       <ErrorNotice error={error} />
       {/* Lets password managers store the new password under the right account. */}
-      <input type="text" autoComplete="username" value={user?.username ?? ''} readOnly hidden />
+      <input type="text" autoComplete="username" value={username ?? user?.username ?? ''} readOnly hidden />
       <PasswordField
         label={t(forced ? 'password.current.forced' : 'account.currentPassword')}
         value={current}

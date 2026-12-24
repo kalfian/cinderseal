@@ -16,6 +16,10 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <></>,
     children: [
       { path: 's/:id', lazy: async () => ({ Component: (await import('../features/open/page')).OpenPage }) },
+      {
+        path: 'integrations',
+        lazy: async () => ({ Component: (await import('../features/tokens/integrations')).IntegrationsPage }),
+      },
       { path: 'logout', element: <LogoutPage /> },
       {
         element: <GuestOnly />,

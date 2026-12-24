@@ -33,7 +33,7 @@ func (s *Server) updateSeal(w http.ResponseWriter, r *http.Request, c app.Caller
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	seal, err := s.app.UpdateSeal(r.Context(), c, r.PathValue("id"), in)
+	seal, err := s.app.UpdateSeal(r.Context(), c, r.PathValue("id"), in, func() error { return s.changeLimit.Take(c.ID) })
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,8 @@ func (s *Server) updateSeal(w http.ResponseWriter, r *http.Request, c app.Caller
 }
 
 func (s *Server) burnSeal(w http.ResponseWriter, r *http.Request, c app.Caller) error {
-	seal, err := s.app.BurnSeal(r.Context(), c, r.PathValue("id"))
+	// Counted apart from other changes, so that those never prevent a burn.
+	seal, err := s.app.BurnSeal(r.Context(), c, r.PathValue("id"), func() error { return s.burnLimit.Take(c.ID) })
 	if err != nil {
 		return err
 	}
@@ -49,15 +50,12 @@ func (s *Server) burnSeal(w http.ResponseWriter, r *http.Request, c app.Caller) 
 }
 
 func (s *Server) createSeal(w http.ResponseWriter, r *http.Request, c app.Caller) error {
-	up, err := s.app.StartUpload(r.Context(), c, max(0, r.ContentLength-multipartOverhead))
+	maxBlob, err := s.app.CheckUpload(r.Context(), c, max(0, r.ContentLength-multipartOverhead))
 	if err != nil {
 		return err
 	}
-	defer up.Close()
-	if err := allowSlowTransfer(w); err != nil {
-		return err
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, up.MaxBlobBytes()+multipartOverhead)
+	body := &uploadBody{ReadCloser: r.Body}
+	r.Body = http.MaxBytesReader(w, body, maxBlob+multipartOverhead)
 	form, err := r.MultipartReader()
 	if err != nil {
 		return app.BadRequest("Send a multipart form.")
@@ -70,10 +68,25 @@ func (s *Server) createSeal(w http.ResponseWriter, r *http.Request, c app.Caller
 	if err := decodeJSON(http.MaxBytesReader(w, part, maxJSONBytes), &meta); err != nil {
 		return err
 	}
+	// Slots are few, so a request gets one only now. Until here, the short
+	// deadline for small requests applies.
+	leave, err := s.uploads.enter(s.clientKey(r))
+	if err != nil {
+		return err
+	}
+	defer leave()
+	up, err := s.app.StartUpload(c, meta, maxBlob)
+	if err != nil {
+		return err
+	}
+	defer up.Close()
+	if err := body.start(s.startTransfer(w)); err != nil {
+		return err
+	}
 	if part, err = nextPart(form, "blob"); err != nil {
 		return err
 	}
-	seal, err := up.Finish(r.Context(), meta, &lastPart{form, part})
+	seal, err := up.Finish(r.Context(), &lastPart{form, part})
 	if err != nil {
 		return err
 	}

@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestOpen(t *testing.T) {
@@ -28,7 +30,7 @@ func TestOpen(t *testing.T) {
 		}
 		defer c.Close()
 		for pragma, want := range map[string]string{
-			"journal_mode": "wal", "foreign_keys": "1", "busy_timeout": "5000", "secure_delete": "1", "synchronous": "2",
+			"journal_mode": "wal", "foreign_keys": "1", "busy_timeout": "5000", "secure_delete": "1", "synchronous": "2", "temp_store": "2",
 		} {
 			var got string
 			if err := c.QueryRowContext(ctx, "PRAGMA "+pragma).Scan(&got); err != nil || got != want {
@@ -77,6 +79,62 @@ func TestMigrateFromVersion1(t *testing.T) {
 	}
 	if err := s.InsertToken(ctx, APIToken{ID: "t", UserID: "u", Name: "n", Scopes: []string{"a", "b"}}, []byte{1}); err != nil {
 		t.Error(err)
+	}
+}
+
+// Sorting a long list would need temporary space.
+func TestListsAreNotSorted(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	for query, args := range map[string][]any{
+		sealSelect + sealPage: {1, "", 1, 1, 1},
+		sealSelect + "WHERE s.owner_id = ? ORDER BY s.created_at DESC, s.rowid DESC": {""},
+		usageSelect + " ORDER BY u.username":                                         {1},
+	} {
+		rows, err := s.sql.QueryContext(ctx, "EXPLAIN QUERY PLAN "+query, args...)
+		plan, err := collect(rows, err, func(r scanner) (line string, err error) {
+			var skip int
+			err = r.Scan(&skip, &skip, &skip, &line)
+			return line, err
+		})
+		all := strings.Join(plan, "\n")
+		if err != nil || strings.Contains(all, "TEMP B-TREE") || strings.Contains(all, "SCAN s") && !strings.Contains(all, "USING") {
+			t.Errorf("%s\n%s, %v", query, all, err)
+		}
+	}
+}
+
+func TestSealEventsAreBounded(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.InsertUser(ctx, User{ID: "u", Username: "alice", Role: RoleUser}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"a", "b"} {
+		if err := s.InsertSeal(ctx, Seal{ID: id, OwnerID: "u", Access: AccessPublic, Salt: []byte{1}, LinkProofHash: []byte{1}, OpenTokenHash: []byte{1}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.AddSealEvent(ctx, id, time.UnixMilli(0), "created", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := range maxSealEvents + 5 {
+		if err := s.AddSealEvent(ctx, "a", time.UnixMilli(int64(i)), "updated", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a, _ := s.SealEvents(ctx, "a")
+	b, _ := s.SealEvents(ctx, "b")
+	if len(a) != maxSealEvents || a[0].At.UnixMilli() != 5 || len(b) != 1 {
+		t.Errorf("%d and %d events", len(a), len(b))
 	}
 }
 

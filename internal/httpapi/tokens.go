@@ -56,7 +56,7 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request, c app.Calle
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	token, secret, err := s.app.CreateToken(r.Context(), c, in)
+	token, secret, err := s.app.CreateToken(r.Context(), c, in, func() error { return s.newTokenLimit.Take(c.ID) })
 	if err != nil {
 		return err
 	}
@@ -64,7 +64,7 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request, c app.Calle
 }
 
 func (s *Server) revokeToken(w http.ResponseWriter, r *http.Request, c app.Caller) error {
-	if err := s.app.RevokeToken(r.Context(), c.User, r.PathValue("id")); err != nil {
+	if err := s.app.RevokeToken(r.Context(), c, r.PathValue("id")); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

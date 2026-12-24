@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import type { SealInfo } from '../../lib/api-types'
 import { decryptSeal, deriveKeys, deriveLinkProof, isValidLinkKey, SealCryptoError } from '../../lib/crypto'
-import { hasCode } from '../../lib/errors'
-import { clearTicket, readTicket, storeTicket, type StoredTicket } from '../../lib/tickets'
+import { hasCode, needsLogin } from '../../lib/errors'
+import { clearTicket, newTicket, readTicket, storeTicket, type StoredTicket } from '../../lib/tickets'
+import { wait } from '../../lib/wait'
 import { openReducer, type Grant, type OpenEvent, type Refusal } from './machine'
+
+/** Pauses before an unanswered unlock is sent again. */
+const RETRY_DELAYS_MS = [1000, 3000, 6000]
+
+/** No answer, or one from a proxy or a failing server: the seal may or may not have opened. */
+const isLost = (error: unknown) => error instanceof ApiError && (error.code === 'network' || error.status >= 500)
+
+/** The server processed the request and did not open the seal. */
+const isRefusal = (error: unknown) =>
+  needsLogin(error) || ['wrong_password', 'seal_locked', 'seal_unavailable'].some((code) => hasCode(error, code))
 
 /** Drives one seal link. The link key and password stay in this closure: never stored, logged or sent. */
 export function useOpenSeal(sealId: string, linkKey: string) {
@@ -16,7 +27,6 @@ export function useOpenSeal(sealId: string, linkKey: string) {
 
   const loadInfo = useCallback(
     async (refusal?: Refusal) => {
-      send({ type: 'load' })
       try {
         const info = await api.openInfo(sealId, await deriveLinkProof(linkKey))
         send({ type: 'info', info, now: Date.now(), refusal })
@@ -34,8 +44,12 @@ export function useOpenSeal(sealId: string, linkKey: string) {
       return
     }
     const ticket = readTicket(sealId)
-    if (ticket) send({ type: 'ticket_found', ticket })
-    else void loadInfo()
+    if (ticket) {
+      send({ type: 'ticket_found', ticket })
+      return
+    }
+    send({ type: 'load' })
+    void loadInfo()
   }, [sealId, linkKey, loadInfo, send])
 
   useEffect(() => {
@@ -47,8 +61,8 @@ export function useOpenSeal(sealId: string, linkKey: string) {
   }, [load])
 
   const download = useCallback(
-    async (grant: Grant, lastView: boolean, onWrongKey: () => void) => {
-      const { ticket, encKey } = grant
+    async (grant: Grant): Promise<'done' | 'no_ticket'> => {
+      const { ticket, encKey, verified } = grant
       send({ type: 'phase', phase: 'download' })
       let blob: ArrayBuffer
       try {
@@ -56,84 +70,122 @@ export function useOpenSeal(sealId: string, linkKey: string) {
           send({ type: 'progress', progress }),
         )
       } catch (error) {
-        // The answer for an expired ticket, and for a seal burned in the meantime.
-        if (hasCode(error, 'seal_unavailable')) {
-          clearTicket(sealId)
-          await loadInfo({ kind: 'ticket_expired' })
-        } else {
-          send({ type: 'interrupted', grant, error })
-        }
-        return
+        // The answer for a ticket that never opened the seal or expired, and for a seal burned in the meantime.
+        if (hasCode(error, 'seal_unavailable')) return 'no_ticket'
+        send({ type: 'interrupted', grant, error })
+        return 'done'
       }
+      const accepted = { ...ticket, confirmed: true }
+      storeTicket(sealId, accepted)
       send({ type: 'phase', phase: 'decrypt' })
       try {
-        send({ type: 'opened', content: await decryptSeal(blob, encKey, ticket.salt), lastView })
+        send({ type: 'opened', content: await decryptSeal(blob, encKey, ticket.salt), lastView: ticket.lastView })
       } catch (error) {
-        if (!(error instanceof SealCryptoError)) send({ type: 'interrupted', grant, error })
-        else if (error.code === 'decrypt_failed') onWrongKey()
-        else send({ type: 'damaged' })
+        if (!(error instanceof SealCryptoError)) {
+          send({ type: 'interrupted', grant: { ...grant, ticket: accepted }, error })
+        } else if (error.code === 'decrypt_failed' && !verified) {
+          send({ type: 'resume_failed', ticket: accepted, wrong: true })
+        } else {
+          send({ type: 'damaged' })
+        }
       }
+      return 'done'
     },
-    [sealId, loadInfo, send],
+    [sealId, send],
+  )
+
+  const giveUpTicket = useCallback(
+    async (refusal?: Refusal) => {
+      clearTicket(sealId)
+      await loadInfo(refusal)
+    },
+    [sealId, loadInfo],
+  )
+
+  /** Sends the unlock, and sends the same one again when no answer comes. Then downloads. */
+  const claim = useCallback(
+    async (grant: Grant) => {
+      let ticketExpiresAt: string
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const linkProof = await deriveLinkProof(linkKey)
+          const { ticket } = grant.ticket
+          ticketExpiresAt = (await api.unlock(sealId, { linkProof, openToken: grant.openToken, ticket })).ticketExpiresAt
+          break
+        } catch (error) {
+          if (isLost(error) && attempt < RETRY_DELAYS_MS.length) {
+            send({ type: 'phase', phase: 'retry' })
+            await wait(RETRY_DELAYS_MS[attempt]!)
+            if (!mounted.current) return
+            continue
+          }
+          // An earlier request may have opened the seal, so only a clear refusal ends the ticket.
+          if (isLost(error) || (attempt > 0 && !isRefusal(error))) {
+            send({ type: 'interrupted', grant, error })
+            return
+          }
+          const left = hasCode(error, 'wrong_password') ? error.fields.attemptsRemaining : undefined
+          if (left) await giveUpTicket({ kind: 'wrong_password', attemptsRemaining: left })
+          // The refreshed facts show a lock, a login or a burned seal better than the error does.
+          else await giveUpTicket(isRefusal(error) ? undefined : { kind: 'error', error })
+          return
+        }
+      }
+      const ticket = { ...grant.ticket, ticketExpiresAt, confirmed: true }
+      storeTicket(sealId, ticket)
+      const result = await download({ ...grant, ticket, verified: true })
+      if (result === 'no_ticket') await giveUpTicket({ kind: 'ticket_expired' })
+    },
+    [sealId, linkKey, send, download, giveUpTicket],
+  )
+
+  /**
+   * Goes on with a ticket from before. Downloading first shows whether an unconfirmed ticket had opened the seal,
+   * without spending a view or a password attempt.
+   */
+  const resumeGrant = useCallback(
+    async (grant: Grant) => {
+      if ((await download(grant)) === 'done') return
+      if (grant.ticket.confirmed) await giveUpTicket({ kind: 'ticket_expired' })
+      else await claim(grant)
+    },
+    [download, claim, giveUpTicket],
   )
 
   /** Uses one view when the password is right. */
   const unlock = useCallback(
     async (info: SealInfo, password: string) => {
       send({ type: 'phase', phase: 'keys' })
-      const back = (refusal: Refusal, change: Partial<SealInfo> = {}) =>
-        send({ type: 'info', info: { ...info, ...change }, now: Date.now(), refusal })
       let grant: Grant
       try {
-        const linkProof = await deriveLinkProof(linkKey)
         const { openToken, encKey } = await deriveKeys(linkKey, password, info.salt)
-        const ticket = await api.unlock(sealId, { linkProof, openToken })
-        grant = { ticket: { ...ticket, salt: info.salt, sizeBytes: info.sizeBytes }, encKey }
+        const ticket = newTicket({ lastView: info.viewsRemaining === 1, salt: info.salt, sizeBytes: info.sizeBytes })
+        grant = { ticket, openToken, encKey, verified: false }
       } catch (error) {
-        if (hasCode(error, 'wrong_password')) {
-          const { attemptsRemaining } = error.fields
-          if (attemptsRemaining) back({ kind: 'wrong_password', attemptsRemaining })
-          // That was the attempt that locked the seal; the server knows for how long.
-          else await loadInfo()
-        } else if (hasCode(error, 'seal_locked')) {
-          if (error.fields.lockedUntil) back({ kind: 'error', error }, { lockedUntil: error.fields.lockedUntil })
-          else await loadInfo()
-        } else if (hasCode(error, 'seal_unavailable')) {
-          send({ type: 'unavailable' })
-        } else {
-          const loginNeeded = ['login_required', 'unauthorized', 'password_change_required'].some((c) => hasCode(error, c))
-          back({ kind: 'error', error }, loginNeeded ? { loginRequired: true } : {})
-        }
+        send({ type: 'info', info, now: Date.now(), refusal: { kind: 'error', error } })
         return
       }
       storeTicket(sealId, grant.ticket)
-      // The server accepted this password, so a failure to decrypt means the data itself is bad.
-      await download(grant, info.viewsRemaining === 1, () => send({ type: 'damaged' }))
+      await claim(grant)
     },
-    [sealId, linkKey, send, loadInfo, download],
+    [sealId, linkKey, send, claim],
   )
 
-  /** After a reload: the ticket is still good, only the key has to be derived again. */
+  /** After a reload: the ticket is still there, only the key has to be derived again. */
   const resume = useCallback(
     async (ticket: StoredTicket, password: string) => {
       send({ type: 'phase', phase: 'keys' })
       let grant: Grant
       try {
-        grant = { ticket, encKey: (await deriveKeys(linkKey, password, ticket.salt)).encKey }
+        grant = { ticket, ...(await deriveKeys(linkKey, password, ticket.salt)), verified: false }
       } catch (error) {
         send({ type: 'resume_failed', ticket, error })
         return
       }
-      await download(grant, false, () => send({ type: 'resume_failed', ticket, wrong: true }))
+      await resumeGrant(grant)
     },
-    [linkKey, send, download],
+    [linkKey, send, resumeGrant],
   )
 
-  const retryDownload = useCallback(
-    (grant: Grant) =>
-      download(grant, false, () => send({ type: 'resume_failed', ticket: grant.ticket, wrong: true })),
-    [download, send],
-  )
-
-  return { state, load, loadInfo, unlock, resume, retryDownload }
+  return { state, load, loadInfo, unlock, resume, resumeGrant }
 }

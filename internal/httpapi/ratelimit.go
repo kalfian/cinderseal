@@ -65,6 +65,29 @@ func (l *limiter) Reset(key string) {
 	delete(l.keys, key)
 }
 
+// attempt is one key in one limiter.
+type attempt struct {
+	l   *limiter
+	key string
+}
+
+// takeAll counts all of the attempts or, when one is refused, none.
+func takeAll(list []attempt) error {
+	for i, a := range list {
+		if err := a.l.Take(a.key); err != nil {
+			refundAll(list[:i])
+			return err
+		}
+	}
+	return nil
+}
+
+func refundAll(list []attempt) {
+	for _, a := range list {
+		a.l.Refund(a.key)
+	}
+}
+
 // makeRoom keeps the map bounded. It drops expired keys at most once a minute,
 // and otherwise a random one: refusing new keys instead would let an attacker
 // with many addresses lock everyone out.

@@ -30,3 +30,7 @@ export function errorText(error: unknown, { t, duration }: Translator): string {
 
 export const hasCode = (error: unknown, code: string): error is ApiError =>
   error instanceof ApiError && error.code === code
+
+/** The session is missing, or its owner first has to replace a temporary password. */
+export const needsLogin = (error: unknown) =>
+  ['login_required', 'unauthorized', 'password_change_required'].some((code) => hasCode(error, code))

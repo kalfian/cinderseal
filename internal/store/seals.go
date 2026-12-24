@@ -42,18 +42,24 @@ type SealEvent struct {
 	Detail string    `json:"detail"`
 }
 
-const sealSelect = `SELECT s.id, s.owner_id, o.username, s.label, s.access, s.crypto_version, s.salt, s.link_proof_hash,
+const sealColumns = `s.id, s.owner_id, o.username, s.label, s.access, s.crypto_version, s.salt, s.link_proof_hash,
 	s.open_token_hash, s.size_bytes, s.created_at, s.expires_at, s.max_views, s.view_count, s.failed_attempts,
-	s.locked_until, s.burned_at, s.burn_reason
-	FROM seals s JOIN users o ON o.id = s.owner_id `
+	s.locked_until, s.burned_at, s.burn_reason`
 
-func scanSeal(row scanner) (Seal, error) {
+const sealFrom = " FROM seals s JOIN users o ON o.id = s.owner_id "
+
+const sealSelect = "SELECT " + sealColumns + sealFrom
+
+// maxSealEvents bounds the history of a seal.
+const maxSealEvents = 200
+
+func scanSeal(row scanner, extra ...any) (Seal, error) {
 	var s Seal
 	var created, expires int64
 	var locked, burned *int64
-	err := row.Scan(&s.ID, &s.OwnerID, &s.Owner, &s.Label, &s.Access, &s.CryptoVersion, &s.Salt, &s.LinkProofHash,
+	err := row.Scan(append([]any{&s.ID, &s.OwnerID, &s.Owner, &s.Label, &s.Access, &s.CryptoVersion, &s.Salt, &s.LinkProofHash,
 		&s.OpenTokenHash, &s.SizeBytes, &created, &expires, &s.MaxViews, &s.ViewCount, &s.FailedAttempts,
-		&locked, &burned, &s.BurnReason)
+		&locked, &burned, &s.BurnReason}, extra...)...)
 	s.CreatedAt, s.ExpiresAt, s.LockedUntil, s.BurnedAt = fromMS(created), fromMS(expires), fromMSPtr(locked), fromMSPtr(burned)
 	return s, notFound(err)
 }
@@ -72,9 +78,20 @@ func (q Queries) SealsOf(ctx context.Context, ownerID string) ([]Seal, error) {
 	return q.seals(ctx, "WHERE s.owner_id = ? ORDER BY s.created_at DESC, s.rowid DESC", ownerID)
 }
 
-// Seals lists all seals, newest first.
-func (q Queries) Seals(ctx context.Context) ([]Seal, error) {
-	return q.seals(ctx, "ORDER BY s.created_at DESC, s.rowid DESC")
+// SealPage lists the active or the ended seals of everyone, newest first,
+// starting after the seal with this creation time and ID.
+func (q Queries) SealPage(ctx context.Context, active bool, now, created time.Time, id string, limit int) ([]Seal, error) {
+	return q.seals(ctx, sealPage, ms(created), id, ms(now), active, limit)
+}
+
+const sealPage = `WHERE (s.created_at, s.id) < (?, ?) AND (s.burned_at IS NULL AND s.expires_at > ?) = ?
+	ORDER BY s.created_at DESC, s.id DESC LIMIT ?`
+
+// CountActiveSeals counts the seals of a user that can still be opened.
+func (q Queries) CountActiveSeals(ctx context.Context, ownerID string, now time.Time) (n int, err error) {
+	err = q.db.QueryRowContext(ctx, "SELECT count(*) FROM seals WHERE owner_id = ? AND burned_at IS NULL AND expires_at > ?",
+		ownerID, ms(now)).Scan(&n)
+	return n, err
 }
 
 // ExpiredSeals lists seals that are past their expiry but not burned yet.
@@ -152,9 +169,25 @@ func (q Queries) DeleteSealsBurnedBefore(ctx context.Context, t time.Time) error
 	return err
 }
 
+// DeleteOldBurnedSeals keeps the newest records of each user. It spares those
+// whose file could not be removed yet, and those created after recent, which
+// NthLatestSeal counts.
+func (q Queries) DeleteOldBurnedSeals(ctx context.Context, keep int, recent time.Time) error {
+	_, err := q.db.ExecContext(ctx, `DELETE FROM seals WHERE has_blob = 0 AND created_at <= ? AND id IN (
+		SELECT id FROM (SELECT id, row_number() OVER (PARTITION BY owner_id ORDER BY burned_at DESC, rowid DESC) AS n
+			FROM seals WHERE burned_at IS NOT NULL) WHERE n > ?)`, ms(recent), keep)
+	return err
+}
+
+// AddSealEvent adds to the history of a seal and drops the oldest events.
 func (q Queries) AddSealEvent(ctx context.Context, sealID string, at time.Time, typ, detail string) error {
 	_, err := q.db.ExecContext(ctx, "INSERT INTO seal_events (seal_id, at, type, detail) VALUES (?,?,?,?)",
 		sealID, ms(at), typ, detail)
+	if err != nil {
+		return err
+	}
+	_, err = q.db.ExecContext(ctx, `DELETE FROM seal_events WHERE seal_id = ?1 AND id <=
+		(SELECT id FROM seal_events WHERE seal_id = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)`, sealID, maxSealEvents)
 	return err
 }
 
@@ -170,16 +203,22 @@ func (q Queries) SealEvents(ctx context.Context, sealID string) ([]SealEvent, er
 	})
 }
 
+// InsertTicket returns ErrNotFound if the ticket is in use. An expired one that
+// was not deleted yet is replaced.
 func (q Queries) InsertTicket(ctx context.Context, tokenHash []byte, sealID string, created, expires time.Time) error {
-	_, err := q.db.ExecContext(ctx, "INSERT INTO tickets (token_hash, seal_id, created_at, expires_at) VALUES (?,?,?,?)",
-		tokenHash, sealID, ms(created), ms(expires))
-	return err
+	return affected(q.db.ExecContext(ctx, `INSERT INTO tickets (token_hash, seal_id, created_at, expires_at) VALUES (?,?,?,?)
+		ON CONFLICT (token_hash) DO UPDATE SET seal_id = excluded.seal_id, created_at = excluded.created_at,
+		expires_at = excluded.expires_at WHERE tickets.expires_at <= excluded.created_at`,
+		tokenHash, sealID, ms(created), ms(expires)))
 }
 
-// TicketSeal finds the seal of an unexpired ticket, only if it is sealID.
-func (q Queries) TicketSeal(ctx context.Context, tokenHash []byte, sealID string, now time.Time) (Seal, error) {
-	return scanSeal(q.db.QueryRowContext(ctx, sealSelect+`JOIN tickets t ON t.seal_id = s.id
-		WHERE t.token_hash = ? AND s.id = ? AND t.expires_at > ?`, tokenHash, sealID, ms(now)))
+// TicketSeal finds the seal of an unexpired ticket, only if it is sealID, and
+// when the ticket expires.
+func (q Queries) TicketSeal(ctx context.Context, tokenHash []byte, sealID string, now time.Time) (Seal, time.Time, error) {
+	var expires int64
+	s, err := scanSeal(q.db.QueryRowContext(ctx, "SELECT "+sealColumns+", t.expires_at"+sealFrom+`JOIN tickets t ON t.seal_id = s.id
+		WHERE t.token_hash = ? AND s.id = ? AND t.expires_at > ?`, tokenHash, sealID, ms(now)), &expires)
+	return s, fromMS(expires), err
 }
 
 // DeleteTickets revokes the tickets of a seal and returns how many were valid.

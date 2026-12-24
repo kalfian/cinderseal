@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
@@ -45,8 +46,15 @@ type sealKeys struct {
 }
 
 func (k sealKeys) path(action string) string { return "/api/open/" + k.id + "/" + action }
-func (k sealKeys) unlockBody() obj           { return obj{"linkProof": k.proof, "openToken": k.token} }
-func (k sealKeys) wrongBody() obj            { return obj{"linkProof": k.proof, "openToken": b64(random(32))} }
+
+// unlockBody has a new ticket every time, so each one uses a view.
+func (k sealKeys) unlockBody() obj {
+	return obj{"linkProof": k.proof, "openToken": k.token, "ticket": b64(random(32))}
+}
+
+func (k sealKeys) wrongBody() obj {
+	return obj{"linkProof": k.proof, "openToken": b64(random(32)), "ticket": b64(random(32))}
+}
 
 // newMeta returns keys and valid metadata for a new seal.
 func newMeta(edits obj) (sealKeys, obj) {
@@ -98,7 +106,9 @@ func (c *client) create(size int, edits obj) sealKeys {
 
 func (c *client) unlock(k sealKeys) string {
 	c.h.t.Helper()
-	return c.do("POST", k.path("unlock"), k.unlockBody()).ok(200)["ticket"].(string)
+	body := k.unlockBody()
+	c.do("POST", k.path("unlock"), body).ok(200)
+	return body["ticket"].(string)
 }
 
 func (c *client) download(k sealKeys, ticket string) *response {
@@ -185,11 +195,11 @@ func TestSealFlow(t *testing.T) {
 		"expiresAt": "2026-01-02T04:04:05Z", "viewsRemaining": 3.0, "lockedUntil": nil}) {
 		t.Errorf("info %v", info)
 	}
-	r := visitor.do("POST", k.path("unlock"), k.unlockBody()).ok(200)
-	if r["ticketExpiresAt"] != "2026-01-02T03:19:05Z" || len(r) != 2 {
+	body := k.unlockBody()
+	if r := visitor.do("POST", k.path("unlock"), body).ok(200); r["ticketExpiresAt"] != "2026-01-02T03:19:05Z" || len(r) != 1 {
 		t.Errorf("ticket %v", r)
 	}
-	ticket := r["ticket"].(string)
+	ticket := body["ticket"].(string)
 	for range 2 { // repeatable
 		d := visitor.download(k, ticket)
 		d.isBlob(k)
@@ -259,12 +269,13 @@ func TestParallelUnlocksRespectViewLimit(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 40 {
 		wg.Go(func() {
-			r := h.client().do("POST", k.path("unlock"), k.unlockBody())
+			body := k.unlockBody()
+			r := h.client().do("POST", k.path("unlock"), body)
 			mu.Lock()
 			defer mu.Unlock()
 			statuses[r.status]++
 			if r.status == 200 {
-				tickets = append(tickets, r.ok(200)["ticket"].(string))
+				tickets = append(tickets, body["ticket"].(string))
 			}
 		})
 	}
@@ -309,7 +320,7 @@ func TestLock(t *testing.T) {
 	c.unlock(k) // resets the counter
 	// Without the link nobody can lock the seal.
 	for range 15 {
-		c.do("POST", k.path("unlock"), obj{"linkProof": b64(random(32)), "openToken": k.token}).fail(404, "seal_unavailable")
+		c.do("POST", k.path("unlock"), obj{"linkProof": b64(random(32)), "openToken": k.token, "ticket": b64(random(32))}).fail(404, "seal_unavailable")
 	}
 
 	for range 2 { // the counter starts again after each lock
@@ -382,7 +393,8 @@ func TestUnavailableIsUniform(t *testing.T) {
 	}
 	for _, bad := range []string{"", "x", unproven.proof + "=", unproven.proof + "\n", unproven.proof[:42]} {
 		h.client().do("POST", unproven.path("info"), obj{"linkProof": bad}).fail(422, "validation")
-		h.client().do("POST", unproven.path("unlock"), obj{"linkProof": unproven.proof, "openToken": bad}).fail(422, "validation")
+		h.client().do("POST", unproven.path("unlock"), obj{"linkProof": unproven.proof, "openToken": bad, "ticket": unproven.token}).fail(422, "validation")
+		h.client().do("POST", unproven.path("unlock"), obj{"linkProof": unproven.proof, "openToken": unproven.token, "ticket": bad}).fail(422, "validation")
 	}
 }
 
@@ -712,7 +724,11 @@ func TestUploadSlots(t *testing.T) {
 
 	var all []*app.Upload
 	for i := range 16 {
-		u, err := h.app.StartUpload(t.Context(), app.Caller{User: app.User{ID: fmt.Sprint(i)}}, 0)
+		var m app.SealMeta
+		if err := json.Unmarshal(mustJSON(meta), &m); err != nil {
+			t.Fatal(err)
+		}
+		u, err := h.app.StartUpload(app.Caller{User: app.User{ID: fmt.Sprint(i)}}, m, mib)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -865,7 +881,7 @@ func TestExpiryWithoutCleanup(t *testing.T) {
 	c.do("POST", k.path("info"), obj{"linkProof": k.proof}).ok(200)
 	h.clock.Advance(time.Millisecond)
 	c.wantSeal(k, "burned", "expired", 0)
-	for _, path := range []string{"/api/seals", "/api/admin/seals"} {
+	for _, path := range []string{"/api/seals", "/api/admin/seals?status=burned"} {
 		s := c.do("GET", path, nil).ok(200)["seals"].([]any)[0].(obj)
 		if s["status"] != "burned" || s["burnReason"] != "expired" || s["burnedAt"] != s["expiresAt"] {
 			t.Error(path, s)

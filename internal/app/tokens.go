@@ -92,8 +92,12 @@ func (a *App) tokenUsed(ctx context.Context, t store.APIToken) {
 	}
 }
 
-// recheck is for changes inside a transaction: the account or the token may
-// have changed since the request was let in.
+// Every change repeats the check of the request inside its transaction, with
+// one of the functions below. A request is let in before its body is read, and
+// the sender decides how long that takes. By then the session or token may have
+// ended, or the account may have changed.
+
+// recheck accepts the session or API token of c.
 func (a *App) recheck(ctx context.Context, q store.Queries, c Caller) error {
 	if c.cred.Token {
 		t, _, err := a.tokenUser(ctx, q, c.cred.Secret)
@@ -102,14 +106,29 @@ func (a *App) recheck(ctx context.Context, q store.Queries, c Caller) error {
 		}
 		return checkScope(t, c.scope)
 	}
-	u, err := q.UserByID(ctx, c.ID)
-	if errors.Is(err, store.ErrNotFound) || err == nil && u.Disabled {
-		return ErrUnauthorized
-	}
-	if err == nil && u.MustChangePassword {
-		return ErrPasswordChangeRequired
-	}
+	_, err := a.recheckSession(ctx, q, c)
 	return err
+}
+
+// recheckSession accepts only a session, of a user without a pending password
+// change.
+func (a *App) recheckSession(ctx context.Context, q store.Queries, c Caller) (store.User, error) {
+	u, err := a.sessionUser(ctx, q, c.cred)
+	if err == nil && u.MustChangePassword {
+		err = ErrPasswordChangeRequired
+	}
+	return u, err
+}
+
+func (a *App) sessionUser(ctx context.Context, q store.Queries, cred Credential) (store.User, error) {
+	if cred.Token {
+		return store.User{}, ErrTokenNotAllowed
+	}
+	u, err := q.SessionUser(ctx, HashToken(cred.Secret), a.now())
+	if errors.Is(err, store.ErrNotFound) {
+		err = ErrUnauthorized
+	}
+	return u, err
 }
 
 // APIToken is the owner's view of a token.
@@ -161,8 +180,9 @@ func (n NewAPIToken) token(now time.Time) (t store.APIToken, err error) {
 	return t, nil
 }
 
-// CreateToken returns a new token and its secret, which is not stored.
-func (a *App) CreateToken(ctx context.Context, owner Caller, n NewAPIToken) (APIToken, string, error) {
+// CreateToken returns a new token and its secret, which is not stored. allow is
+// asked last and can refuse.
+func (a *App) CreateToken(ctx context.Context, owner Caller, n NewAPIToken, allow func() error) (APIToken, string, error) {
 	t, err := n.token(a.now())
 	if err != nil {
 		return APIToken{}, "", err
@@ -171,17 +191,8 @@ func (a *App) CreateToken(ctx context.Context, owner Caller, n NewAPIToken) (API
 	random, _ := NewToken()
 	secret := tokenPrefix + random
 	err = a.store.Tx(ctx, func(q store.Queries) error {
-		// The session too, not only the account: a token would outlive a
-		// session that was ended while this request was on its way.
-		u, err := q.SessionUser(ctx, HashToken(owner.cred.Secret), a.now())
-		if errors.Is(err, store.ErrNotFound) {
-			return ErrUnauthorized
-		}
-		if err != nil {
+		if _, err := a.recheckSession(ctx, q, owner); err != nil {
 			return err
-		}
-		if u.MustChangePassword {
-			return ErrPasswordChangeRequired
 		}
 		list, err := q.TokensOf(ctx, owner.ID, a.now())
 		if err != nil {
@@ -189,6 +200,9 @@ func (a *App) CreateToken(ctx context.Context, owner Caller, n NewAPIToken) (API
 		}
 		if len(list) >= maxTokens {
 			return ErrTokenLimit
+		}
+		if err := allow(); err != nil {
+			return err
 		}
 		if err := q.InsertToken(ctx, t, HashToken(secret)); err != nil {
 			return err
@@ -210,8 +224,11 @@ func (a *App) Tokens(ctx context.Context, owner User) ([]APIToken, error) {
 	return out, err
 }
 
-func (a *App) RevokeToken(ctx context.Context, owner User, id string) error {
+func (a *App) RevokeToken(ctx context.Context, owner Caller, id string) error {
 	return a.store.Tx(ctx, func(q store.Queries) error {
+		if _, err := a.recheckSession(ctx, q, owner); err != nil {
+			return err
+		}
 		name, err := q.DeleteToken(ctx, owner.ID, id)
 		if err != nil {
 			return appErr(err)

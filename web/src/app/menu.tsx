@@ -1,7 +1,7 @@
 import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Button } from '../components/button'
+import { Button, TextLink } from '../components/button'
 import { Choices } from '../components/choices'
 import { useI18n } from '../i18n'
 import { applyTheme, savedTheme, type Theme } from '../lib/preferences'
@@ -58,6 +58,9 @@ export function Menu() {
         >
           {user && <Account username={user.username} forced={user.mustChangePassword} close={() => setOpen(false)} />}
           <Preferences />
+          <TextLink to="/integrations" onClick={() => setOpen(false)} className="justify-self-start text-sm">
+            {t('mcp.title')}
+          </TextLink>
         </div>
       )}
     </div>

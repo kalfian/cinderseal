@@ -20,6 +20,7 @@ const (
 
 	// Burned seals keep a record but use no quota.
 	maxSealsPerHour = 300
+	maxActiveSeals  = 1000 // per user
 )
 
 // SealMeta describes a new seal. The server cannot check anything about the
@@ -69,26 +70,36 @@ func (m SealMeta) seal() (s store.Seal, err error) {
 
 // Upload is the permission to send one blob.
 type Upload struct {
-	a       *App
-	owner   Caller
-	maxBlob int64
+	a        *App
+	owner    Caller
+	seal     store.Seal
+	lifetime time.Duration
+	maxBlob  int64
 }
 
-// StartUpload checks limits before any data is read. blobBytes is a lower
-// bound of the blob size, or 0. Close the upload when done.
-func (a *App) StartUpload(ctx context.Context, owner Caller, blobBytes int64) (*Upload, error) {
+// CheckUpload checks limits before any data is read, and returns how large the
+// blob may be. blobBytes is a lower bound of its size, or 0.
+func (a *App) CheckUpload(ctx context.Context, owner Caller, blobBytes int64) (maxBlob int64, err error) {
 	set, err := a.store.Settings(ctx)
+	if err != nil {
+		return 0, err
+	}
+	maxBlob = set.MaxSealBytes + blobOverhead
+	if blobBytes > maxBlob {
+		return 0, ErrTooLarge
+	}
+	// Decided for good in Finish; this only avoids pointless uploads.
+	return maxBlob, a.checkQuota(ctx, a.store.Queries, set, owner.ID, max(blobBytes, minBlobBytes))
+}
+
+// StartUpload checks the metadata and takes one of the few upload slots. Close
+// the upload when done.
+func (a *App) StartUpload(owner Caller, m SealMeta, maxBlob int64) (*Upload, error) {
+	s, err := m.seal()
 	if err != nil {
 		return nil, err
 	}
-	maxBlob := set.MaxSealBytes + blobOverhead
-	if blobBytes > maxBlob {
-		return nil, ErrTooLarge
-	}
-	// Decided for good in Finish; this only avoids pointless uploads.
-	if err := a.checkQuota(ctx, a.store.Queries, set, owner.ID, max(blobBytes, minBlobBytes)); err != nil {
-		return nil, err
-	}
+	s.ID, s.OwnerID = NewID(), owner.ID
 	a.uploadMu.Lock()
 	defer a.uploadMu.Unlock()
 	running := 0
@@ -99,10 +110,8 @@ func (a *App) StartUpload(ctx context.Context, owner Caller, blobBytes int64) (*
 		return nil, RateLimited(10 * time.Second)
 	}
 	a.uploads[owner.ID]++
-	return &Upload{a, owner, maxBlob}, nil
+	return &Upload{a, owner, s, time.Duration(m.ExpiresInSeconds) * time.Second, maxBlob}, nil
 }
-
-func (u *Upload) MaxBlobBytes() int64 { return u.maxBlob }
 
 func (u *Upload) Close() {
 	u.a.uploadMu.Lock()
@@ -122,6 +131,13 @@ func (a *App) checkQuota(ctx context.Context, q store.Queries, set store.Setting
 	if !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
+	active, err := q.CountActiveSeals(ctx, ownerID, now)
+	if err != nil {
+		return err
+	}
+	if active >= maxActiveSeals {
+		return ErrSealLimit
+	}
 	user, total, err := q.UsedBytes(ctx, ownerID)
 	switch {
 	case err != nil:
@@ -136,13 +152,8 @@ func (a *App) checkQuota(ctx context.Context, q store.Queries, set store.Setting
 
 // Finish stores the blob and then the seal. An *Error from blob is returned as
 // it is.
-func (u *Upload) Finish(ctx context.Context, m SealMeta, blob io.Reader) (out Seal, err error) {
-	a := u.a
-	s, err := m.seal()
-	if err != nil {
-		return out, err
-	}
-	s.ID, s.OwnerID = NewID(), u.owner.ID
+func (u *Upload) Finish(ctx context.Context, blob io.Reader) (out Seal, err error) {
+	a, s := u.a, u.seal
 	w, err := a.blobs.Create(s.ID)
 	if err != nil {
 		return out, err
@@ -159,7 +170,7 @@ func (u *Upload) Finish(ctx context.Context, m SealMeta, blob io.Reader) (out Se
 	}
 	if err = w.Commit(); err == nil {
 		err = a.store.Tx(ctx, func(q store.Queries) error {
-			out, err = a.insertSeal(ctx, q, u.owner, s, time.Duration(m.ExpiresInSeconds)*time.Second)
+			out, err = a.insertSeal(ctx, q, u.owner, s, u.lifetime)
 			return err
 		})
 	}

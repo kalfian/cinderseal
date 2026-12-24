@@ -3,7 +3,7 @@ import { useSession } from '../../app/session'
 import { Button } from '../../components/button'
 import { Choices } from '../../components/choices'
 import { CopyButton } from '../../components/copy'
-import { Dialog, DIALOG_ACTIONS } from '../../components/dialog'
+import { ConfirmDialog, Dialog, DIALOG_ACTIONS } from '../../components/dialog'
 import { TextField } from '../../components/field'
 import { Form } from '../../components/form'
 import { ErrorNotice } from '../../components/notice'
@@ -96,7 +96,7 @@ export function CreateUserDialog({ onClose }: { onClose: () => void }) {
 export function UserDialog({ user, onClose }: { user: AdminUser; onClose: () => void }) {
   const { t, plural } = useI18n()
   const session = useSession()
-  const [deleting, setDeleting] = useState(false)
+  const [asking, setAsking] = useState<'reroll' | 'delete'>()
   const [issued, setIssued] = useState<Issued>()
   const { busy, error, run } = useAction()
   const self = session.user?.id === user.id
@@ -110,24 +110,34 @@ export function UserDialog({ user, onClose }: { user: AdminUser; onClose: () => 
 
   if (issued) return <TemporaryPassword key="issued" issued={issued} onClose={onClose} />
 
-  if (deleting) {
+  if (asking === 'reroll') {
     return (
-      <Dialog key="delete" title={t('users.delete.title', { username: user.username })} onClose={onClose}>
-        <div className="grid gap-4">
-          <p>
-            {user.activeSeals === 0 ? t('users.delete.none') : plural('users.delete.body', user.activeSeals)}
-          </p>
-          <ErrorNotice error={error} />
-        </div>
-        <div className={DIALOG_ACTIONS}>
-          <Button data-autofocus onClick={onClose}>
-            {t('action.cancel')}
-          </Button>
-          <Button look="ember" busy={busy} onClick={() => change(() => api.admin.deleteUser(user.id))}>
-            {t('users.delete')}
-          </Button>
-        </div>
-      </Dialog>
+      <ConfirmDialog
+        key="reroll"
+        title={t('users.reroll.title', { username: user.username })}
+        body={t('users.reroll.body')}
+        confirm={t('users.reroll.confirm')}
+        onConfirm={async () => {
+          const { temporaryPassword } = await api.admin.rerollUser(user.id)
+          setIssued({ username: user.username, password: temporaryPassword })
+        }}
+        onClose={onClose}
+      />
+    )
+  }
+  if (asking === 'delete') {
+    return (
+      <ConfirmDialog
+        key="delete"
+        title={t('users.delete.title', { username: user.username })}
+        body={user.activeSeals === 0 ? t('users.delete.none') : plural('users.delete.body', user.activeSeals)}
+        confirm={t('users.delete')}
+        onConfirm={async () => {
+          await api.admin.deleteUser(user.id)
+          onClose()
+        }}
+        onClose={onClose}
+      />
     )
   }
 
@@ -144,15 +154,7 @@ export function UserDialog({ user, onClose }: { user: AdminUser; onClose: () => 
         ) : (
           <>
             <Explained hint={t('users.rerollHint')}>
-              <Button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    const { temporaryPassword } = await api.admin.rerollUser(user.id)
-                    setIssued({ username: user.username, password: temporaryPassword })
-                  })
-                }
-              >
+              <Button disabled={busy} onClick={() => setAsking('reroll')}>
                 {t('users.reroll')}
               </Button>
             </Explained>
@@ -164,7 +166,7 @@ export function UserDialog({ user, onClose }: { user: AdminUser; onClose: () => 
                 {t(user.disabled ? 'users.enable' : 'users.disable')}
               </Button>
             </Explained>
-            <Button look="ember" disabled={busy} onClick={() => setDeleting(true)}>
+            <Button look="ember" disabled={busy} onClick={() => setAsking('delete')}>
               {t('users.delete')}
             </Button>
           </>

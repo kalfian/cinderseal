@@ -22,13 +22,24 @@ type localTools struct {
 	// busy is held by create_seal and open_seal. It bounds memory and keeps
 	// parallel calls for one seal from using two views.
 	busy chan struct{}
-	// pending holds seals whose view is used but whose content did not fully
-	// arrive, so that another call does not use another view.
-	pending map[[sha256.Size]byte]*client.Unlocked
+	// pending holds seals whose view is or may be used but whose content did
+	// not fully arrive, so that another call does not use another view.
+	pending map[[sha256.Size]byte]*opening
 }
 
+// opening is one view of a seal.
+type opening struct {
+	info     *client.Info
+	unlocked *client.Unlocked // nil while the answer to unlocking is missing
+	until    time.Time        // when the view may end
+}
+
+// viewTime is a bit less than the 15 minutes that the server grants, because
+// they start with the first request that reaches it.
+const viewTime = 14 * time.Minute
+
 func addLocalTools(s *mcp.Server, c *client.Client, files *fileDir) {
-	t := &localTools{client: c, files: files, busy: make(chan struct{}, 1), pending: map[[sha256.Size]byte]*client.Unlocked{}}
+	t := &localTools{client: c, files: files, busy: make(chan struct{}, 1), pending: map[[sha256.Size]byte]*opening{}}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  "create_seal",
 		Title: "Create a seal",
@@ -209,30 +220,46 @@ func (t *localTools) open(ctx context.Context, _ *mcp.CallToolRequest, in openIn
 	}
 
 	key := sha256.Sum256([]byte(strings.TrimSpace(in.Link) + "\n" + in.Password))
-	for k, u := range t.pending {
-		if time.Now().After(u.ExpiresAt) {
+	for k, o := range t.pending {
+		if time.Now().After(o.until) {
 			delete(t.pending, k)
 		}
 	}
-	unlocked := t.pending[key]
-	if unlocked == nil {
-		var err error
-		if unlocked, err = t.unlockSeal(ctx, in); err != nil {
+	o := t.pending[key]
+	if o == nil {
+		info, err := t.checkSeal(ctx, in)
+		if err != nil {
 			return fail[openOut](err)
 		}
-		t.pending[key] = unlocked
+		o = &opening{info: info, until: time.Now().Add(viewTime)}
 	}
-	again := fmt.Sprintf("To try again, call open_seal with the same link and password before %s. That does not use another view.",
-		unlocked.ExpiresAt.UTC().Format(time.RFC3339))
+	if o.unlocked == nil {
+		// Not cancelled with the call: the answer says whether a view was used.
+		unlocked, err := t.client.Unlock(context.WithoutCancel(ctx), o.info, in.Password)
+		if errors.Is(err, client.ErrUnlockUncertain) {
+			t.pending[key] = o
+			return fail[openOut](fmt.Errorf("%w. %s", explain(err), o.again()))
+		}
+		if err != nil {
+			if e, ok := errors.AsType[*client.Error](err); !ok || e.Code != "rate_limited" { // which says nothing about the view
+				delete(t.pending, key)
+			}
+			return fail[openOut](err)
+		}
+		o.unlocked, t.pending[key] = unlocked, o
+		if unlocked.ExpiresAt.Before(o.until) {
+			o.until = unlocked.ExpiresAt
+		}
+	}
 
-	content, err := unlocked.Download(ctx)
+	content, err := o.unlocked.Download(ctx)
 	if err != nil {
 		e, refused := errors.AsType[*client.Error](err)
 		if errors.Is(err, client.ErrDecryptFailed) || errors.Is(err, client.ErrInvalidContent) || refused && e.Code == "seal_unavailable" {
 			delete(t.pending, key)
 			return fail[openOut](fmt.Errorf("a view was used, but the content cannot be read: %w", explain(err)))
 		}
-		return fail[openOut](fmt.Errorf("a view was used, but the download failed: %w. %s", explain(err), again))
+		return fail[openOut](fmt.Errorf("a view was used, but the download failed: %w. %s", explain(err), o.again()))
 	}
 
 	out := openOut{Notice: untrustedNotice, UntrustedText: content.Text, SavedFiles: []savedFile{}}
@@ -252,7 +279,7 @@ func (t *localTools) open(ctx context.Context, _ *mcp.CallToolRequest, in openIn
 		out.SavedFiles = append(out.SavedFiles, savedFile{name, len(f.Data)})
 	}
 	if len(out.UnsavedFiles) > 0 && t.files != nil {
-		out.Problem = "The seal was opened, but not all files could be saved. " + again
+		out.Problem = "The seal was opened, but not all files could be saved. " + o.again()
 		return reply(out)
 	}
 	if len(out.UnsavedFiles) > 0 {
@@ -262,7 +289,13 @@ func (t *localTools) open(ctx context.Context, _ *mcp.CallToolRequest, in openIn
 	return reply(out)
 }
 
-func (t *localTools) unlockSeal(ctx context.Context, in openIn) (*client.Unlocked, error) {
+func (o *opening) again() string {
+	return fmt.Sprintf("To try again, call open_seal with the same link and password before %s. That does not use another view.",
+		o.until.UTC().Format(time.RFC3339))
+}
+
+// checkSeal refuses seals that cannot or should not be unlocked.
+func (t *localTools) checkSeal(ctx context.Context, in openIn) (*client.Info, error) {
 	info, err := t.client.Inspect(ctx, in.Link)
 	if err != nil {
 		return nil, err
@@ -275,9 +308,5 @@ func (t *localTools) unlockSeal(ctx context.Context, in openIn) (*client.Unlocke
 		return nil, fmt.Errorf("the seal was not opened and no view was used. It has %d views left, and files in it would be lost, because %s. "+
 			"If the user accepts losing files, call open_seal again with allowFileLoss set to true", *info.ViewsRemaining, filesOff)
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	// Not cancelled with the call: a view whose ticket is lost is wasted.
-	return t.client.Unlock(context.WithoutCancel(ctx), info, in.Password)
+	return info, ctx.Err()
 }

@@ -2,15 +2,14 @@ package httpapi
 
 import (
 	"encoding/base64"
-	"errors"
-	"io"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/kalfian/cinderseal/internal/app"
 )
 
-const secretBytes = 32 // linkProof and openToken
+const secretBytes = 32 // linkProof, openToken and ticket
 
 // limitOpen runs fn under the rate limits for visitors. Misses, which
 // are unknown seals, wrong link proofs and invalid API tokens, have much lower
@@ -55,7 +54,7 @@ func (s *Server) openInfo(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) unlock(w http.ResponseWriter, r *http.Request) error {
-	var in struct{ LinkProof, OpenToken string }
+	var in struct{ LinkProof, OpenToken, Ticket string }
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
@@ -67,46 +66,45 @@ func (s *Server) unlock(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var ticket app.Ticket
+	if _, err := decodeSecret("ticket", in.Ticket); err != nil {
+		return err
+	}
+	var expires time.Time
 	err = s.limitOpen(r, func() (err error) {
-		ticket, err = s.app.Unlock(r.Context(), r.PathValue("id"), proof, token, s.credential(r))
+		expires, err = s.app.Unlock(r.Context(), r.PathValue("id"), proof, token, in.Ticket, s.credential(r))
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, http.StatusOK, ticket)
+	return writeJSON(w, http.StatusOK, obj{"ticketExpiresAt": expires})
 }
 
 func (s *Server) openBlob(w http.ResponseWriter, r *http.Request) error {
-	var blob io.ReadCloser
-	var size int64
-	err := s.limitOpen(r, func() error {
-		f, err := s.app.OpenBlob(r.Context(), r.PathValue("id"), r.Header.Get("X-Seal-Ticket"), s.credential(r))
-		if err != nil {
-			return err
-		}
-		blob = f
-		info, err := f.Stat()
-		if err != nil {
-			return errors.Join(err, f.Close())
-		}
-		size = info.Size()
-		return nil
+	var blob *app.Download
+	err := s.limitOpen(r, func() (err error) {
+		blob, err = s.app.OpenBlob(r.Context(), r.PathValue("id"), r.Header.Get("X-Seal-Ticket"), s.credential(r))
+		return err
 	})
 	if err != nil {
 		return err
 	}
 	defer blob.Close()
-	if err := allowSlowTransfer(w); err != nil {
+	leave, err := s.downloads.enter(s.clientKey(r))
+	if err != nil {
+		return err
+	}
+	defer leave()
+	info, err := blob.Stat()
+	if err != nil {
 		return err
 	}
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")
 	h.Set("Content-Disposition", `attachment; filename="seal.bin"`)
-	h.Set("Content-Length", strconv.FormatInt(size, 10))
+	h.Set("Content-Length", strconv.FormatInt(info.Size(), 10))
 	// The status is sent, so an error can only cut the connection, which the
 	// server does when the body is shorter than announced.
-	io.Copy(w, blob)
+	s.startTransfer(w).send(w, blob, blob.Cut)
 	return nil
 }

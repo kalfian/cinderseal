@@ -1,66 +1,102 @@
 import { Flame } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Button } from '../../components/button'
+import { Choices } from '../../components/choices'
 import { ConfirmDialog } from '../../components/dialog'
 import { PageHeading } from '../../components/heading'
+import { PagedList } from '../../components/load-more'
 import { Meter } from '../../components/meter'
 import { ErrorNotice, LoadState } from '../../components/notice'
 import { useI18n } from '../../i18n'
-import { api } from '../../lib/api'
-import type { AdminSeal } from '../../lib/api-types'
-import { useAction, useLoad, useNow } from '../../lib/hooks'
+import { api, type AdminSealPage } from '../../lib/api'
+import type { AdminSeal, SealFacts } from '../../lib/api-types'
+import { useAction, useNow, usePages } from '../../lib/hooks'
 import { accessText, burnText, timeLeft, viewsText } from '../seals/facts'
 
+type Status = SealFacts['status']
+
 export function AdminSealsPage() {
+  const { t } = useI18n()
+  const [status, setStatus] = useState<Status>('active')
+  const [burns, setBurns] = useState(0)
+  return (
+    <div className="grid gap-6">
+      {/* A burned seal leaves the list with its focused button: the new key gives the focus back to the heading. */}
+      <PageHeading key={burns} title={t('admin.seals')}>
+        {t('adminSeals.intro')}
+      </PageHeading>
+      <Choices
+        legend={t('adminSeals.status')}
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: 'active', label: t('seals.active') },
+          { value: 'burned', label: t('seals.burned') },
+        ]}
+      />
+      <SealList key={status} status={status} onBurned={() => setBurns((n) => n + 1)} />
+    </div>
+  )
+}
+
+const append = (shown: AdminSealPage, page: AdminSealPage) => ({ ...page, seals: [...shown.seals, ...page.seals] })
+
+function SealList({ status, onBurned }: { status: Status; onBurned: () => void }) {
   const { t, size } = useI18n()
-  const { data, error, reload } = useLoad(api.admin.seals)
+  const load = useCallback((before?: string) => api.admin.seals(status, before), [status])
+  const list = usePages(load, append)
+  const { data, error, reload, update } = list
   const action = useAction()
   const now = useNow(15_000)
   const [asking, setAsking] = useState<{ seal: AdminSeal; about: 'burn' | 'public' }>()
 
-  const active = data?.seals.filter((seal) => seal.status === 'active').length
-
-  async function confirmed({ seal, about }: { seal: AdminSeal; about: 'burn' | 'public' }) {
-    await (about === 'burn' ? api.admin.burnSeal(seal.id) : api.admin.setSealAccess(seal.id, 'public'))
-    setAsking(undefined)
-    reload()
+  // Changes are applied to the rows on screen, so the pages loaded so far stay.
+  async function setAccess(id: string, access: AdminSeal['access']) {
+    const { seal } = await api.admin.setSealAccess(id, access)
+    update((shown) => ({ ...shown, seals: shown.seals.map((item) => (item.id === id ? seal : item)) }))
   }
 
+  async function burn({ id, sizeBytes }: AdminSeal) {
+    await api.admin.burnSeal(id)
+    update((shown) => ({
+      ...shown,
+      usedBytes: Math.max(0, shown.usedBytes - sizeBytes),
+      seals: shown.seals.filter((item) => item.id !== id),
+    }))
+    onBurned()
+  }
+
+  if (!data) return <LoadState error={error} retry={reload} />
   return (
-    <div className="grid gap-6">
-      {/* A burned seal loses its buttons: the new key gives the focus back to the heading. */}
-      <PageHeading key={active} title={t('admin.seals')}>{t('adminSeals.intro')}</PageHeading>
+    <>
       <ErrorNotice error={action.error} />
-      {data ? <ErrorNotice error={error} /> : <LoadState error={error} retry={reload} />}
-      {data && (
-        <>
-          <div className="max-w-xs">
-            <Meter
-              label={t('adminSeals.quota')}
-              text={t('seals.quota', { used: size(data.usedBytes), quota: size(data.quotaBytes) })}
-              used={data.usedBytes}
-              max={data.quotaBytes}
-            />
-          </div>
-          {data.seals.length === 0 && <p className="text-muted">{t('adminSeals.empty')}</p>}
-          <ul>
-            {data.seals.map((seal) => (
-              <AdminSealRow
-                key={seal.id}
-                seal={seal}
-                now={now}
-                busy={action.busy}
-                onBurn={() => setAsking({ seal, about: 'burn' })}
-                // Opening up asks first; restricting is safe and happens at once.
-                onAccess={() => {
-                  if (seal.access === 'login') setAsking({ seal, about: 'public' })
-                  else void action.run(() => api.admin.setSealAccess(seal.id, 'login')).then(reload)
-                }}
-              />
-            ))}
-          </ul>
-        </>
+      <div className="max-w-xs">
+        <Meter
+          label={t('adminSeals.quota')}
+          text={t('seals.quota', { used: size(data.usedBytes), quota: size(data.quotaBytes) })}
+          used={data.usedBytes}
+          max={data.quotaBytes}
+        />
+      </div>
+      {data.seals.length === 0 && !list.hasMore && (
+        <p className="text-muted">{t(status === 'active' ? 'adminSeals.empty' : 'adminSeals.emptyBurned')}</p>
       )}
+      <PagedList list={list} count={data.seals.length}>
+        {data.seals.map((seal) => (
+          <AdminSealRow
+            key={seal.id}
+            seal={seal}
+            now={now}
+            busy={action.busy}
+            onBurn={() => setAsking({ seal, about: 'burn' })}
+            // Opening up asks first; restricting is safe and happens at once.
+            onAccess={() => {
+              if (seal.access === 'login') setAsking({ seal, about: 'public' })
+              else void action.run(() => setAccess(seal.id, 'login'))
+            }}
+          />
+        ))}
+      </PagedList>
       {asking && (
         <ConfirmDialog
           title={
@@ -69,17 +105,18 @@ export function AdminSealsPage() {
               : t('adminSeals.public.title')
           }
           body={
-            asking.about === 'burn'
-              ? t('detail.burn.body')
-              : t('adminSeals.public.body', { owner: asking.seal.owner })
+            asking.about === 'burn' ? t('detail.burn.body') : t('adminSeals.public.body', { owner: asking.seal.owner })
           }
           confirm={asking.about === 'burn' ? t('detail.burn.confirm') : t('adminSeals.makePublic')}
           look={asking.about === 'burn' ? 'ember' : 'wax'}
-          onConfirm={() => confirmed(asking)}
+          onConfirm={async () => {
+            await (asking.about === 'burn' ? burn(asking.seal) : setAccess(asking.seal.id, 'public'))
+            setAsking(undefined)
+          }}
           onClose={() => setAsking(undefined)}
         />
       )}
-    </div>
+    </>
   )
 }
 

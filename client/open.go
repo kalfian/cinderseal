@@ -14,8 +14,9 @@ import (
 // link holds the parts of a seal link. Structs that users may print point to
 // it, because fmt shows nested pointers as addresses.
 type link struct {
-	id  string
-	key []byte
+	id     string
+	key    []byte
+	ticket string // chosen for one view, so that Unlock can repeat a request
 }
 
 func (c *Client) parseLink(raw string) (*link, error) {
@@ -32,7 +33,7 @@ func (c *Client) parseLink(raw string) (*link, error) {
 	if origin(u) != c.base {
 		return nil, ErrOtherServer
 	}
-	return &link{id, key}, nil
+	return &link{id: id, key: key, ticket: encode(randomBytes(ticketBytes))}, nil
 }
 
 func (l *link) path(action string) string { return "/api/open/" + l.id + "/" + action }
@@ -84,7 +85,6 @@ type Unlocked struct {
 
 type unlockedSecrets struct {
 	*link
-	ticket       string
 	encKey, salt []byte
 	size         int64
 }
@@ -106,9 +106,18 @@ func (c *Client) Inspect(ctx context.Context, sealLink string) (*Info, error) {
 	return &out.Info, nil
 }
 
+const (
+	ticketBytes    = 32
+	unlockAttempts = 3
+)
+
 // Unlock uses one view of an inspected seal. A seal that Info.Usable reports as
 // unusable is refused without a request, and a wrong password uses no view but
 // counts as an attempt.
+//
+// An Info stands for one view: Unlock repeats a request whose answer was lost,
+// and calling it again with the same Info uses no further view while the first
+// one is valid, usually for 15 minutes. Inspect again to use another view.
 func (c *Client) Unlock(ctx context.Context, info *Info, password string) (*Unlocked, error) {
 	if err := info.Usable(); err != nil {
 		return nil, err
@@ -118,23 +127,49 @@ func (c *Client) Unlock(ctx context.Context, info *Info, password string) (*Unlo
 	if err != nil {
 		return nil, err
 	}
-	var out struct {
-		Ticket          string
-		TicketExpiresAt time.Time
-	}
-	err = c.call(ctx, http.MethodPost, info.link.path("unlock"),
-		map[string]string{"linkProof": encode(linkProof(info.link.key)), "openToken": encode(openToken)}, &out)
-	if err == nil && out.Ticket == "" {
-		err = ErrInvalidResponse
-	}
-	if e, ok := errors.AsType[*Error](err); ok && e.Status < 500 || errors.Is(err, ErrRedirect) {
+	expires, err := c.requestUnlock(ctx, info.link, openToken)
+	if err != nil {
 		return nil, err
 	}
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnlockUncertain, err)
+	return &Unlocked{ExpiresAt: expires, c: c,
+		s: &unlockedSecrets{link: info.link, encKey: encKey, salt: salt, size: info.SizeBytes}}, nil
+}
+
+func (c *Client) requestUnlock(ctx context.Context, l *link, openToken []byte) (time.Time, error) {
+	in := map[string]string{"linkProof": encode(linkProof(l.key)), "openToken": encode(openToken), "ticket": l.ticket}
+	delay := c.retryDelay
+	for attempt := 1; ; attempt++ {
+		var out struct{ TicketExpiresAt time.Time }
+		err := c.call(ctx, http.MethodPost, l.path("unlock"), in, &out)
+		if err == nil && out.TicketExpiresAt.IsZero() {
+			err = ErrInvalidResponse
+		}
+		if err == nil {
+			return out.TicketExpiresAt, nil
+		}
+		e, refused := errors.AsType[*Error](err)
+		refused = refused && e.Status < 500
+		limited := refused && e.Status == http.StatusTooManyRequests || errors.Is(err, ErrRedirect)
+		// These two say nothing about an earlier attempt. Any other refusal
+		// does: with a valid ticket the server would not have refused.
+		if refused && !limited || limited && attempt == 1 {
+			return time.Time{}, err
+		}
+		if limited || attempt == unlockAttempts || !worthRetrying(err) || !sleep(ctx, delay) {
+			return time.Time{}, fmt.Errorf("%w: %w", ErrUnlockUncertain, err)
+		}
+		delay *= 2
 	}
-	return &Unlocked{ExpiresAt: out.TicketExpiresAt, c: c,
-		s: &unlockedSecrets{link: info.link, ticket: out.Ticket, encKey: encKey, salt: salt, size: info.SizeBytes}}, nil
+}
+
+// sleep reports whether ctx is still alive afterwards.
+func sleep(ctx context.Context, d time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(d):
+		return true
+	}
 }
 
 const downloadAttempts = 4
@@ -148,20 +183,15 @@ func (u *Unlocked) Download(ctx context.Context) (Content, error) {
 		if err == nil {
 			return decrypt(blob, u.s.encKey, u.s.salt)
 		}
-		if ctx.Err() != nil || attempt == downloadAttempts || !worthRetrying(err) {
+		if attempt == downloadAttempts || !worthRetrying(err) {
 			return Content{}, err
 		}
 		wait := delay
 		if e, ok := errors.AsType[*Error](err); ok {
 			wait = max(wait, e.RetryAfter)
 		}
-		if time.Now().Add(wait).After(u.ExpiresAt) {
+		if time.Now().Add(wait).After(u.ExpiresAt) || !sleep(ctx, wait) {
 			return Content{}, err
-		}
-		select {
-		case <-ctx.Done():
-			return Content{}, err
-		case <-time.After(wait):
 		}
 		delay *= 2
 	}
@@ -204,7 +234,7 @@ func (u *Unlocked) fetch(ctx context.Context) ([]byte, error) {
 
 // Open inspects, unlocks and downloads a seal in one step. It uses one view. If
 // the content must not be lost, use Inspect, Unlock and Unlocked.Download: they
-// allow another download when this one fails.
+// can be repeated when they fail.
 func (c *Client) Open(ctx context.Context, sealLink, password string) (Content, error) {
 	info, err := c.Inspect(ctx, sealLink)
 	if err != nil {

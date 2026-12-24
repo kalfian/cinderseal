@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,7 +13,7 @@ import (
 )
 
 const (
-	auditLimit = 200
+	pageSize = 100 // of the audit log and the seals of everyone
 
 	minSealLimit = 1 << 20
 	maxSealLimit = 100 << 20
@@ -47,16 +49,16 @@ func appErr(err error) error {
 	return err
 }
 
-// adminTx runs fn in a transaction after checking that actor is still an
-// enabled admin, since another admin may have changed that meanwhile.
-func (a *App) adminTx(ctx context.Context, actor User, fn func(store.Queries) error) error {
+// adminTx runs fn in a transaction after checking that the session of actor is
+// still valid and still that of an admin. See recheck.
+func (a *App) adminTx(ctx context.Context, actor Caller, fn func(store.Queries) error) error {
 	return a.store.Tx(ctx, func(q store.Queries) error {
-		cur, err := q.UserByID(ctx, actor.ID)
-		if errors.Is(err, store.ErrNotFound) || err == nil && (cur.Disabled || cur.Role != store.RoleAdmin) {
-			return ErrForbidden
-		}
+		u, err := a.recheckSession(ctx, q, actor)
 		if err != nil {
 			return err
+		}
+		if u.Role != store.RoleAdmin {
+			return ErrForbidden
 		}
 		return fn(q)
 	})
@@ -72,7 +74,7 @@ func (a *App) Users(ctx context.Context) ([]AdminUser, error) {
 }
 
 // CreateUser returns the new user and its temporary password.
-func (a *App) CreateUser(ctx context.Context, actor User, username, role string) (created AdminUser, password string, err error) {
+func (a *App) CreateUser(ctx context.Context, actor Caller, username, role string) (created AdminUser, password string, err error) {
 	if username, err = cleanUsername(username); err != nil {
 		return created, "", err
 	}
@@ -113,7 +115,7 @@ func checkRole(role string) error {
 
 // Reroll replaces a user's password with a temporary one, ends the user's
 // sessions and revokes the user's API tokens.
-func (a *App) Reroll(ctx context.Context, actor User, id string) (u AdminUser, password string, err error) {
+func (a *App) Reroll(ctx context.Context, actor Caller, id string) (u AdminUser, password string, err error) {
 	password = newTempPassword()
 	hash, err := a.hasher.hash(ctx, password)
 	if err != nil {
@@ -188,7 +190,7 @@ func checkRemovable(ctx context.Context, q store.Queries, u store.User) error {
 }
 
 // UpdateUser changes the role and/or disabled state; nil leaves it as it is.
-func (a *App) UpdateUser(ctx context.Context, actor User, id string, role *string, disabled *bool) (out AdminUser, err error) {
+func (a *App) UpdateUser(ctx context.Context, actor Caller, id string, role *string, disabled *bool) (out AdminUser, err error) {
 	if role == nil && disabled == nil {
 		return out, BadRequest("Send role or disabled.")
 	}
@@ -242,7 +244,7 @@ func (a *App) UpdateUser(ctx context.Context, actor User, id string, role *strin
 
 // DeleteUser deletes an account with all its seals and returns how many of
 // them were still active.
-func (a *App) DeleteUser(ctx context.Context, actor User, id string) (burned int64, err error) {
+func (a *App) DeleteUser(ctx context.Context, actor Caller, id string) (burned int64, err error) {
 	var blobs []string
 	err = a.adminTx(ctx, actor, func(q store.Queries) error {
 		u, err := q.UserWithUsage(ctx, id, a.now())
@@ -266,6 +268,9 @@ func (a *App) DeleteUser(ctx context.Context, actor User, id string) (burned int
 	})
 	if err != nil {
 		return 0, err
+	}
+	if err := a.cutEndedDownloads(ctx); err != nil {
+		a.log.Error("stopping downloads failed; cleanup will retry", "err", err)
 	}
 	a.removeBlobs(ctx, blobs...)
 	return burned, nil
@@ -294,7 +299,7 @@ func checkSettings(s store.Settings) error {
 	return nil
 }
 
-func (a *App) UpdateSettings(ctx context.Context, actor User, p SettingsPatch) (s store.Settings, err error) {
+func (a *App) UpdateSettings(ctx context.Context, actor Caller, p SettingsPatch) (s store.Settings, err error) {
 	err = a.adminTx(ctx, actor, func(q store.Queries) error {
 		if s, err = q.Settings(ctx); err != nil {
 			return err
@@ -325,6 +330,27 @@ func change[T comparable](log *[]string, name string, field, value *T) {
 	}
 }
 
-func (a *App) Audit(ctx context.Context) ([]store.AuditEntry, error) {
-	return a.store.LatestAudit(ctx, auditLimit)
+// Audit returns a page of the audit log and where the next one starts.
+func (a *App) Audit(ctx context.Context, before string) (_ []store.AuditEntry, next *string, err error) {
+	id := int64(math.MaxInt64)
+	if before != "" {
+		if id, err = strconv.ParseInt(before, 10, 64); err != nil {
+			return nil, nil, errBadCursor
+		}
+	}
+	list, err := a.store.AuditPage(ctx, id, pageSize+1)
+	list, next = page(list, func(e store.AuditEntry) string { return strconv.FormatInt(e.ID, 10) })
+	return list, next, err
+}
+
+var errBadCursor = Invalid("before", "Send the value of next from the previous page.")
+
+// page cuts a list that was read with one row too many, and returns the cursor
+// for the rest, if there is any.
+func page[T any](list []T, cursor func(T) string) ([]T, *string) {
+	if len(list) <= pageSize {
+		return list, nil
+	}
+	next := cursor(list[pageSize-1])
+	return list[:pageSize], &next
 }

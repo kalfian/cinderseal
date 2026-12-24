@@ -8,6 +8,11 @@ export function mockApi(mode: string): Plugin {
     configureServer(server) {
       const handle = createMockApi({ empty: mode === 'mock-setup' })
       server.middlewares.use(async (req, res, next) => {
+        if (req.url === '/llms.txt') {
+          res.setHeader('content-type', 'text/plain; charset=utf-8')
+          res.end('# CinderSeal (mock)\n\nThe Go server sends internal/mcpserver/guide.md here.\n')
+          return
+        }
         if (!req.url?.startsWith('/api/')) return next()
         const chunks: Buffer[] = []
         for await (const chunk of req) chunks.push(chunk as Buffer)

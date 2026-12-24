@@ -36,8 +36,9 @@ var (
 	ErrRedirect = errors.New("the server answered with a redirect, check the configured address")
 	// ErrInvalidResponse means that the answer is not from the CinderSeal API.
 	ErrInvalidResponse = errors.New("unexpected response, check the configured address")
-	// ErrUnlockUncertain means that the answer to an unlock request was lost.
-	// The server may have counted a view.
+	// ErrUnlockUncertain means that the answers to all attempts to unlock were
+	// lost. The server may have counted one view. Calling Unlock again with the
+	// same Info does not use another one.
 	ErrUnlockUncertain = errors.New("the answer to the unlock request was lost, a view may have been used")
 )
 

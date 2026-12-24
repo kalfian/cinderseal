@@ -14,9 +14,11 @@ import (
 
 const (
 	sessionTTL      = 7 * 24 * time.Hour
+	maxSessions     = 20 // per user; the oldest end first
 	tempPasswordTTL = 72 * time.Hour
 	auditRetention  = 90 * 24 * time.Hour
 	recordRetention = 30 * 24 * time.Hour
+	maxRecords      = 500 // of burned seals per user
 	cleanupInterval = time.Minute
 )
 
@@ -43,6 +45,8 @@ type App struct {
 
 	uploadMu sync.Mutex
 	uploads  map[string]int // running uploads by user ID
+
+	downloads downloads
 }
 
 func New(st *store.Store, o Options) (*App, error) {
@@ -95,9 +99,11 @@ func (a *App) Cleanup(ctx context.Context) error {
 		a.store.DeleteExpiredTokens(ctx, now),
 		a.store.DeleteAuditBefore(ctx, now.Add(-auditRetention)),
 		a.burnExpired(ctx),
+		a.cutEndedDownloads(ctx),
 		a.store.DeleteExpiredTickets(ctx, now),
 		a.removeUnusedBlobs(ctx),
 		a.store.DeleteSealsBurnedBefore(ctx, now.Add(-recordRetention)),
+		a.store.DeleteOldBurnedSeals(ctx, maxRecords, now.Add(-time.Hour)),
 		a.store.Checkpoint(ctx),
 	)
 }

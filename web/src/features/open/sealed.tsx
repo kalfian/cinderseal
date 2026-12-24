@@ -91,7 +91,13 @@ export function Resume({
   return (
     <div className="grid gap-6">
       <PageHeading title={t('open.resume.title')}>
-        {t('open.resume.body')} {t('open.resume.until', { time: dateTime(ticket.ticketExpiresAt) })}
+        {ticket.confirmed ? (
+          <>
+            {t('open.resume.body')} {t('open.resume.until', { time: dateTime(ticket.ticketExpiresAt) })}
+          </>
+        ) : (
+          t('open.resume.unconfirmed')
+        )}
       </PageHeading>
       <SealPassword
         submitLabel={t('open.resume.submit')}

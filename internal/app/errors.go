@@ -47,8 +47,10 @@ var (
 
 	ErrUserQuota       = &Error{Status: http.StatusConflict, Code: "user_quota_exceeded", Message: "Your storage is full."}
 	ErrServerQuota     = &Error{Status: http.StatusConflict, Code: "server_quota_exceeded", Message: "The storage of this server is full."}
+	ErrSealLimit       = &Error{Status: http.StatusConflict, Code: "seal_limit", Message: "You already have 1000 active seals. Burn one first."}
 	ErrSealBurned      = &Error{Status: http.StatusConflict, Code: "seal_burned", Message: "This seal is burned."}
 	ErrSealUnavailable = &Error{Status: http.StatusNotFound, Code: "seal_unavailable", Message: "This seal cannot be opened."}
+	ErrTicketUsed      = Invalid("ticket", "This ticket belongs to another seal. Choose a new random one.")
 	ErrLoginRequired   = &Error{Status: http.StatusUnauthorized, Code: "login_required", Message: "Sign in to open this seal."}
 )
 

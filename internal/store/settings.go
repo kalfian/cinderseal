@@ -40,8 +40,10 @@ func (q Queries) AddAudit(ctx context.Context, e AuditEntry) error {
 	return err
 }
 
-func (q Queries) LatestAudit(ctx context.Context, limit int) ([]AuditEntry, error) {
-	rows, err := q.db.QueryContext(ctx, "SELECT id, at, actor, action, target, detail FROM audit ORDER BY id DESC LIMIT ?", limit)
+// AuditPage lists the entries with an ID below before, newest first.
+func (q Queries) AuditPage(ctx context.Context, before int64, limit int) ([]AuditEntry, error) {
+	rows, err := q.db.QueryContext(ctx, `SELECT id, at, actor, action, target, detail FROM audit
+		WHERE id < ? ORDER BY id DESC LIMIT ?`, before, limit)
 	return collect(rows, err, func(s scanner) (AuditEntry, error) {
 		var e AuditEntry
 		var at int64

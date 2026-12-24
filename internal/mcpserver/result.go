@@ -40,6 +40,7 @@ var advice = map[string]string{
 	"seal_burned":              "The seal is burned and cannot be changed or restored.",
 	"not_found":                "The user has no seal with this ID.",
 	"too_large":                "The content is larger than this server allows.",
+	"seal_limit":               "Burning seals that are no longer needed makes room.",
 	"user_quota_exceeded":      "Burning seals that are no longer needed frees space.",
 }
 

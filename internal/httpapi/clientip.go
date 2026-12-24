@@ -11,14 +11,10 @@ import (
 // the peer is a trusted proxy; then the rightmost untrusted address is the
 // client, because everything left of it is under the client's control.
 func clientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
-	peer, _ := netip.ParseAddrPort(r.RemoteAddr)
-	ip := peer.Addr().Unmap().WithZone("")
-	isTrusted := func(a netip.Addr) bool {
-		return slices.ContainsFunc(trusted, func(p netip.Prefix) bool { return p.Contains(a) })
-	}
+	ip := peerIP(r)
 	hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
 	for _, hop := range slices.Backward(hops) {
-		if !isTrusted(ip) {
+		if !contains(trusted, ip) {
 			break
 		}
 		next, ok := parseHop(strings.TrimSpace(hop))
@@ -28,6 +24,29 @@ func clientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
 		ip = next
 	}
 	return ip
+}
+
+func peerIP(r *http.Request) netip.Addr {
+	peer, _ := netip.ParseAddrPort(r.RemoteAddr)
+	return peer.Addr().Unmap().WithZone("")
+}
+
+func contains(list []netip.Prefix, a netip.Addr) bool {
+	return slices.ContainsFunc(list, func(p netip.Prefix) bool { return p.Contains(a) })
+}
+
+// warnAboutProxy logs once if the server seems to be behind a proxy that is not
+// trusted. All visitors then share the limits of the proxy's address.
+func (s *Server) warnAboutProxy(r *http.Request) {
+	if len(r.Header.Values("X-Forwarded-For")) == 0 {
+		return
+	}
+	if peer := peerIP(r); !contains(s.cfg.TrustedProxies, peer) {
+		s.proxyWarning.Do(func() {
+			s.log.Warn("X-Forwarded-For from an untrusted address was ignored. If this is your reverse proxy, add it to "+
+				"CINDERSEAL_TRUSTED_PROXIES; otherwise all visitors share its rate limits and can lock each other out", "peer", peer.String())
+		})
+	}
 }
 
 func parseHop(s string) (netip.Addr, bool) {
@@ -45,9 +64,12 @@ func parseHop(s string) (netip.Addr, bool) {
 // clientKey identifies the client for rate limits. One IPv6 user usually
 // controls a whole /64, so that is the unit.
 func (s *Server) clientKey(r *http.Request) string {
-	ip := clientIP(r, s.cfg.TrustedProxies)
+	return limitKey(clientIP(r, s.cfg.TrustedProxies), 64)
+}
+
+func limitKey(ip netip.Addr, bits6 int) string {
 	if ip.Is6() {
-		p, _ := ip.Prefix(64)
+		p, _ := ip.Prefix(bits6)
 		return p.String()
 	}
 	return ip.String()

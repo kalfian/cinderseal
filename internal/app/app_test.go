@@ -32,7 +32,7 @@ func newApp(t *testing.T) *App {
 	return a
 }
 
-func setup(t *testing.T, a *App) User {
+func setup(t *testing.T, a *App) Caller {
 	t.Helper()
 	token, err := a.NewSetupToken(t.Context())
 	if err != nil {
@@ -42,7 +42,16 @@ func setup(t *testing.T, a *App) User {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return in.User
+	return caller(t, a, in)
+}
+
+func caller(t *testing.T, a *App, in SignIn) Caller {
+	t.Helper()
+	c, err := a.Identify(t.Context(), Credential{Secret: in.Token}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 func TestBackupRestore(t *testing.T) {
@@ -194,23 +203,93 @@ func TestCleanupSessions(t *testing.T) {
 func TestStaleAdmin(t *testing.T) {
 	a := newApp(t)
 	admin := setup(t, a)
-	bob, _, err := a.CreateUser(t.Context(), admin, "bob", "admin")
+	bob, temp, err := a.CreateUser(t.Context(), admin, "bob", "admin")
 	if err != nil {
 		t.Fatal(err)
 	}
+	in, err := a.Login(t.Context(), "bob", temp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending := caller(t, a, in)
+	if _, _, err := a.CreateUser(t.Context(), pending, "eve", "admin"); !errors.Is(err, ErrPasswordChangeRequired) {
+		t.Errorf("pending password change: %v", err)
+	}
+	if in, err = a.ChangePassword(t.Context(), pending, temp, "bob-password"); err != nil {
+		t.Fatal(err)
+	}
+	stale := caller(t, a, in)
 	role, disabled := "user", true
 	if _, err := a.UpdateUser(t.Context(), admin, bob.ID, &role, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := a.CreateUser(t.Context(), bob.User, "eve", "admin"); !errors.Is(err, ErrForbidden) {
+	if _, _, err := a.CreateUser(t.Context(), stale, "eve", "admin"); !errors.Is(err, ErrForbidden) {
 		t.Errorf("demoted admin: %v", err)
 	}
 	role = "admin"
 	if _, err := a.UpdateUser(t.Context(), admin, bob.ID, &role, &disabled); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.DeleteUser(t.Context(), bob.User, admin.ID); !errors.Is(err, ErrForbidden) {
+	if _, err := a.DeleteUser(t.Context(), stale, admin.ID); !errors.Is(err, ErrUnauthorized) {
 		t.Errorf("disabled admin: %v", err)
+	}
+}
+
+// Requests without a body cannot be held back, but they can overtake a logout.
+func TestEndedSessionChangesNothing(t *testing.T) {
+	a := newApp(t)
+	c := setup(t, a)
+	ctx := t.Context()
+	bob, _, err := a.CreateUser(ctx, c, "bob", "user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Logout(ctx, c.cred.Secret); err != nil {
+		t.Fatal(err)
+	}
+	allow := func() error { t.Error("got as far as the rate limit"); return nil }
+	role, access := "admin", "public"
+	calls := map[string]func() error{
+		"create user":     func() error { _, _, err := a.CreateUser(ctx, c, "eve", "admin"); return err },
+		"reroll":          func() error { _, _, err := a.Reroll(ctx, c, bob.ID); return err },
+		"update user":     func() error { _, err := a.UpdateUser(ctx, c, bob.ID, &role, nil); return err },
+		"delete user":     func() error { _, err := a.DeleteUser(ctx, c, bob.ID); return err },
+		"settings":        func() error { _, err := a.UpdateSettings(ctx, c, SettingsPatch{}); return err },
+		"seal access":     func() error { _, err := a.SetSealAccess(ctx, c, "x", "public"); return err },
+		"admin burn":      func() error { _, err := a.AdminBurnSeal(ctx, c, "x"); return err },
+		"update seal":     func() error { _, err := a.UpdateSeal(ctx, c, "x", SealPatch{Access: &access}, allow); return err },
+		"burn seal":       func() error { _, err := a.BurnSeal(ctx, c, "x", allow); return err },
+		"revoke token":    func() error { return a.RevokeToken(ctx, c, "x") },
+		"change password": func() error { _, err := a.ChangePassword(ctx, c, "admin-password", "new-password"); return err },
+	}
+	for name, call := range calls {
+		if err := call(); !errors.Is(err, ErrUnauthorized) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// The session ends while the passwords are being hashed.
+func TestLogoutDuringPasswordChange(t *testing.T) {
+	a := newApp(t)
+	c := setup(t, a)
+	for range cap(a.hasher.slots) {
+		a.hasher.slots <- struct{}{}
+	}
+	result := make(chan error, 1)
+	go func() {
+		_, err := a.ChangePassword(t.Context(), c, "admin-password", "new-password")
+		result <- err
+	}()
+	time.Sleep(100 * time.Millisecond) // it waits for a slot now
+	if err := a.Logout(t.Context(), c.cred.Secret); err != nil {
+		t.Fatal(err)
+	}
+	for range cap(a.hasher.slots) {
+		<-a.hasher.slots
+	}
+	if err := <-result; !errors.Is(err, ErrUnauthorized) {
+		t.Error(err)
 	}
 }
 
