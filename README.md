@@ -135,7 +135,7 @@ Snapshots of the disk or virtual machine can keep the ciphertext of burned seals
 
 ## Integrate it
 
-- [Agents: shell and MCP](docs/MCP.md)
+- [Agents: shell and MCP](docs/MCP.md), with setup for Claude Code, Antigravity CLI, Hermes Agent, Codex CLI and others
 - [HTTP API](docs/API.md), with the [encryption format](docs/CRYPTO.md) that clients implement
 - Go package `github.com/kalfian/cinderseal/client`
 

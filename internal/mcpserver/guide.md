@@ -27,7 +27,7 @@ They can be set up together. This server never accepts plaintext, links or seal 
 
    The program finds it by itself from then on. Never read its file, and never ask for the password.
 
-Do not ask the user to paste the token into the chat. Give them the command below with the placeholder `cs_YOUR_TOKEN`, and let them fill it in and run it themselves.
+Do not ask the user to paste the token into the chat. Give them the commands below, and let them run them and enter the token themselves.
 
 ## A. MCP endpoint of this server
 
@@ -64,10 +64,51 @@ cinderseal version
 
 An AI client that does not find the program needs its absolute path instead of `cinderseal`.
 
-Claude Code:
+The user connects the agent in a terminal, so that the token stays out of the chat. The first line asks for the token without showing it, and the second makes the directory for files:
 
 ```sh
-claude mcp add cinderseal-local -e CINDERSEAL_URL={{.URL}} -e CINDERSEAL_TOKEN=cs_YOUR_TOKEN -- cinderseal mcp
+printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo
+mkdir -p ~/received
+```
+
+Then, in the same terminal, the command for the agent. Claude Code:
+
+```sh
+claude mcp add --scope user cinderseal-local \
+  -e CINDERSEAL_URL={{.URL}} \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
+```
+
+Antigravity CLI (`agy`):
+
+```sh
+agy mcp add \
+  -e CINDERSEAL_URL={{.URL}} \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
+  cinderseal-local -- cinderseal mcp
+```
+
+Hermes Agent (then `/reload mcp` in an open chat):
+
+```sh
+hermes mcp add cinderseal-local \
+  --env CINDERSEAL_URL={{.URL}} \
+  CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
+```
+
+Codex CLI:
+
+```sh
+codex mcp add cinderseal-local \
+  --env CINDERSEAL_URL={{.URL}} \
+  --env CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  --env CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
 ```
 
 Other clients:
@@ -87,7 +128,7 @@ Other clients:
 }
 ```
 
-To seal or save files, also set `CINDERSEAL_FILES_DIR` to an absolute path. Only files in that directory can be used. It should not be a project folder, because senders choose the names of the files saved there.
+To seal or save files, set `CINDERSEAL_FILES_DIR` to an absolute path, as the commands above do. Only files in that directory can be used. It should not be a project folder, because senders choose the names of the files saved there.
 
 ## C. In a shell
 

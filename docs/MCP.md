@@ -39,15 +39,77 @@ cinderseal version
 
 An AI client that does not find the program needs its absolute path instead of `cinderseal`.
 
-Then register it once. Claude Code:
+### Connect your agent
+
+Do this yourself in a terminal, as the user the agent runs as. The first line asks for the API token without showing it, so it reaches neither the chat nor the shell history. Then run the command for your agent in the same terminal:
 
 ```sh
-claude mcp add cinderseal-local \
-  -e CINDERSEAL_URL=https://seal.example.com -e CINDERSEAL_TOKEN=cs_... \
+printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo
+mkdir -p ~/received
+```
+
+Claude Code:
+
+```sh
+claude mcp add --scope user cinderseal-local \
+  -e CINDERSEAL_URL=https://seal.example.com \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
   -- cinderseal mcp
 ```
 
-Other clients usually take a configuration like this:
+Antigravity CLI (`agy`):
+
+```sh
+agy mcp add \
+  -e CINDERSEAL_URL=https://seal.example.com \
+  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  -e CINDERSEAL_FILES_DIR="$HOME/received" \
+  cinderseal-local -- cinderseal mcp
+```
+
+Hermes Agent (then `/reload mcp` in an open chat):
+
+```sh
+hermes mcp add cinderseal-local \
+  --env CINDERSEAL_URL=https://seal.example.com \
+  CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
+```
+
+Codex CLI:
+
+```sh
+codex mcp add cinderseal-local \
+  --env CINDERSEAL_URL=https://seal.example.com \
+  --env CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
+  --env CINDERSEAL_FILES_DIR="$HOME/received" \
+  -- cinderseal mcp
+```
+
+The commands for Claude Code, Hermes Agent and Codex CLI were tested on Linux in December 2026. The one for the Antigravity CLI follows [its documentation](https://www.antigravity.google/docs/cli/mcp).
+
+OpenCode 2 reads `opencode.jsonc`. It takes the token from the environment in which it starts:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "cinderseal-local": {
+        "type": "local",
+        "command": ["cinderseal", "mcp"],
+        "environment": {
+          "CINDERSEAL_URL": "https://seal.example.com",
+          "CINDERSEAL_TOKEN": "{env:CINDERSEAL_TOKEN}"
+        }
+      }
+    }
+  }
+}
+```
+
+Many other clients take a configuration like this:
 
 ```json
 {
@@ -64,7 +126,9 @@ Other clients usually take a configuration like this:
 }
 ```
 
-The client then starts it by itself. In Claude Code, `/mcp` shows both servers.
+Except for OpenCode as shown, the agent keeps the token as plain text in its own configuration file. Grant only the scopes it needs, never share that file, and revoke the token under **Menu > API & integrations** if the computer is lost.
+
+To try it, ask the agent: *Make a new random password and give it to me with CinderSeal.* In Claude Code, `/mcp` shows the state of the connection.
 
 | Variable | Required | Purpose |
 |---|---|---|
