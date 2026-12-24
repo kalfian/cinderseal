@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { useSession } from '../../app/session'
 import { TextLink } from '../../components/button'
 import { CopyButton } from '../../components/copy'
-import { TextField } from '../../components/field'
+import { CONTROL, Field } from '../../components/field'
 import { PageHeading } from '../../components/heading'
 import { Sheet } from '../../components/sheet'
 import { useI18n } from '../../i18n'
@@ -64,8 +64,8 @@ export function McpGuide({ page = false }: { page?: boolean }) {
         </div>
       )}
       <ol className="grid border-b border-line">
-        <Way as={Sub} step={1} title={t('mcp.way.address')} when={t('mcp.way.addressWhen')}>
-          <AgentAddress address={`${origin}/llms.txt`} />
+        <Way as={Sub} step={1} title={t('mcp.way.prompt')} when={t('mcp.way.promptWhen')}>
+          <AgentPrompt prompt={agentPrompt(origin)} />
         </Way>
         <Way as={Sub} step={2} title={t('mcp.shell.title')} when={t('mcp.shell.when')}>
           <p>{t('mcp.shell.body', { command: PROGRAM })}</p>
@@ -176,21 +176,35 @@ function Way({
   )
 }
 
-/** The shortest way in: agents read the plain text there, because they do not run this page. */
-function AgentAddress({ address }: { address: string }) {
+/** Always English, like the page it names, so that it works the same in every agent. */
+function agentPrompt(origin: string) {
+  return (
+    `Read ${origin}/llms.txt and set up CinderSeal on this computer. ` +
+    'Follow its rules: never write a secret into our chat, and never ask me for the API token. ' +
+    'When I have to do something myself, give me the exact command to run in my own terminal.'
+  )
+}
+
+/** The shortest way in: agents read the plain text at the address in the prompt, because they do not run this page. */
+function AgentPrompt({ prompt }: { prompt: string }) {
   const { t } = useI18n()
   return (
     <Sheet className="grid gap-4 p-5 sm:p-6">
-      <TextField
-        label={t('mcp.address')}
-        hint={t('mcp.addressHint')}
-        value={address}
-        readOnly
-        onFocus={(event) => event.target.select()}
-        className="font-mono"
-      />
+      <Field label={t('mcp.prompt')} hint={t('mcp.promptHint')}>
+        {(control) => (
+          <textarea
+            {...control}
+            lang="en"
+            rows={5}
+            value={prompt}
+            readOnly
+            onFocus={(event) => event.target.select()}
+            className={`${CONTROL} field-sizing-content resize-none`}
+          />
+        )}
+      </Field>
       <div className="flex flex-wrap gap-2">
-        <CopyButton text={address} label={t('mcp.copyAddress')} look="wax" className="max-sm:w-full" />
+        <CopyButton text={prompt} label={t('mcp.copyPrompt')} look="wax" className="max-sm:w-full" />
       </div>
     </Sheet>
   )

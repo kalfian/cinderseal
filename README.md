@@ -36,11 +36,13 @@ cinderseal open --dir ~/received '<link>'
 
 ## For AI agents
 
-Every CinderSeal server explains itself to agents. Give yours this address, and it reads what to do and what it needs from you:
+Every CinderSeal server explains itself to agents. Paste this prompt into yours, with the address of your server:
 
+```text
+Read https://seal.example.com/llms.txt and set up CinderSeal on this computer. Follow its rules: never write a secret into our chat, and never ask me for the API token. When I have to do something myself, give me the exact command to run in my own terminal.
 ```
-https://seal.example.com/llms.txt
-```
+
+Your CinderSeal shows it with the right address under **Menu > API & integrations**.
 
 Or set it up yourself. [Get the program](docs/MCP.md#local-server), sign in once in a terminal, and connect your agent:
 

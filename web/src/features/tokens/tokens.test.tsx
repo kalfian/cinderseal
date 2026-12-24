@@ -127,7 +127,7 @@ describe('MCP guide', () => {
       await actor.click(screen.getByRole('button', { name: button }))
       return navigator.clipboard.readText()
     }
-    expect(await copied('Copy address')).toBe(`${origin}/llms.txt`)
+    expect(await copied('Copy prompt')).toContain(`Read ${origin}/llms.txt and set up CinderSeal`)
     expect(await copied('Copy server command')).toBe(
       `claude mcp add --transport http cinderseal-remote ${origin}/mcp \\\n  --header "Authorization: Bearer cs_YOUR_TOKEN"`,
     )
@@ -154,7 +154,7 @@ describe('MCP guide', () => {
     const guide = within(await screen.findByRole('region', { name: 'Connect an AI agent' }))
     expect(guide.getByText(/hand you a password without writing it into the chat/)).toBeVisible()
     expect(within(guide.getAllByRole('list')[0]!).getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
-      'Give the agent the address',
+      'Give the agent a prompt',
       'In a shell',
       'Local MCP server',
       'MCP endpoint of this server',
