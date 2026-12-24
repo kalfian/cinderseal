@@ -127,12 +127,15 @@
   ]
 }
 </script>
+<script src="demo.js"></script>
 <script src="site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <svg width="0" height="0" class="sr" aria-hidden="true" focusable="false">
   <symbol id="seal" viewBox="0 0 64 64"><path class="wax" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><circle class="wax-ring" cx="32" cy="32" r="23"/><path class="wax-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/><path class="wax-key" d="M32 33.6a3.9 3.9 0 0 0-2.1 7.2L28.8 46h6.4l-1.1-5.2A3.9 3.9 0 0 0 32 33.6Z"/></symbol>
+  <symbol id="yes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path class="cut" d="M7 12.5l3.5 3.5L17 9"/></symbol>
+  <symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path class="cut" d="M8 8l8 8M16 8l-8 8"/></symbol>
   <symbol id="ash" viewBox="0 0 64 64"><path class="ash-edge" d="M32.0 4.0C35.0 3.5 38.6 2.3 41.4 3.1C44.2 3.8 46.9 6.4 49.0 8.5C51.2 10.7 52.6 13.4 54.3 15.8C56.1 18.2 58.1 20.3 59.6 23.0C61.0 25.7 63.0 29.0 63.0 32.0C63.0 35.0 60.9 38.2 59.4 40.9C57.9 43.6 55.9 45.7 54.2 48.1C52.4 50.5 50.9 52.8 48.8 55.1C46.7 57.4 44.5 60.7 41.7 61.9C38.9 63.0 35.0 62.6 32.0 62.0C29.0 61.4 26.4 59.3 23.5 58.2C20.6 57.2 17.4 57.2 14.7 55.8C12.0 54.4 9.0 52.4 7.4 49.9C5.8 47.4 5.6 43.7 5.2 40.7C4.7 37.7 4.8 34.9 4.8 32.0C4.8 29.1 4.6 26.2 5.0 23.2C5.4 20.2 5.4 16.4 7.1 13.9C8.7 11.4 12.1 9.7 14.8 8.4C17.6 7.1 20.7 6.7 23.5 5.9C26.4 5.2 29.0 4.5 32.0 4.0Z"/><path class="ash-flame" d="M33 12.5C34 21 45 25.5 45 37.5A13 13 0 0 1 19 37.5C19 31 23.4 28.6 24 22.6C27.2 24.6 28.6 27 28.8 29.6C32 25.4 33.6 19.6 33 12.5Z"/></symbol>
 </svg>
 
@@ -155,78 +158,142 @@
   <div class="wrap intro">
     <h1>The password skips the chat.</h1>
     <div class="intro-row">
-      <p class="lead">Your AI agent is on the server and you need a password from it. With CinderSeal the agent encrypts the value where it lies, without printing it. The chat gets a link that opens once, then burns.</p>
+      <p class="lead">Your AI agent works on a server, and you need a password from there. With CinderSeal it hands you the password in a seal: an encrypted link that opens once, then burns.</p>
       <p class="actions"><a class="button" href="#setup">Set it up</a> <a class="button quiet" href="https://github.com/kalfian/cinderseal">Read the source</a></p>
     </div>
 
-    <div class="scene">
-      <div class="source sheet">
-        <p class="sheet-title">On the server</p>
-        <p class="sheet-note">.env, where the secret lives</p>
-        <pre>APP_ENV=staging
-DB_HOST=db.internal
-DB_PASSWORD=<span class="ink-bar"></span><span class="sr">(hidden)</span></pre>
-      </div>
-
-      <div class="chat sheet">
-        <p class="sheet-title">In the chat</p>
-        <p class="sheet-note">What you, the agent and its AI provider see</p>
-        <ol class="turns">
-          <li>
-            <p class="who">You</p>
-            <p class="said">I need the staging database password.</p>
-          </li>
-          <li>
-            <p class="who">Agent</p>
-            <pre class="ran">$ grep '^DB_PASSWORD=' .env | cinderseal seal
-<span class="out">Link:     <span class="link">https://seal.example.com/s/ID<wbr>#KEY</span>
-Password: your personal password (not shown)
-Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre>
-            <p class="said">I sealed it without reading it. It opens once with your personal password, and burns within 24 hours.</p>
-          </li>
-        </ol>
-      </div>
-
-      <div class="route">
-        <svg viewBox="0 0 1200 104" preserveAspectRatio="none" aria-hidden="true"><path d="M110 0C110 54 120 80 170 80H960C1010 80 1020 54 1020 0" vector-effect="non-scaling-stroke"/></svg>
-        <ul aria-label="The route of the password">
-          <li>Encrypted on that machine</li>
-          <li>CinderSeal stores ciphertext only</li>
-          <li>Decrypted in your browser</li>
-        </ul>
-      </div>
-
-      <div class="envelope sheet">
-        <div class="flap" aria-hidden="true">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="fold"><path d="M-1 -1L50 64L101 -1" vector-effect="non-scaling-stroke"/></svg>
-          <svg viewBox="0 0 64 64" aria-hidden="true" class="mark is-sealed"><use href="#seal"/></svg>
-          <svg viewBox="0 0 64 64" class="mark is-open">
-              <clipPath id="cut-l"><path d="M0 0H34L29 13L36 23L28 34L35 44L30 53L33 64H0Z"/></clipPath>
-              <clipPath id="cut-r"><path d="M64 0H34L29 13L36 23L28 34L35 44L30 53L33 64H64Z"/></clipPath>
-              <g class="half-l"><g clip-path="url(#cut-l)"><use href="#seal" width="64" height="64"/></g></g>
-              <g class="half-r"><g clip-path="url(#cut-r)"><use href="#seal" width="64" height="64"/></g></g>
-            </svg>
-          <svg viewBox="0 0 64 64" aria-hidden="true" class="mark is-burned"><use href="#ash"/></svg>
-        </div>
-        <div class="envelope-body">
-          <p class="envelope-title display is-sealed">Someone sealed this for you</p>
-          <p class="envelope-title display is-open">Seal opened</p>
-          <p class="envelope-title display is-burned">This seal cannot be opened</p>
-          <ul class="tags is-sealed"><li>Burns in 24 hours</li><li>1 view left</li></ul>
-          <details class="open-it">
-            <summary><span class="is-sealed">Break the seal</span><span class="is-open">Start over</span></summary>
-            <div class="is-open">
-              <pre class="letter">DB_PASSWORD=<b>the real value</b></pre>
-              <p class="after sheet-note">Readable here, and nowhere in the chat.</p>
+    <section class="demo" id="demo" aria-label="Demo: the same request, three ways">
+      <ol class="chapters">
+        <li><button type="button"><span class="name">Without CinderSeal</span> <span class="wide">You get the password, but it leaks</span><span class="narrow">It leaks</span></button></li>
+        <li><button type="button"><span class="name">A careful agent</span> <span class="wide">Nothing leaks, but you are stuck</span><span class="narrow">You are stuck</span></button></li>
+        <li><button type="button"><span class="name">With CinderSeal</span> <span class="wide">You get it, and the chat does not</span><span class="narrow">No leak</span></button></li>
+      </ol>
+      <div class="stage">
+        <article class="chapter" data-length="7000" aria-labelledby="chapter-1">
+          <h2 id="chapter-1">Without CinderSeal</h2>
+          <div class="window talk">
+            <p class="bar">Chat with an AI agent</p>
+            <div class="pane">
+              <div class="turn">
+                <p class="who">You</p>
+                <p class="bubble" data-type="200 1000">I need the staging database password.</p>
+              </div>
+              <div class="turn" data-show="1600">
+                <p class="who">Agent</p>
+                <pre class="ran">$ grep '^DB_PASSWORD=' .env
+<span data-show="2200">DB_PASSWORD=<b class="bare">the real value</b></span></pre>
+                <p class="said" data-show="2800">Here it is: <b class="bare">the real value</b></p>
+              </div>
             </div>
-            <details class="again">
-              <summary><span class="is-open">Open the same link again</span><span class="is-burned">Back to the letter (example only)</span></summary>
-              <p class="after">It has burned, or the link is not right. CinderSeal does not say which. Ask the sender for a new one.</p>
-            </details>
-          </details>
-        </div>
+          </div>
+          <div class="window side" data-show="3900">
+            <p class="bar">Chat history, weeks later</p>
+            <div class="pane">
+              <p class="said">I need the staging database password.</p>
+              <p class="said">Here it is: <b class="bare">the real value</b></p>
+              <p class="sheet-note">Still there for anyone who can read this chat. The AI provider received it too.</p>
+            </div>
+          </div>
+          <dl class="verdict" data-show="4900">
+            <div class="good"><dt>Do you have it?</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#yes"/></svg>Yes</dd></div>
+            <div class="bad"><dt>Did the chat keep it?</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#no"/></svg>Yes, it leaked</dd></div>
+          </dl>
+        </article>
+        <article class="chapter" data-length="7500" aria-labelledby="chapter-2">
+          <h2 id="chapter-2">A careful agent, without CinderSeal</h2>
+          <div class="window talk">
+            <p class="bar">Chat with an AI agent</p>
+            <div class="pane">
+              <div class="turn">
+                <p class="who">You</p>
+                <p class="bubble" data-type="200 1000">I need the staging database password.</p>
+              </div>
+              <div class="turn" data-show="1600">
+                <p class="who">Agent</p>
+                <p class="said">I will not print a password here: the chat would keep it.</p>
+                <p class="said" data-show="2600">Please log in to the server and read it in .env yourself.</p>
+              </div>
+            </div>
+          </div>
+          <div class="window side terminal" data-show="3500">
+            <p class="bar">Your terminal</p>
+            <div class="pane">
+              <p class="sheet-note">Now it is your job:</p>
+              <ol>
+                <li data-show="4000">Get access to the server</li>
+                <li data-show="4400">Log in over SSH</li>
+                <li data-show="4800">Find the file and read it</li>
+              </ol>
+              <pre>$ <span class="cursor" aria-hidden="true"></span></pre>
+            </div>
+          </div>
+          <dl class="verdict" data-show="5500">
+            <div class="bad"><dt>Do you have it?</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#no"/></svg>No, you are stuck</dd></div>
+            <div class="good"><dt>Did the chat keep it?</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#yes"/></svg>No</dd></div>
+          </dl>
+        </article>
+        <article class="chapter" data-length="14500" aria-labelledby="chapter-3">
+          <h2 id="chapter-3">The careful agent, with CinderSeal</h2>
+          <div class="window talk">
+            <p class="bar">Chat with an AI agent</p>
+            <div class="pane">
+              <div class="turn">
+                <p class="who">You</p>
+                <p class="bubble" data-type="200 1000">I need the staging database password.</p>
+              </div>
+              <div class="turn" data-show="1600">
+                <p class="who">Agent</p>
+                <pre class="ran">$ <span data-type="1800 1000">grep '^DB_PASSWORD=' .env | cinderseal seal</span>
+<span class="out" data-show="3200">Link:     <span class="link">https://seal.example.com/s/ID<wbr>#KEY</span><span class="more">
+Password: your personal password (not shown)
+Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></span></pre>
+                <p class="said" data-show="4000">I sealed it without printing it. This link opens once: <span class="linked">https://seal.example.com/s/ID<wbr>#KEY</span></p>
+              </div>
+            </div>
+          </div>
+          <div class="window side browser" data-show="5000">
+            <p class="bar"><span class="sr">Your browser: </span>https://seal.example.com/s/ID<wbr>#KEY</p>
+            <div class="pane">
+              <div class="closed" data-show="0 8900">
+                <div class="press" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" data-show="0 7900"><use href="#seal"/></svg>
+                  <svg viewBox="0 0 64 64" class="broken" data-show="7900">
+                    <clipPath id="cut-l"><path d="M0 0H34L29 13L36 23L28 34L35 44L30 53L33 64H0Z"/></clipPath>
+                    <clipPath id="cut-r"><path d="M64 0H34L29 13L36 23L28 34L35 44L30 53L33 64H64Z"/></clipPath>
+                    <g class="half-l"><g clip-path="url(#cut-l)"><use href="#seal" width="64" height="64"/></g></g>
+                    <g class="half-r"><g clip-path="url(#cut-r)"><use href="#seal" width="64" height="64"/></g></g>
+                  </svg>
+                </div>
+                <p class="display">Someone sealed this for you</p>
+                <p class="field"><span class="who">Your personal password</span><span class="dots" aria-hidden="true" data-type="6000 1000">••••••••••••</span><span class="sr">typed here, not in the chat</span></p>
+                <p class="mock">Break the seal<svg viewBox="0 0 24 24" class="pointer" data-show="7100" aria-hidden="true"><path d="M5 2l14 11-6.500 .8L9 20z"/></svg></p>
+              </div>
+              <div class="opened">
+                <div data-show="8900">
+                  <p class="display">Seal opened</p>
+                  <pre class="letter">DB_PASSWORD=<b>the real value</b></pre>
+                  <p class="sheet-note">Readable here, and nowhere in the chat.</p>
+                </div>
+                <div class="again" data-show="10700">
+                  <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ash"/></svg>
+                  <p><strong>The same link, a second time</strong><br>It has burned. It cannot be opened again.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="verdict" data-show="12000">
+            <div class="good"><dt>Do you have it?</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#yes"/></svg>Yes</dd></div>
+            <div class="good"><dt>Did the chat keep it?</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#yes"/></svg>No, only a link</dd></div>
+          </dl>
+        </article>
       </div>
-    </div>
+      <div class="controls">
+        <button type="button" class="copy" id="demo-play">Play</button>
+        <button type="button" class="copy" id="demo-replay">Replay all</button>
+        <span id="demo-clock" aria-hidden="true"></span>
+      </div>
+      <p class="sheet-note">An illustration, not a recording of a real product.</p>
+    </section>
 
     <aside class="notice" aria-label="Before you rely on it">
       <p><strong>CinderSeal is new and has had no independent security audit.</strong></p>
@@ -234,90 +301,96 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
     </aside>
   </div>
 
-  <section class="wrap" id="compare" aria-labelledby="compare-title">
-    <h2 id="compare-title">The same password, without and with CinderSeal</h2>
-    <p class="lead">A password is on a server where your agent works, and you need it. Without CinderSeal, the agent prints it, or you log in and fetch it. With CinderSeal, the agent sends you a link.</p>
-    <table class="compare" role="table" aria-labelledby="compare-title">
-      <thead role="rowgroup">
-        <tr role="row">
-          <td role="cell" rowspan="2"></td>
-          <th scope="colgroup" role="columnheader" colspan="2">Without CinderSeal</th>
-          <th scope="col" role="columnheader" class="with"><span><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#seal"/></svg>With CinderSeal</span></th>
-        </tr>
-        <tr role="row">
-          <th scope="col" role="columnheader">The agent prints it in the chat</th>
-          <th scope="col" role="columnheader">You log in over SSH and fetch it</th>
-          <th scope="col" role="columnheader" class="with">The agent seals it and sends a link</th>
-        </tr>
-      </thead>
-      <tbody role="rowgroup">
-        <tr role="row">
-          <th scope="row" role="rowheader">The chat and the AI provider hold</th>
-          <td role="cell"><span class="col" aria-hidden="true">Agent prints</span><div><code>DB_PASSWORD=<b class="bare">the real value</b></code><br>The password itself.</div></td>
-          <td role="cell"><span class="col" aria-hidden="true">You log in</span><div>Nothing.</div></td>
-          <td role="cell" class="with"><span class="col" aria-hidden="true">With CinderSeal</span><div><code>https://seal.example.com/s/ID<wbr>#KEY</code><br>A link, not the password.</div></td>
-        </tr>
-        <tr role="row">
-          <th scope="row" role="rowheader">The chat history keeps</th>
-          <td role="cell"><span class="col" aria-hidden="true">Agent prints</span><div>The password, for anyone who can read that chat later.</div></td>
-          <td role="cell"><span class="col" aria-hidden="true">You log in</span><div>Nothing.</div></td>
-          <td role="cell" class="with"><span class="col" aria-hidden="true">With CinderSeal</span><div>A link to a seal that has burned.</div></td>
-        </tr>
-        <tr role="row">
-          <th scope="row" role="rowheader">You need</th>
-          <td role="cell"><span class="col" aria-hidden="true">Agent prints</span><div>Only the chat.</div></td>
-          <td role="cell"><span class="col" aria-hidden="true">You log in</span><div>Access to the whole server, for one value.</div></td>
-          <td role="cell" class="with"><span class="col" aria-hidden="true">With CinderSeal</span><div>A browser, and an account on a CinderSeal server that you or someone you trust runs. No access to the machine that has the password.</div></td>
-        </tr>
-        <tr role="row">
-          <th scope="row" role="rowheader">If someone else gets there first</th>
-          <td role="cell"><span class="col" aria-hidden="true">Agent prints</span><div>They can use the password, and nothing tells you.</div></td>
-          <td role="cell"><span class="col" aria-hidden="true">You log in</span><div>Does not apply. You pass nothing on.</div></td>
-          <td role="cell" class="with"><span class="col" aria-hidden="true">With CinderSeal</span><div>They would also need your personal password. If the seal has burned before you open it, you know to replace the secret.</div></td>
-        </tr>
-        <tr role="row">
-          <th scope="row" role="rowheader">To give the agent a secret</th>
-          <td role="cell"><span class="col" aria-hidden="true">Agent prints</span><div>You paste it into the chat, and it stays there.</div></td>
-          <td role="cell"><span class="col" aria-hidden="true">You log in</span><div>You log in and put it in a file yourself.</div></td>
-          <td role="cell" class="with"><span class="col" aria-hidden="true">With CinderSeal</span><div>You seal it in the browser and paste the link. The agent saves the secret to a file and sees only the path.</div></td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="aside">This is with a personal password, which you choose once by running <code>cinderseal password</code> on the agent’s machine. Without one, each seal gets a generated password that appears in the chat next to the link. And an agent with access to the source can still print it: CinderSeal only makes that unnecessary.</p>
+  <section class="wrap" id="server" aria-labelledby="server-title">
+    <h2 id="server-title">What the server keeps</h2>
+    <p class="lead">Suppose someone opens the disk of the CinderSeal server. This is what they find of your password.</p>
+    <div class="looking">
+      <div class="origin">
+        <div class="window">
+        <p class="bar">Sealed on the agent’s machine</p>
+        <div class="pane">
+          <pre>DB_PASSWORD=<b class="bare">the real value</b></pre>
+          <p class="sheet-note">Encrypted here, before anything is sent.</p>
+        </div>
+      </div>
+      <h3>Never on that disk</h3>
+      <ul>
+        <li>The value itself</li>
+        <li>File names you can read</li>
+        <li>The key from the link</li>
+        <li>The password of the seal</li>
+      </ul>
+      </div>
+      <div class="window disk">
+        <p class="bar">The server’s disk: /data</p>
+        <div class="pane">
+          <div>
+            <h3>blobs/ID</h3>
+            <p class="sheet-note">The content, as one encrypted file</p>
+            <pre aria-hidden="true"><span class="off">0000</span>  82 b7 0e ee 7f 1a 50 39<span class="gutter">  ......P9</span>
+<span class="off">0008</span>  be f0 7e c2 34 7f 06 6e<span class="gutter">  ..~.4..n</span>
+<span class="off">0010</span>  d0 8f 5d c7 51 24 47 e3<span class="gutter">  ..].Q$G.</span>
+<span class="off">0018</span>  40 43 00 02 6b 6e 54 55<span class="gutter">  @C..knTU</span>
+<span class="off">0020</span>  94 a0 65 68 5d 64 c4 98<span class="gutter">  ..eh]d..</span>
+<span class="off">0028</span>  0b b8 d4 54 4a 87 21 a9<span class="gutter">  ...TJ.!.</span>
+<span class="off">…</span></pre>
+            <p class="sheet-note">Text, files and file names are encrypted together, and the size is rounded up.</p>
+          </div>
+          <div>
+            <h3>cinderseal.db</h3>
+            <p class="sheet-note">The database row of this seal</p>
+            <dl class="row">
+                <div><dt>Owner</dt><dd>you</dd></div>
+                <div><dt>Label</dt><dd>Staging database</dd></div>
+                <div><dt>Who may open it</dt><dd>users of this server</dd></div>
+                <div><dt>Size</dt><dd>1 KiB</dd></div>
+                <div><dt>Created, burns</dt><dd>today, tomorrow</dd></div>
+                <div><dt>Views</dt><dd>0 of 1</dd></div>
+                <div class="blind"><dt>Salt</dt><dd><span class="scrap" aria-hidden="true">9a 01 ad 21 9e …</span><span class="sr">random bytes</span></dd></div>
+                <div class="blind"><dt>Two check hashes</dt><dd><span class="scrap" aria-hidden="true">b5 9c f6 a1 5e …</span><span class="sr">SHA-256 hashes</span></dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="burned">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ash"/></svg>
+          <div>
+            <h3>After it burns</h3>
+            <p>The salt and hashes are erased at once, and the encrypted file is deleted within about 16 minutes. The label, size, times and view count stay for 30 days.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h3 class="needs">Reading it takes two things that are not on that disk</h3>
+    <div class="anatomy sheet">
+      <div>
+        <p class="part">https://<wbr>seal.example.com<wbr>/s/ID</p>
+        <p>The server gets only this part of the link. It finds the encrypted file with it.</p>
+      </div>
+      <div class="kept">
+        <p class="part">#KEY</p>
+        <p>The rest of the link. Browsers do not send it to the server.</p>
+      </div>
+      <div class="kept">
+        <p class="part">+ password</p>
+        <p>Your personal password, or the one made for this seal. The server never gets it.</p>
+      </div>
+    </div>
+    <dl class="facts">
+      <div><dt>A stolen database or backup</dt><dd>It is not enough even to start guessing the password. Someone who also has the link could guess a weak one, so choose a strong one.</dd></div>
+      <div><dt>Accounts</dt><dd>Login passwords are stored as Argon2id hashes. Sessions and API tokens are stored only as hashes.</dd></div>
+      <div><dt>What this does not cover</dt><dd>Labels are not encrypted. Snapshots of the disk may keep the encrypted file longer. Whoever controls the server could change the web page it delivers.</dd></div>
+    </dl>
+    <p class="aside">For the curious: AES-256-GCM, with a key made from the link key and the password by Argon2id and HKDF-SHA256. The <a href="https://github.com/kalfian/cinderseal/blob/main/docs/CRYPTO.md">encryption format</a> is documented in full.</p>
   </section>
 
   <section class="wrap" id="examples" aria-labelledby="examples-title">
-    <h2 id="examples-title">What it looks like with an agent</h2>
-    <p class="lead">You ask, the agent does the work, and the secret takes its own route.</p>
+    <h2 id="examples-title">New passwords, and secrets for the agent</h2>
+    <p class="lead">A seal also works when the agent makes the password, and when you have a secret for the agent.</p>
     <ul class="legend">
       <li class="ember">The secret, encrypted</li>
       <li class="chatline">The chat</li>
     </ul>
     <div class="cases">
-      <article class="case" aria-labelledby="case-1">
-        <h3 id="case-1">You need a password from a server</h3>
-        <ol class="trail">
-          <li class="at-you talk">
-            <p class="who">You, in the chat</p>
-            <p class="quote">What is the password of the backup database?</p>
-            <p>You ask from your laptop. You have no login for that server.</p>
-          </li>
-          <li class="at-agent">
-            <p class="who">The agent, on that server</p>
-            <p>It pipes the line from the configuration file into <code>cinderseal seal</code>. The value is encrypted right there and not printed. The chat gets the link.</p>
-            <p class="quote">Sealed. It opens once: <code>https://seal.example.com/s/ID<wbr>#KEY</code></p>
-          </li>
-          <li class="at-server">
-            <p class="who">CinderSeal, on another server</p>
-            <p>It stores the ciphertext for one view and at most 24 hours.</p>
-          </li>
-          <li class="at-you">
-            <p class="who">You, in your browser</p>
-            <p class="quote"><code>BACKUP_PASSWORD=<b class="bare">the real value</b></code></p>
-            <p>You open the link and type your personal password. The browser decrypts the value, and the seal burns.</p>
-          </li>
-        </ol>
-      </article>
       <article class="case" aria-labelledby="case-2">
         <h3 id="case-2">You want a new database password</h3>
         <ol class="trail">
@@ -365,13 +438,13 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
         </ol>
       </article>
     </div>
+    <p class="aside"><strong>Choose a personal password once.</strong> Run <code>cinderseal password</code> in a terminal on the agent’s machine. From then on the chat holds only links. Without it, each seal gets a generated password that appears in the chat next to the link.</p>
   </section>
 
   <section class="wrap split" id="commands" aria-labelledby="commands-title">
     <div class="head">
       <h2 id="commands-title">What the agent runs</h2>
-      <p class="lead">One program in a shell. It takes the secret from its source and prints only a link or a path.</p>
-      <p class="lead">Seals made this way burn after 1 view or 24 hours, and only users of your server can open them. You can change each of these.</p>
+      <p class="lead">One program in a shell. It takes the secret from its source and prints only a link or a path. By default a seal burns after 1 view or 24 hours, and only users of your server can open it.</p>
     </div>
     <ul class="commands">
         <li>
@@ -395,26 +468,6 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></pre
           <div class="code"><pre>cinderseal open --personal-password --dir ~/received '&lt;link&gt;'</pre></div>
         </li>
     </ul>
-  </section>
-
-  <section class="wrap" aria-labelledby="link-title">
-    <h2 id="link-title">The half that opens it stays after the #</h2>
-    <p class="lead">A CinderSeal link has two parts, and browsers send only the first one to the server.</p>
-    <div class="anatomy sheet">
-      <div>
-        <p class="part">https://seal.example.com/s/ID</p>
-        <p>The server sees this. It finds the ciphertext, checks the time and view limits, and hands it over.</p>
-      </div>
-      <div class="kept">
-        <p class="part">#KEY</p>
-        <p>This stays in the browser, which uses it together with the password to decrypt.</p>
-      </div>
-    </div>
-    <dl class="facts">
-      <div><dt>The link is not enough</dt><dd>Every seal also needs a password. For seals from your agent, you choose a personal password once, and it never appears in the chat.</dd></div>
-      <div><dt>Published format</dt><dd>AES-256-GCM, with a key made from the link key and the password by Argon2id and HKDF-SHA256. The <a href="https://github.com/kalfian/cinderseal/blob/main/docs/CRYPTO.md">encryption format</a> is documented in full.</dd></div>
-      <div><dt>What the server does know</dt><dd>Who made a seal, its label, who may open it, when it burns, its approximate size and how often it was viewed.</dd></div>
-    </dl>
   </section>
 
   <section class="wrap people" aria-labelledby="people-title">
