@@ -1,0 +1,262 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Commissioner';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/commissioner/files/commissioner-latin-flar-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spline Sans Mono';
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+/*
+ * Wax commits, ember consumes: wax red marks sealing and primary actions, ember orange marks time running out
+ * and anything that burns. Neutrals are ash (light) and coal (dark).
+ */
+:root {
+  color-scheme: light dark;
+  --ash: light-dark(#e7e6e4, #131010);
+  --paper: light-dark(#faf9f8, #1d1918);
+  --flap: light-dark(#f0eeec, #252020);
+  --field: light-dark(#ffffff, #141110);
+  --ink: light-dark(#221b1a, #f1ece9);
+  --muted: light-dark(#5e5653, #b0a6a1);
+  --line: light-dark(#cbc6c3, #3b3432);
+  --edge: light-dark(#857b77, #7d726d);
+  --wax: light-dark(#9b1c1f, #b52a26);
+  --wax-hover: light-dark(#7f1417, #c43731);
+  --wax-deep: light-dark(#6d1013, #7a1512);
+  --on-wax: #fff6f2;
+  --wax-text: light-dark(#9b1c1f, #ff9a84);
+  --wash: light-dark(#f5e1dc, #38201c);
+  --ember: light-dark(#d04a12, #ff7a3d);
+  --ember-fill: #ee6a32;
+  --ember-hover: #f98350;
+  --on-ember: #1d0b04;
+  --flame: #ff8a4c;
+}
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-ash: var(--ash);
+  --color-paper: var(--paper);
+  --color-flap: var(--flap);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-wax: var(--wax);
+  --color-wax-hover: var(--wax-hover);
+  --color-wax-deep: var(--wax-deep);
+  --color-on-wax: var(--on-wax);
+  --color-wax-text: var(--wax-text);
+  --color-wash: var(--wash);
+  --color-ember: var(--ember);
+  --color-ember-fill: var(--ember-fill);
+  --color-ember-hover: var(--ember-hover);
+  --color-on-ember: var(--on-ember);
+  --color-flame: var(--flame);
+}
+
+@theme {
+  --font-sans: 'Commissioner', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.875rem;
+  --text-xl--line-height: 2.25rem;
+  --text-2xl: 2.75rem;
+  --text-2xl--line-height: 3rem;
+
+  --radius-*: initial;
+  --radius-base: 4px;
+
+  --shadow-*: initial;
+  --shadow-sheet: 0 1px 2px rgb(34 20 16 / 0.12), 0 18px 32px -24px rgb(34 20 16 / 0.45);
+  --shadow-over: 0 20px 48px -12px rgb(20 8 5 / 0.5);
+}
+
+@layer base {
+  /* Grid items may shrink below their content, so a long file name truncates instead of widening the page. */
+  :where(.grid) > * {
+    min-width: 0;
+  }
+  body {
+    background: var(--ash);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5rem;
+    min-height: 100dvh;
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2,
+  h3,
+  .display {
+    font-variation-settings: 'FLAR' 100;
+    font-weight: 650;
+    letter-spacing: -0.012em;
+    word-spacing: 0.08em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  h1:focus-visible,
+  h2:focus-visible {
+    outline: none;
+  }
+  button:not(:disabled),
+  label,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--wax);
+    color: var(--on-wax);
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  input::-ms-reveal {
+    display: none;
+  }
+  dialog::backdrop {
+    background: rgb(15 8 6 / 0.6);
+  }
+}
+
+@layer components {
+  .wordmark {
+    font-variation-settings: 'FLAR' 100;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  progress {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 6px;
+    border: 0;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--line);
+    color: var(--ember);
+  }
+  progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  progress::-webkit-progress-value {
+    background: var(--ember);
+  }
+  progress::-moz-progress-bar {
+    background: var(--ember);
+  }
+
+  /* Storage and size meters: a fact, not something burning. */
+  progress.quiet {
+    height: 4px;
+    color: var(--ink);
+  }
+  progress.quiet::-webkit-progress-value {
+    background: var(--ink);
+  }
+  progress.quiet::-moz-progress-bar {
+    background: var(--ink);
+  }
+  progress:indeterminate {
+    background: linear-gradient(90deg, var(--line) 35%, var(--ember) 50%, var(--line) 65%) 0 0 / 300% 100%;
+  }
+  progress:indeterminate::-webkit-progress-bar {
+    background: transparent;
+  }
+  progress:indeterminate::-moz-progress-bar {
+    background: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    progress:indeterminate {
+      animation: glow 1.8s linear infinite;
+    }
+  }
+
+  .breaking-seal {
+    animation: seal-gone 720ms linear forwards;
+  }
+  .seal-half-left,
+  .seal-half-right {
+    transform-origin: 32px 64px;
+    animation: seal-left 720ms cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+  }
+  .seal-half-right {
+    animation-name: seal-right;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .breaking-seal {
+      display: none;
+    }
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+    }
+  }
+}
+
+@keyframes glow {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes seal-left {
+  18% {
+    transform: translate(-1.5px, 0) rotate(-2deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7);
+  }
+  100% {
+    transform: translate(-20px, 34px) rotate(-38deg);
+  }
+}
+@keyframes seal-right {
+  18% {
+    transform: translate(1.5px, 0) rotate(2deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7);
+  }
+  100% {
+    transform: translate(20px, 40px) rotate(44deg);
+  }
+}
+@keyframes seal-gone {
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

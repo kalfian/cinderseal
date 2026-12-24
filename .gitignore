@@ -11,10 +11,19 @@
 
 # Build output and dependencies
 /bin/
-dist/
+/web/dist/
 node_modules/
 
 # OS and editors
 .DS_Store
 .idea/
 .vscode/
+
+# Embedded web build (generated)
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+
+# Test output
+test-results/
+playwright-report/
+coverage/
