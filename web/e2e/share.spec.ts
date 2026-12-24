@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { breakSeal, expect, logIn, PASSWORD, seal, test, visitor, watch } from './fixtures'
 
@@ -72,6 +73,45 @@ test('a single-view seal burns after one opening, and looking at it does not cou
 
   await admin.goto(server.url)
   await expect(admin.getByText('All views used')).toBeVisible()
+})
+
+test('one link opens a single-view seal once, and its password never reaches the server', async ({ admin, browser, server }) => {
+  const sealed = await seal(admin, server, { text: 'by one link', isPublic: true, once: true })
+  const reader = await visitor(browser)
+  const sent: string[] = []
+  reader.on('request', (request) => sent.push(request.url() + (request.postData() ?? '')))
+  await reader.goto(sealed.oneLink!)
+  await expect(reader.getByRole('button', { name: 'Break the seal' })).toBeVisible()
+  await expect(reader.getByLabel('Seal password')).toBeHidden()
+  await reader.getByRole('button', { name: 'Break the seal' }).click()
+  await expect(reader.getByText('by one link')).toBeVisible()
+  expect(sent.join()).not.toContain(sealed.password)
+  expect(server.log()).not.toContain(sealed.password)
+
+  const late = await visitor(browser)
+  await late.goto(sealed.oneLink!)
+  await expect(late.getByRole('heading', { name: 'This seal cannot be opened' })).toBeVisible()
+})
+
+test('a seal made in a terminal opens in the browser', async ({ admin, browser, server }) => {
+  const secret = await admin.evaluate(async () => {
+    const response = await fetch('/api/tokens', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'terminal', scopes: ['seals:write'], expiresInDays: 1 }),
+    })
+    return ((await response.json()) as { secret: string }).secret
+  })
+  const out = execFileSync(process.env.CINDERSEAL_E2E_BINARY!, ['seal', '--public', '--json'], {
+    env: { CINDERSEAL_URL: server.url, CINDERSEAL_TOKEN: secret },
+    input: 'from a terminal\n',
+    encoding: 'utf8',
+  })
+  expect(out).not.toContain('from a terminal')
+  const reader = await visitor(browser)
+  await reader.goto((JSON.parse(out) as { link: string }).link)
+  await reader.getByRole('button', { name: 'Break the seal' }).click()
+  await expect(reader.getByText('from a terminal')).toBeVisible()
 })
 
 test('a login-only seal asks for an account and keeps the link', async ({ admin, browser, server }) => {

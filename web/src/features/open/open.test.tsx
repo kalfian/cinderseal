@@ -82,6 +82,29 @@ describe('open page', () => {
     expect(stored).not.toMatch(/LINKKEY|the password/)
   })
 
+  it('opens with one click when the link of a single-view seal holds the password', async () => {
+    vi.mocked(api.openInfo).mockResolvedValue({ ...info, viewsRemaining: 1 })
+    const { actor } = open('#LINKKEY.two%20words')
+    await actor.click(await screen.findByRole('button', { name: 'Break the seal' }))
+    expect(await screen.findByText('the secret')).toBeVisible()
+    expect(deriveKeys).toHaveBeenCalledWith('LINKKEY', 'two words', expect.anything())
+  })
+
+  it('asks for the password after all when the one in the link is refused', async () => {
+    vi.mocked(api.openInfo).mockResolvedValue({ ...info, viewsRemaining: 1 })
+    vi.mocked(api.unlock).mockRejectedValueOnce(new ApiError('wrong_password', 403, { attemptsRemaining: 9 }))
+    const { actor } = open('#LINKKEY.wrong-words')
+    expect(screen.queryByLabelText('Seal password')).not.toBeInTheDocument()
+    await actor.click(await screen.findByRole('button', { name: 'Break the seal' }))
+    expect(await screen.findByLabelText('Seal password')).toHaveValue('')
+  })
+
+  it.each([null, 2])('ignores a password in the link of a seal with more views (%s)', async (viewsRemaining) => {
+    vi.mocked(api.openInfo).mockResolvedValue({ ...info, viewsRemaining })
+    open('#LINKKEY.some-words')
+    expect(await screen.findByLabelText('Seal password')).toHaveValue('')
+  })
+
   it('refuses a damaged link without asking the server', async () => {
     open('#nope')
     expect(await screen.findByRole('heading', { name: 'The link is incomplete' })).toBeVisible()

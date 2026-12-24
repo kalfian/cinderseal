@@ -7,6 +7,7 @@ import { Notice } from '../../components/notice'
 import { StampedSeal } from '../../components/seal-mark'
 import { SHEET } from '../../components/sheet'
 import { useI18n } from '../../i18n'
+import { oneLink } from '../../lib/one-link'
 
 export interface SealedResult {
   link: string
@@ -20,6 +21,27 @@ export function Result({ link, password, expiresInSeconds, maxViews }: SealedRes
   const { t, plural, duration } = useI18n()
   const navigate = useNavigate()
   const time = duration(expiresInSeconds)
+  const single = maxViews === 1
+
+  // They travel apart: each has its own sheet and its own copy button.
+  const halves = (
+    <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+      <Secret
+        step={1}
+        title={t('result.link')}
+        hint={t('result.linkHint')}
+        value={link}
+        copyLabel={t('result.copyLink')}
+      />
+      <Secret
+        step={2}
+        title={t('result.password')}
+        hint={t('result.passwordHint')}
+        value={password}
+        copyLabel={t('result.copyPassword')}
+      />
+    </div>
+  )
 
   return (
     <div className="mx-auto grid max-w-3xl gap-7">
@@ -33,29 +55,30 @@ export function Result({ link, password, expiresInSeconds, maxViews }: SealedRes
           </p>
         </PageHeading>
       </div>
-      <Notice tone="ember" title={t('result.once')}>
-        <p>{t('result.onceBody')}</p>
+      <Notice tone="ember" title={t(single ? 'result.one.once' : 'result.once')}>
+        <p>{t(single ? 'result.one.onceBody' : 'result.onceBody')}</p>
       </Notice>
-      {/* Two halves that travel apart: each has its own sheet and its own copy button. */}
-      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
-        <Secret
-          step={1}
-          title={t('result.link')}
-          hint={t('result.linkHint')}
-          value={link}
-          copyLabel={t('result.copyLink')}
-        />
-        <Secret
-          step={2}
-          title={t('result.password')}
-          hint={t('result.passwordHint')}
-          value={password}
-          copyLabel={t('result.copyPassword')}
-        />
-      </div>
+      {single ? (
+        <>
+          <Secret
+            title={t('result.one.title')}
+            hint={t('result.one.hint')}
+            value={oneLink(link, password)}
+            copyLabel={t('result.one.copy')}
+          />
+          <details className="grid">
+            <summary className="min-h-11 content-center font-semibold underline underline-offset-4">
+              {t('result.one.separate')}
+            </summary>
+            <div className="pt-4">{halves}</div>
+          </details>
+        </>
+      ) : (
+        halves
+      )}
       <Acknowledge
-        label={t('result.ack')}
-        reminder={t('result.ackFirst')}
+        label={t(single ? 'result.one.ack' : 'result.ack')}
+        reminder={t(single ? 'result.one.ackFirst' : 'result.ackFirst')}
         leaveTitle={t('result.leave.title')}
         leaveBody={t('result.leave.body')}
         onDone={() => void navigate('/')}
@@ -71,7 +94,7 @@ function Secret({
   value,
   copyLabel,
 }: {
-  step: number
+  step?: number
   title: string
   hint: string
   value: string
@@ -83,13 +106,15 @@ function Secret({
       aria-labelledby={id}
       className={`grid grid-rows-[auto_1fr_auto] gap-4 p-5 motion-safe:animate-rise sm:p-6 ${SHEET} ${step === 2 ? 'motion-safe:[animation-delay:90ms]' : ''}`}
     >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
-        <span
-          aria-hidden="true"
-          className="row-span-2 mt-0.5 grid size-8 place-items-center rounded-full bg-ink text-sm font-bold text-paper tabular-nums"
-        >
-          {step}
-        </span>
+      <div className={step ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3' : 'grid gap-1'}>
+        {step && (
+          <span
+            aria-hidden="true"
+            className="row-span-2 mt-0.5 grid size-8 place-items-center rounded-full bg-ink text-sm font-bold text-paper tabular-nums"
+          >
+            {step}
+          </span>
+        )}
         <h2 id={id} className="text-lg">
           {title}
         </h2>

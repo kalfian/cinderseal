@@ -6,6 +6,7 @@ import { WorkProgress } from '../../components/meter'
 import { ErrorNotice, LoadState, Loading } from '../../components/notice'
 import { useI18n } from '../../i18n'
 import { needsLogin } from '../../lib/errors'
+import { splitFragment } from '../../lib/one-link'
 import { Contents } from './contents'
 import { Envelope } from './envelope'
 import type { OpenState } from './machine'
@@ -14,19 +15,19 @@ import { useOpenSeal } from './use-open-seal'
 
 export function OpenPage() {
   const { id = '' } = useParams()
-  const linkKey = useLocation().hash.slice(1)
+  const { linkKey, password } = splitFragment(useLocation().hash.slice(1))
   if (!window.isSecureContext) return <InsecureContext />
   // Another link pasted into the same tab starts over.
-  return <OpenSeal key={`${id}#${linkKey}`} id={id} linkKey={linkKey} />
+  return <OpenSeal key={`${id}#${linkKey}.${password}`} id={id} linkKey={linkKey} password={password} />
 }
 
-function OpenSeal({ id, linkKey }: { id: string; linkKey: string }) {
+function OpenSeal({ id, linkKey, password }: { id: string; linkKey: string; password?: string }) {
   const seal = useOpenSeal(id, linkKey)
   const { state } = seal
   if (state.step === 'opened') return <Contents content={state.content} lastView={state.lastView} />
   return (
     <Envelope state={GONE.includes(state.step) ? 'gone' : 'sealed'}>
-      <Step state={state} seal={seal} />
+      <Step state={state} seal={seal} linkPassword={password} />
     </Envelope>
   )
 }
@@ -34,7 +35,15 @@ function OpenSeal({ id, linkKey }: { id: string; linkKey: string }) {
 /** Steps where there is no seal left to break, so the envelope shows ash instead of wax. */
 const GONE: OpenState['step'][] = ['unavailable', 'bad_link', 'unsupported', 'damaged']
 
-function Step({ state, seal }: { state: Exclude<OpenState, { step: 'opened' }>; seal: ReturnType<typeof useOpenSeal> }) {
+function Step({
+  state,
+  seal,
+  linkPassword,
+}: {
+  state: Exclude<OpenState, { step: 'opened' }>
+  seal: ReturnType<typeof useOpenSeal>
+  linkPassword?: string
+}) {
   const { t } = useI18n()
   switch (state.step) {
     case 'loading':
@@ -59,6 +68,8 @@ function Step({ state, seal }: { state: Exclude<OpenState, { step: 'opened' }>; 
         <Sealed
           info={state.info}
           refusal={state.refusal}
+          // Only honoured for the last view, as in docs/CRYPTO.md.
+          linkPassword={state.info.viewsRemaining === 1 ? linkPassword : undefined}
           onUnlock={(password) => void seal.unlock(state.info, password)}
           onSignedIn={() => void seal.loadInfo()}
         />
@@ -70,6 +81,7 @@ function Step({ state, seal }: { state: Exclude<OpenState, { step: 'opened' }>; 
         <Resume
           ticket={state.ticket}
           wrong={state.wrong}
+          linkPassword={state.ticket.lastView ? linkPassword : undefined}
           error={state.error}
           onSubmit={(password) => void seal.resume(state.ticket, password)}
         />

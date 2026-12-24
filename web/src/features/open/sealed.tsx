@@ -22,11 +22,14 @@ export const CENTER = 'justify-items-center text-center'
 export function Sealed({
   info,
   refusal,
+  linkPassword,
   onUnlock,
   onSignedIn,
 }: {
   info: SealInfo
   refusal?: Refusal
+  /** The password, if the link holds it. */
+  linkPassword?: string
   onUnlock: (password: string) => void
   onSignedIn: () => void
 }) {
@@ -49,6 +52,7 @@ export function Sealed({
       ) : (
         <SealPassword
           submitLabel={t('open.break')}
+          known={linkPassword}
           note={info.viewsRemaining === null ? undefined : t('open.usesView')}
           fieldError={
             refusal?.kind === 'wrong_password' ? plural('open.wrongPassword', refusal.attemptsRemaining) : undefined
@@ -96,11 +100,13 @@ export function Resume({
   ticket,
   wrong,
   error,
+  linkPassword,
   onSubmit,
 }: {
   ticket: StoredTicket
   wrong?: boolean
   error?: unknown
+  linkPassword?: string
   onSubmit: (password: string) => void
 }) {
   const { t, dateTime } = useI18n()
@@ -117,6 +123,7 @@ export function Resume({
       </PageHeading>
       <SealPassword
         submitLabel={t('open.resume.submit')}
+        known={linkPassword}
         fieldError={wrong ? t('open.resume.wrong') : undefined}
         onSubmit={onSubmit}
       >
@@ -129,18 +136,22 @@ export function Resume({
 function SealPassword({
   submitLabel,
   note,
+  known,
   fieldError,
   onSubmit,
   children,
 }: {
   submitLabel: string
   note?: string
+  /** Opens without asking, unless it was refused. */
+  known?: string
   fieldError?: string
   onSubmit: (password: string) => void
   children?: ReactNode
 }) {
   const { t } = useI18n()
-  const [password, setPassword] = useState('')
+  const ask = !known || Boolean(fieldError)
+  const [password, setPassword] = useState(ask ? '' : known)
   // Truthy on mount when the last password was refused, which puts the focus back in the field.
   const [errors, setErrors] = useState<{ password?: string } | undefined>(fieldError ? { password: fieldError } : undefined)
   return (
@@ -157,14 +168,16 @@ function SealPassword({
           {fieldError}
         </p>
       )}
-      <PasswordField
-        label={t('open.password')}
-        hint={t('open.passwordHint')}
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        error={errors?.password}
-        autoComplete="off"
-      />
+      {ask && (
+        <PasswordField
+          label={t('open.password')}
+          hint={t('open.passwordHint')}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={errors?.password}
+          autoComplete="off"
+        />
+      )}
       <div className="grid gap-3">
         <Button type="submit" look="wax" size="lg">
           {submitLabel}

@@ -89,6 +89,8 @@ export function watch(page: Page): string[] {
 export interface Sealed {
   link: string
   password: string
+  /** Holds the password too. Only for seals with one view. */
+  oneLink?: string
 }
 
 export interface SealOptions {
@@ -113,12 +115,17 @@ export async function seal(page: Page, server: Server, options: SealOptions): Pr
   }
   await page.getByRole('button', { name: 'Seal it' }).click()
   await expect(page.getByRole('heading', { name: 'Sealed' })).toBeVisible()
+  let oneLink: string | undefined
+  if (options.once) {
+    oneLink = (await page.getByText(/\/s\/[\w-]+#[\w-]{43}\.\S+$/).innerText()).trim()
+    await page.getByText('Send link and password separately instead').click()
+  }
   const link = await page.getByText(/\/s\/[\w-]+#[\w-]{43}$/).innerText()
   const password = options.password ?? (await page.getByText(/^[a-z2-9]{4}(-[a-z2-9]{4}){5}$/).innerText())
-  await page.getByRole('checkbox', { name: 'I have saved the link and the password' }).check({ force: true })
+  await page.getByRole('checkbox', { name: /^I have saved the link/ }).check({ force: true })
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('heading', { name: 'Your seals' })).toBeVisible()
-  return { link: link.trim(), password: password.trim() }
+  return { link: link.trim(), password: password.trim(), oneLink }
 }
 
 /** A separate visitor without any session. */
