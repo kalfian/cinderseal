@@ -87,7 +87,7 @@
           "name": "Does my agent need MCP?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. An agent with a shell can use the cinderseal program directly. For other clients there are two MCP servers: one on your CinderSeal server that lists, changes and burns seals, and a local one that can also create and open them."
+            "text": "No. An agent with a shell can use the cinderseal program directly, once you have signed in with cinderseal login. For other clients there are two MCP servers: one on your CinderSeal server that lists, changes and burns seals, and a local one that can also create and open them."
           }
         },
         {
@@ -95,7 +95,7 @@
           "name": "Can the CinderSeal server read my secrets?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It stores only ciphertext, and the key stays after the # in the link, which browsers do not send. But the server also delivers the web page that does the encryption, so whoever controls the server could change that page. Run it yourself, or use one run by someone you trust."
+            "text": "It stores contents only as ciphertext, and the key stays after the # in the link, which browsers do not send. But the server also delivers the web page that does the encryption, so whoever controls the server could change that page and catch a password typed there. Run it yourself, or use one run by someone you trust."
           }
         },
         {
@@ -144,8 +144,7 @@
     <a class="wordmark" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#seal"/></svg>CinderSeal</a>
     <nav aria-label="Main">
       <ul>
-        <li><a href="#examples">Examples</a></li>
-        <li><a href="#commands">Commands</a></li>
+        <li><a href="#flow">How it works</a></li>
         <li><a href="#limits">Limits</a></li>
         <li><a href="#setup">Set up</a></li>
         <li><a href="https://github.com/kalfian/cinderseal">GitHub</a></li>
@@ -297,30 +296,64 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></spa
 
     <aside class="notice" aria-label="Before you rely on it">
       <p><strong>CinderSeal is new and has had no independent security audit.</strong></p>
-      <p>Read <a href="#limits">what it cannot do</a> and the <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">threat model</a> before you rely on it.</p>
+      <p>Read <a href="#limits">what you have to trust</a> and the <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">threat model</a> before you rely on it.</p>
     </aside>
   </div>
 
-  <section class="wrap" id="server" aria-labelledby="server-title">
-    <h2 id="server-title">What the server keeps</h2>
-    <p class="lead">Suppose someone opens the disk of the CinderSeal server. This is what they find of your password.</p>
-    <div class="looking">
-      <div class="origin">
-        <div class="window">
-        <p class="bar">Sealed on the agent’s machine</p>
-        <div class="pane">
-          <pre>DB_PASSWORD=<b class="bare">the real value</b></pre>
-          <p class="sheet-note">Encrypted here, before anything is sent.</p>
-        </div>
-      </div>
-      <h3>Never on that disk</h3>
-      <ul>
-        <li>The value itself</li>
-        <li>File names you can read</li>
-        <li>The key from the link</li>
-        <li>The password of the seal</li>
-      </ul>
-      </div>
+  <section class="wrap" id="flow" aria-labelledby="flow-title">
+    <h2 id="flow-title">From installing to using, with nothing hidden</h2>
+    <p class="lead">Six steps, and what each place holds after each one. <b class="bare">This mark</b> shows where a secret can be read.</p>
+    <table class="flow" role="table" aria-labelledby="flow-title">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Step</th>
+          <th scope="col" role="columnheader">Your computers</th>
+          <th scope="col" role="columnheader" class="chat-col">The chat and its AI provider</th>
+          <th scope="col" role="columnheader">The CinderSeal server</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Install the server</span> <span class="what">You create accounts for the people who use it.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">You</span><div>You choose a login password. The first administrator also needs a one-time token from the server log.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div><span class="none">Nothing</span></div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Your account. Of the login password, only an Argon2id hash.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">Sign in, once</span> <span class="what">You run <code>cinderseal login</code> on the agent’s computer.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">You</span><div><code>~/.config/<wbr>cinderseal/<wbr>account</code>: address and <b class="bare">API token</b><br><code>~/.config/<wbr>cinderseal/<wbr>password</code>: <b class="bare">personal password</b><br>Both are plain text that only your user can read. On Windows they are in <code>%LocalAppData%\<wbr>cinderseal</code>, and as private as that folder.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div><span class="none">Nothing</span></div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Only a hash of the token. Never the personal password.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">The agent seals</span> <span class="what">You ask for a password. The agent runs <code>cinderseal seal</code>, or the same over MCP.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">You</span><div><b class="bare">The password</b> goes from its source into the encryption, on this computer.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div>Your request, the command, and the link with its #KEY. Not the password, and not your personal password.</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div><span class="none">Nothing</span> yet</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">The server stores it</span> <span class="what">It receives the seal, already encrypted.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">You</span><div><span class="none">Nothing</span> new</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div><span class="none">Nothing</span> new</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div><b>Unreadable:</b> the encrypted content, a salt and two check hashes.<br><b>Readable:</b> owner, label, access, size, times and views.<br>It also sees the IP address of everyone who connects, for its rate limits. The logs of a reverse proxy may keep it.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">You open the link</span> <span class="what">You log in and type your personal password.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">You</span><div>Your browser loads the page from the server, makes the key and decrypts. <b class="bare">The password</b> is on your screen.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div><span class="none">Nothing</span> new</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>That the seal was opened, and when. Not the content. After 10 wrong passwords it locks the seal for 15 minutes.</div></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader"><span class="step">It burns</span> <span class="what">After one view or 24 hours, unless you chose otherwise.</span></th>
+          <td role="cell"><span class="col" aria-hidden="true">You</span><div>Only what you copied or saved.</div></td>
+          <td role="cell" class="chat-col"><span class="col" aria-hidden="true">Chat</span><div>The link is still there. It opens nothing.</div></td>
+          <td role="cell"><span class="col" aria-hidden="true">Server</span><div>Salt and hashes are erased at once, the encrypted content within about 16 minutes. Label, size, times, views and history stay for 30 days.</div></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="aside">It works the other way too. You seal an API key in the browser with your personal password and paste the link into the chat. The agent opens it on its computer, saves the key to a file and sees only the path.</p>
+
+    <h3 class="needs" id="server">Step 4, up close: the server’s disk</h3>
       <div class="window disk">
         <p class="bar">The server’s disk: /data</p>
         <div class="pane">
@@ -351,15 +384,7 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></spa
             </dl>
           </div>
         </div>
-        <div class="burned">
-          <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ash"/></svg>
-          <div>
-            <h3>After it burns</h3>
-            <p>The salt and hashes are erased at once, and the encrypted file is deleted within about 16 minutes. The label, size, times and view count stay for 30 days.</p>
-          </div>
-        </div>
       </div>
-    </div>
     <h3 class="needs">Reading it takes two things that are not on that disk</h3>
     <div class="anatomy sheet">
       <div>
@@ -375,70 +400,8 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></spa
         <p>Your personal password, or the one made for this seal. The server never gets it.</p>
       </div>
     </div>
-    <dl class="facts">
-      <div><dt>A stolen database or backup</dt><dd>It is not enough even to start guessing the password. Someone who also has the link could guess a weak one, so choose a strong one.</dd></div>
-      <div><dt>Accounts</dt><dd>Login passwords are stored as Argon2id hashes. Sessions and API tokens are stored only as hashes.</dd></div>
-      <div><dt>What this does not cover</dt><dd>Labels are not encrypted. Snapshots of the disk may keep the encrypted file longer. Whoever controls the server could change the web page it delivers.</dd></div>
-    </dl>
-    <p class="aside">For the curious: AES-256-GCM, with a key made from the link key and the password by Argon2id and HKDF-SHA256. The <a href="https://github.com/kalfian/cinderseal/blob/main/docs/CRYPTO.md">encryption format</a> is documented in full.</p>
-  </section>
-
-  <section class="wrap" id="examples" aria-labelledby="examples-title">
-    <h2 id="examples-title">New passwords, and secrets for the agent</h2>
-    <p class="lead">A seal also works when the agent makes the password, and when you have a secret for the agent.</p>
-    <ul class="legend">
-      <li class="ember">The secret, encrypted</li>
-      <li class="chatline">The chat</li>
-    </ul>
-    <div class="cases">
-      <article class="case" aria-labelledby="case-2">
-        <h3 id="case-2">You want a new database password</h3>
-        <ol class="trail">
-          <li class="at-you talk">
-            <p class="who">You, in the chat</p>
-            <p class="quote">Create a database user for the reports app.</p>
-            <p>You do not have to think of a password.</p>
-          </li>
-          <li class="at-agent">
-            <p class="who">The agent, on its machine</p>
-            <p><code>cinderseal seal</code> writes a random password to a new file and seals a copy. The agent sets up the database user from that file.</p>
-            <p class="quote">The user is ready. Its password: <code>https://seal.example.com/s/ID<wbr>#KEY</code></p>
-          </li>
-          <li class="at-server">
-            <p class="who">CinderSeal, on your server</p>
-            <p>It stores the ciphertext of your copy.</p>
-          </li>
-          <li class="at-you">
-            <p class="who">You, in your browser</p>
-            <p>You open the link and put the password in your password manager. The chat holds only the link.</p>
-          </li>
-        </ol>
-      </article>
-      <article class="case" aria-labelledby="case-3">
-        <h3 id="case-3">You give the agent an API key</h3>
-        <ol class="trail inbound">
-          <li class="at-you">
-            <p class="who">You, in your browser and the chat</p>
-            <p>You seal the key with your personal password. Then you paste the link into the chat.</p>
-            <p class="quote">Send our mail with this key: <code>https://seal.example.com/s/ID<wbr>#KEY</code></p>
-          </li>
-          <li class="at-server">
-            <p class="who">CinderSeal, on your server</p>
-            <p>It stores the ciphertext until the agent opens it.</p>
-          </li>
-          <li class="at-agent talk">
-            <p class="who">The agent, on its machine</p>
-            <p>It opens the link with <code>cinderseal open</code>. The key is decrypted there and saved to a file, and the agent sees only the path.</p>
-          </li>
-          <li class="at-you">
-            <p class="who">You, in the chat</p>
-            <p class="quote">Done. The app reads the key from ~/received.</p>
-            <p>The app can use the key, and the chat never showed it.</p>
-          </li>
-        </ol>
-      </article>
-    </div>
-    <p class="aside"><strong>Choose a personal password once.</strong> Run <code>cinderseal password</code> in a terminal on the agent’s machine. From then on the chat holds only links. Without it, each seal gets a generated password that appears in the chat next to the link.</p>
+    <p class="aside">A stolen database or backup is not enough even to start guessing the password. Someone who also has the link could guess a weak one, so choose a strong one.</p>
+    <p class="aside"><strong>Check it yourself:</strong> the <a href="https://github.com/kalfian/cinderseal/blob/main/docs/CRYPTO.md">encryption format</a> (AES-256-GCM, Argon2id, HKDF-SHA256), the code that encrypts <a href="https://github.com/kalfian/cinderseal/tree/main/client">on the agent’s computer</a> and <a href="https://github.com/kalfian/cinderseal/tree/main/web/src/lib/crypto">in your browser</a>, and the <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">threat model</a>.</p>
   </section>
 
   <section class="wrap split" id="commands" aria-labelledby="commands-title">
@@ -484,23 +447,24 @@ Opens 1 time(s) for users of this server, until 2026-12-25T09:00:00Z</span></spa
   </section>
 
   <section class="wrap" id="limits" aria-labelledby="limits-title">
-    <h2 id="limits-title">What it cannot do</h2>
-    <p class="lead">Know these before you trust it with something that matters. The full list is in the <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">threat model</a>.</p>
+    <h2 id="limits-title">What you have to trust</h2>
+    <p class="lead">CinderSeal does not protect you from these. The full list is in the <a href="https://github.com/kalfian/cinderseal/blob/main/docs/THREAT_MODEL.md">threat model</a>.</p>
     <ul class="limits">
-      <li><h3>It cannot stop an agent from looking</h3><p>CinderSeal makes it unnecessary for an agent to read a secret. An agent with access to the source can still print it.</p></li>
-      <li><h3>Link and password together open a seal</h3><p>Without a personal password, the agent has to write both into the conversation, and whoever reads it could open the seal until it burns. If a one-view seal has already burned when you get there, replace the secret. Seals limited to users of your server also need an account.</p></li>
-      <li><h3>It cannot hide your personal password from the agent’s machine</h3><p>It is in a private file there. An agent that runs as your user could read it, just as it could reach the secrets themselves.</p></li>
-      <li><h3>It cannot protect you from its own server</h3><p>The server delivers the code that encrypts. Whoever controls it can replace that code, and can ignore the burn rules.</p></li>
-      <li><h3>Recipients can keep what they open</h3><p>They can copy it, save it or take a screenshot.</p></li>
-      <li><h3>Copies elsewhere may outlive a seal</h3><p>Snapshots of a disk or virtual machine can keep the ciphertext of burned seals.</p></li>
-      <li><h3>Nobody independent has checked it</h3><p>There has been no security audit. Please <a href="https://github.com/kalfian/cinderseal/security/advisories/new">report vulnerabilities privately</a>.</p></li>
+      <li><h3>The agent, and its computer</h3><p>CinderSeal makes it unnecessary for an agent to read a secret, but an agent with access to the source can still print it. It runs as your user, so it can also read the two files from step 2.</p></li>
+      <li><h3>The server that delivers the page</h3><p>Whoever controls the server can change the web page it delivers, and so catch a password typed there. They can also ignore the burn rules.</p></li>
+      <li><h3>Your personal password</h3><p>If it leaks, it opens every seal that has not burned yet, together with its link. If you lose it, nobody can recover the content of those seals.</p></li>
+      <li><h3>The chat, if you have no personal password</h3><p>Then each seal gets a generated password, and the agent writes it into the chat next to the link. Whoever reads the chat could open the seal until it burns. If a one-view seal has already burned when you get there, replace the secret.</p></li>
+      <li><h3>Whoever opens a seal</h3><p>The content is on their screen, clipboard and device. They can keep it.</p></li>
+      <li><h3>Administrators</h3><p>They cannot read contents. They can burn seals, make a login-only seal public, and reset accounts.</p></li>
+      <li><h3>Copies of the server’s disk</h3><p>Snapshots of a disk or virtual machine can keep the encrypted content of burned seals.</p></li>
+      <li><h3>Our word, so far</h3><p>There has been no independent security audit. Please <a href="https://github.com/kalfian/cinderseal/security/advisories/new">report vulnerabilities privately</a>.</p></li>
     </ul>
   </section>
 
   <section class="wrap" id="setup" aria-labelledby="setup-title">
     <h2 id="setup-title">Set it up</h2>
     <p class="lead">Two parts: one server that keeps the seals, and the program on each computer where an agent works. Replace <code>seal.example.com</code> with your own domain.</p>
-    <div class="split part">
+    <div class="split phase">
       <div class="head">
         <h3>On your server</h3>
         <p>Once, with one compose file. The app keeps its data in SQLite and on local disk, has no internet access and sends no telemetry.</p>
@@ -522,10 +486,10 @@ docker compose logs cinderseal</pre></div>
       </li>
     </ol>
     </div>
-    <div class="split part" id="agents">
+    <div class="split phase" id="agents">
       <div class="head">
         <h3>In your AI agent</h3>
-        <p>On the computer where the agent runs. Do all steps in the same terminal.</p>
+        <p>On the computer where the agent runs, as the user it runs as.</p>
         <p>Agents can also read <code>https://seal.example.com/llms.txt</code>. Every CinderSeal server explains itself there.</p>
       </div>
       <ol class="steps">
@@ -540,60 +504,44 @@ sha256sum --check --ignore-missing SHA256SUMS &amp;&amp;
         <p>If your terminal does not find <code>cinderseal</code> afterwards, add <code>~/.local/bin</code> to your <code>PATH</code>.</p>
       </li>
       <li>
-        <h4>Choose a personal password</h4>
-        <p>You will type it in the browser to open what the agent seals for you.</p>
-        <div class="code"><pre>cinderseal password</pre></div>
-      </li>
-      <li>
-        <h4>Enter an API token</h4>
-        <p>Create it on your CinderSeal server, under Menu &gt; API &amp; integrations, with “Create and manage seals”. Add “Open login-only seals” if you will give the agent secrets too. Then run this and paste the token when asked. It stays hidden, and out of the chat and the shell history.</p>
-        <div class="code"><pre>mkdir -p ~/received
-printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo</pre></div>
+        <h4>Sign in once</h4>
+        <p>Run this yourself in a terminal, with the address of your server:</p>
+        <div class="code"><pre>cinderseal login https://seal.example.com</pre></div>
+        <p>It asks for two things and shows neither while you type:</p>
+        <ul class="asks">
+          <li><strong>An API token.</strong> Create it on your server, under Menu &gt; API &amp; integrations, with “Create and manage seals”. Add “Open login-only seals” if you will give the agent secrets too. The program checks it with the server and saves it.</li>
+          <li><strong>Your personal password.</strong> You choose it now, and type it in the browser to open what the agent seals for you.</li>
+        </ul>
+        <p>It also creates the folder <code>~/received</code> for files that you send to the agent.</p>
       </li>
       <li>
         <h4>Connect your agent</h4>
-        <p>Choose yours and run its command.</p>
-        <div class="choices">
-            <details open>
-              <summary>Claude Code</summary>
-              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Claude Code">claude mcp add --scope user cinderseal-local \
-  -e CINDERSEAL_URL=https://seal.example.com \
-  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-  -e CINDERSEAL_FILES_DIR="$HOME/received" \
-  -- cinderseal mcp</pre></div>
-            </details>
-            <details>
-              <summary>Antigravity CLI (agy)</summary>
-              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Antigravity CLI (agy)">agy mcp add \
-  -e CINDERSEAL_URL=https://seal.example.com \
-  -e CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-  -e CINDERSEAL_FILES_DIR="$HOME/received" \
-  cinderseal-local -- cinderseal mcp</pre></div>
-              <p>This follows the documentation of Antigravity. We have not tested it.</p>
-            </details>
-            <details>
-              <summary>Hermes Agent</summary>
-              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Hermes Agent">hermes mcp add cinderseal-local \
-  --env CINDERSEAL_URL=https://seal.example.com \
-    CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-    CINDERSEAL_FILES_DIR="$HOME/received" \
-  -- cinderseal mcp</pre></div>
-              <p>In a chat that is already open, type <code>/reload mcp</code>.</p>
-            </details>
-            <details>
-              <summary>Codex CLI</summary>
-              <div class="code"><pre tabindex="0" role="group" aria-label="Command for Codex CLI">codex mcp add cinderseal-local \
-  --env CINDERSEAL_URL=https://seal.example.com \
-  --env CINDERSEAL_TOKEN="$CINDERSEAL_TOKEN" \
-  --env CINDERSEAL_FILES_DIR="$HOME/received" \
-  -- cinderseal mcp</pre></div>
-            </details>
-            <details>
-              <summary>Another agent</summary>
-              <p>Any agent that can start a local MCP server will do. See <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md#connect-your-agent">how to connect it</a>.</p>
-            </details>
-        </div>
-        <p>The agent keeps the token in its own configuration file on this computer. Give the token only the permissions it needs, and revoke it in the same menu if you lose the computer.</p>
+        <p>Run the command for yours. An agent that uses a shell needs no connection: <code>cinderseal seal</code> works as soon as you have signed in.</p>
+        <ul class="choices">
+          <li>
+            <h5>Claude Code</h5>
+            <div class="code"><pre>claude mcp add --scope user cinderseal -- cinderseal mcp</pre></div>
+          </li>
+          <li>
+            <h5>Antigravity CLI (agy)</h5>
+            <div class="code"><pre>agy mcp add cinderseal -- cinderseal mcp</pre></div>
+            <p>From its documentation. We have not tested it.</p>
+          </li>
+          <li>
+            <h5>Hermes Agent</h5>
+            <div class="code"><pre>hermes mcp add cinderseal -- cinderseal mcp</pre></div>
+            <p>In a chat that is already open, type <code>/reload mcp</code>.</p>
+          </li>
+          <li>
+            <h5>Codex CLI</h5>
+            <div class="code"><pre>codex mcp add cinderseal -- cinderseal mcp</pre></div>
+          </li>
+          <li>
+            <h5>Another agent</h5>
+            <p>Any agent that can start a local MCP server will do. See <a href="https://github.com/kalfian/cinderseal/blob/main/docs/MCP.md#connect-your-agent">how to connect it</a>.</p>
+          </li>
+        </ul>
+        <p>No agent has the token in its own configuration. It is only in <code>~/.config/cinderseal/account</code>. If you lose the computer, revoke the token in the same menu.</p>
       </li>
       <li>
         <h4>Try it</h4>
@@ -610,8 +558,8 @@ printf 'API token: '; read -rs CINDERSEAL_TOKEN; echo</pre></div>
     <div class="faq">
       <div><h3>Does the AI provider see the password?</h3><p>Not if the agent seals it from its source. The provider sees everything in the conversation, so it sees the link. It does not see the content or your personal password: no CinderSeal tool or command takes them as an argument or prints them. An agent with access to the source could still print the secret itself.</p></div>
       <div><h3>What if someone else opens the link first?</h3><p>Then the seal has already burned when you open it, and that is your sign to replace the secret. By default only people with an account on your server can open a seal that an agent makes.</p></div>
-      <div><h3>Does my agent need MCP?</h3><p>No. An agent with a shell can use the cinderseal program directly. For other clients there are two MCP servers: one on your CinderSeal server that lists, changes and burns seals, and a local one that can also create and open them.</p></div>
-      <div><h3>Can the CinderSeal server read my secrets?</h3><p>It stores only ciphertext, and the key stays after the # in the link, which browsers do not send. But the server also delivers the web page that does the encryption, so whoever controls the server could change that page. Run it yourself, or use one run by someone you trust.</p></div>
+      <div><h3>Does my agent need MCP?</h3><p>No. An agent with a shell can use the cinderseal program directly, once you have signed in with cinderseal login. For other clients there are two MCP servers: one on your CinderSeal server that lists, changes and burns seals, and a local one that can also create and open them.</p></div>
+      <div><h3>Can the CinderSeal server read my secrets?</h3><p>It stores contents only as ciphertext, and the key stays after the # in the link, which browsers do not send. But the server also delivers the web page that does the encryption, so whoever controls the server could change that page and catch a password typed there. Run it yourself, or use one run by someone you trust.</p></div>
       <div><h3>Can I use it without an AI agent?</h3><p>Yes. People create and open seals in the browser, with their own limits on time and views. Every seal needs a password, best sent through a different channel than the link.</p></div>
       <div><h3>Has it been audited?</h3><p>No. CinderSeal is new and has had no independent security audit. The threat model lists what it protects against and what it does not.</p></div>
       <div><h3>What does it cost?</h3><p>Nothing. CinderSeal is free software under the AGPL-3.0 licence, and you run it on your own server.</p></div>
