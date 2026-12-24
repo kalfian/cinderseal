@@ -69,7 +69,7 @@ A seal whose views are used up is `burned` with reason `views` immediately, even
 
 `meta = {cryptoVersion: 1, label, access, maxViews: 1..100 or null, expiresInSeconds: 300..2592000, salt, linkProofHash, openTokenHash}`. Label is at most 100 characters.
 
-`maxViews` must be present in `meta`; null means no limit. At most 2 uploads per user and 16 overall run at once, otherwise 429.
+`maxViews` must be present in `meta`; null means no limit. A user can have at most 1000 active seals, otherwise 409 `seal_limit`. Records of burned seals are kept for 30 days, but only the newest 500 per user. A seal keeps its newest 200 events. At most 2 uploads per user and 16 overall run at once, otherwise 429. Transfers without progress for 30 seconds are cut off.
 
 `PATCH`: `maxViews` must be greater than `viewCount`, or null. `expiresAt` must be in the future and at most 30 days after `createdAt`.
 
@@ -82,14 +82,16 @@ Unknown, burned and expired seals, and a wrong `linkProof`, all return the same 
 | Method and path | Body | Result |
 |---|---|---|
 | POST `/api/open/{id}/info` | `{linkProof}` | `{access, loginRequired, cryptoVersion, salt, sizeBytes, expiresAt, viewsRemaining: number or null, lockedUntil or null}`. Uses no view |
-| POST `/api/open/{id}/unlock` | `{linkProof, openToken}` | `{ticket, ticketExpiresAt}`. Uses one view |
+| POST `/api/open/{id}/unlock` | `{linkProof, openToken, ticket}` | `{ticketExpiresAt}`. Uses one view |
 | GET `/api/open/{id}/blob` | header `X-Seal-Ticket` | `application/octet-stream` ciphertext. Repeatable until the ticket expires |
+
+`ticket` is 32 random bytes that the client chooses for each unlock and keeps. If the answer is lost, sending the same request again returns the same result without using another view, as long as the ticket is valid and even if the seal has burned because its views ran out.
 
 `unlock` errors: 401 `login_required` (login-only without a usable session, checked before the password), 403 `wrong_password` with `attemptsRemaining`, 423 `seal_locked` with `lockedUntil`. The tenth wrong attempt locks the seal for 15 minutes and resets the counter; so does a correct one.
 
 The tenth wrong attempt itself returns 403 with `attemptsRemaining: 0`; 423 starts with the next one. While the visitor's own password change is pending, login-only seals return `password_change_required` and `info` reports `loginRequired: true`. An invalid or expired ticket returns `seal_unavailable`. A malformed proof or token returns 422.
 
-Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, an admin or expiry removes data and tickets at once. When views run out, data stays only until the last ticket expires. Login-only seals also need a session on `blob`.
+Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, an admin or expiry removes data and tickets at once and cuts off running downloads. When views run out, data stays only until the last ticket expires. Login-only seals also need a session on `blob`.
 
 ## Admin
 
@@ -100,11 +102,11 @@ Tickets last 15 minutes but never beyond the expiry time. Burning by the owner, 
 | POST `/api/admin/users/{id}/reroll` | | `{user, temporaryPassword}`. Ends the user's sessions |
 | PATCH `/api/admin/users/{id}` | `{role}` and/or `{disabled}` | `{user}` |
 | DELETE `/api/admin/users/{id}` | | `{burnedSeals}` |
-| GET `/api/admin/seals` | | `{seals: AdminSeal[], usedBytes, quotaBytes}` |
+| GET `/api/admin/seals?status=&before=` | | `{seals: AdminSeal[], next: string or null, usedBytes, quotaBytes}`, newest first, 100 per page. `status` is `active` (default) or `burned`; pass `next` as `before` for the following page |
 | PATCH `/api/admin/seals/{id}` | `{access}` | `{seal: AdminSeal}` |
 | POST `/api/admin/seals/{id}/burn` | | `{seal: AdminSeal}` |
 | GET, PATCH `/api/admin/settings` | any `Settings` field | `Settings` |
-| GET `/api/admin/audit` | | `{entries: [{id, at, actor, action, target, detail}]}`, newest 200 |
+| GET `/api/admin/audit?before=` | | `{entries: [{id, at, actor, action, target, detail}], next: string or null}`, newest first, 100 per page, paged like seals |
 
 `AdminUser = User + {disabled, createdAt, lastLoginAt or null, temporaryPasswordExpiresAt or null, activeSeals, usedBytes}`
 
@@ -128,3 +130,6 @@ Limits apply per client address (per /64 for IPv6) unless noted. Exceeding one r
 | Requests to open seals | 900 in 15 minutes |
 | Unknown seals or wrong link proofs; invalid API tokens | 60 each in 15 minutes. Valid requests still pass |
 | New seals | 300 per user per hour |
+| Changes to seals | 300 per user per hour |
+| New API tokens | 30 per user per hour |
+| Successful logins | 30 per address and username in 15 minutes. A user keeps the newest 20 sessions |

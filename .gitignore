@@ -11,7 +11,7 @@
 
 # Build output and dependencies
 /bin/
-dist/
+/web/dist/
 node_modules/
 
 # OS and editors

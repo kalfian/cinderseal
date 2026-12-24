@@ -8,7 +8,13 @@ permissions:
   packages: write
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   image:
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -40,6 +46,7 @@ jobs:
 
   # The program doubles as the local MCP server, so people need it on their computers.
   binaries:
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

@@ -10,7 +10,7 @@ CinderSeal has not had an independent security audit.
 | Leaked link | The password is still required. The server locks a seal for 15 minutes after 10 wrong attempts |
 | Leaked password | Useless without the link |
 | Link-preview bots | Viewing the page does not use up a view. The fragment is not sent in requests |
-| Curious administrator using the admin panel | The panel shows metadata only. No contents, file names or labels |
+| Curious administrator using the admin panel | The panel shows metadata only. No contents, file names or labels. An administrator can still reset a user's password, sign in as that user and read labels; the user would notice the changed password |
 | Guessing seal IDs | IDs are 128-bit random. Unknown, burned and unproven seals give the same response |
 
 ## Not protected against
@@ -24,6 +24,9 @@ CinderSeal has not had an independent security audit.
 
 - **A leaked link combined with a stolen database or a malicious server.** Password guessing then happens offline, slowed only by Argon2id, and the 10-attempt lock does not apply. Generated passwords (about 118 bits) resist this; short manual ones may not.
 - **Changed policy on a malicious server.** Expiry, view limits and access mode are enforced by the server, not by cryptography.
+
+- **Browser history.** The full link, with its key, stays in the recipient's history and any history sync. The password does not.
+- **Nuisance locking.** Someone with only the link of a seal can keep it locked by entering wrong passwords.
 
 ## What the server knows
 
